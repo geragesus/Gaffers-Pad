@@ -22,9 +22,9 @@ void main() {
     final container = ProviderContainer();
     addTearDown(container.dispose);
 
-    final scene = SceneState(walls: [
-      Wall(id: 'w1', start: const Point(0, 0), end: const Point(3, 0)),
-      Wall(id: 'w2', start: const Point(0, 2), end: const Point(4, 2)),
+    const scene = SceneState(walls: [
+      Wall(id: 'w1', start: Point(0, 0), end: Point(3, 0)),
+      Wall(id: 'w2', start: Point(0, 2), end: Point(4, 2)),
     ]);
     container.read(sceneControllerProvider.notifier).setState(scene);
     container.read(selectionControllerProvider.notifier).selectOne(

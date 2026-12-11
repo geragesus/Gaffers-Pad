@@ -1384,7 +1384,7 @@ class _PropertiesPanel extends ConsumerWidget {
       // Индекс мог устареть — разрешаем объект по id (AUDIT C2). Если
       // объекта с этим id в сцене больше нет, панель не показываем.
       final resolved = resolveSelection(scene, selection.selected);
-      final obj = resolved.isSingle ? resolved.single : null;
+      final obj = resolved.length == 1 ? resolved.single : null;
       if (obj != null) {
         switch (obj.type) {
           case SelectionType.wall:
