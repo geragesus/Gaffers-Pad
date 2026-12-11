@@ -88,7 +88,9 @@ function buildFurniture(f,selected){
   g.position.set(f.x||0,0,f.y||0); g.rotation.y = -rad(f.rotation||0);
   return tagGroup(g,f.id,'furniture',!f.locked);
 }
-function buildFixture(f,selected){
+function buildFixture(f,selected,castShadow=true){
+  // Тени от spot-источников: реально работают только первые 4 (лимит шейдера
+  // при 20 теневых spot в WebView2/ANGLE ломает освещение целиком — проверено).
   const g=new THREE.Group();
   const headH = Math.max(0.4, f.z||1.5);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,headH,10), mat(0x222222,0.5));
@@ -97,7 +99,7 @@ function buildFixture(f,selected){
   if(selected) head.material.emissive = new THREE.Color(0x225577);
   for(let i=0;i<3;i++){ const a=i/3*Math.PI*2; const leg=box(0.5,0.03,0.05,0x222222, Math.cos(a)*0.22,0.02,Math.sin(a)*0.22,g); leg.rotation.y=-a; }
   const spot = new THREE.SpotLight(0xffd9a0, 55, 18, THREE.MathUtils.degToRad(Math.max(10,Math.min(80,(f.zoomAngle||28)))), 0.5, 1.2);
-  spot.position.set(0,headH,0); spot.castShadow=true;
+  spot.position.set(0,headH,0); spot.castShadow=castShadow;
   spot.shadow.mapSize.set(1024,1024); spot.shadow.bias=-0.0004; spot.shadow.normalBias=0.02;
   const yaw = rad(f.rotation||0), tilt = rad((f.tilt===0||f.tilt===undefined)?-35:f.tilt);
   const dir = new THREE.Vector3(Math.cos(yaw)*Math.cos(tilt), Math.sin(tilt), Math.sin(yaw)*Math.cos(tilt)).normalize();
@@ -141,7 +143,7 @@ function setScene(data){
   for(const w of data.walls||[]) dyn.add(buildWall(w, selSet.has(w.id)));
   for(const o of data.openings||[]) dyn.add(buildOpening(o, wallById.get(o.wallId), selSet.has(o.id)));
   for(const f of data.furniture||[]) dyn.add(buildFurniture(f, selSet.has(f.id)));
-  for(const f of data.fixtures||[]) dyn.add(buildFixture(f, selSet.has(f.id)));
+  for(const [idx,f] of (data.fixtures||[]).entries()) dyn.add(buildFixture(f, selSet.has(f.id), idx<4));
   for(const a of data.actors||[]) dyn.add(buildActor(a, selSet.has(a.id)));
   for(const c of data.cameras||[]) dyn.add(buildCamera(c, selSet.has(c.id)));
   if((data.walls||[]).length){
@@ -150,19 +152,31 @@ function setScene(data){
     sceneBounds = {cx:(minX+maxX)/2, cz:(minZ+maxZ)/2, size:Math.max(maxX-minX,maxZ-minZ,4)};
   }
   if(!framedOnce && sceneBounds){ framedOnce=true; resetCamera(); }
+  post({type:'counts',dyn:dyn.children.length,heavy:heavy.children.length});
 }
 
+let heavyOn=false;
 function setHeavy(on){
+  heavyOn=!!on;
   clearGroup(heavy);
-  if(!on){ post({type:'heavy',on:false}); return; }
+  if(!on){ post({type:'heavy',on:false}); resetCamera(); return; }
   let n=0;
   for(let i=0;i<5;i++) for(let j=0;j<4;j++){
     const f={id:'heavy'+n,x:-4+i*2,y:-3+j*2,z:2.2,rotation:45+i*20,tilt:-40,zoomAngle:30};
-    const g=buildFixture(f,false); g.userData.dragId=undefined; heavy.add(g); n++;
+    const g=buildFixture(f,false, n<4); g.userData.dragId=undefined;
+    heavy.add(g); n++;
   }
+  resetCamera();
+  post({type:'counts',dyn:dyn.children.length,heavy:heavy.children.length});
   post({type:'heavy',on:true,count:n});
 }
 function resetCamera(){
+  if(heavyOn){
+    // Тяжёлая сцена: рамка на всю сетку приборов (-4..4, -3..3), а не на комнату.
+    camera.position.set(7.5, 7, 9.5);
+    controls.target.set(0, 0.8, 0);
+    return;
+  }
   const b = sceneBounds || {cx:0,cz:0,size:6};
   const d = b.size*1.15;
   camera.position.set(b.cx + d*0.75, d*0.7, b.cz + d);

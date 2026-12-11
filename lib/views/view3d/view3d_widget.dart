@@ -37,6 +37,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   bool _ready = false;
   String? _error;
   int? _fps;
+  String _counts = '';
 
   @override
   void initState() {
@@ -85,6 +86,11 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
         ref.read(heavy3DProvider.notifier).state =
             !ref.read(heavy3DProvider);
         _sendHeavy();
+      case 'counts':
+        if (mounted) {
+          setState(() => _counts =
+              'dyn:${decoded['dyn']} heavy:${decoded['heavy']}');
+        }
       case 'fps':
         final v = decoded['value'];
         if (v is num && mounted) setState(() => _fps = v.toInt());
@@ -248,6 +254,12 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
             const SizedBox(width: 12),
             Text(_fps == null ? 'FPS: …' : 'FPS: $_fps',
                 style: const TextStyle(fontSize: 12.5, color: Color(0xFF7DD87D))),
+            if (_counts.isNotEmpty) ...[
+              const SizedBox(width: 10),
+              Text(_counts,
+                  style: const TextStyle(
+                      fontSize: 11.5, color: Color(0xFF9E9E9E))),
+            ],
             const Spacer(),
             TextButton.icon(
               onPressed: () {

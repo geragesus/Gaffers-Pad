@@ -205,7 +205,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                           ),
                                           if (section ==
                                                   AppSection.location &&
-                                              locationIsEmpty)
+                                              locationIsEmpty &&
+                                              !show3D)
                                             _LocationEmptyState(
                                               onRoomBySize: () =>
                                                   _showRoomBySizeDialog(
@@ -2060,15 +2061,12 @@ class _HintBar extends ConsumerWidget {
     return Container(
       width: double.infinity,
       color: const Color(0xFF1B2A38),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-      child: Text.rich(
-        TextSpan(children: [
-          const TextSpan(
-              text: 'Сейчас: ',
-              style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
-          TextSpan(text: text, style: const TextStyle(color: Color(0xFFBFE3F7))),
-        ]),
-        style: const TextStyle(fontSize: 12.5),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 11.5, color: Color(0xFFBFE3F7)),
       ),
     );
   }
@@ -2178,10 +2176,6 @@ class _LocationLeftPanel extends ConsumerWidget {
                   ? 'Кликните две точки на плане…'
                   : 'Калибровать по двум точкам…'),
             ),
-            const SizedBox(height: 6),
-            const Text(
-                'Геометрия редактируется только здесь; в других разделах она заблокирована.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF9E9E9E))),
           ],
         ],
       ),
