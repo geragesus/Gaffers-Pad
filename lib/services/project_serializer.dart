@@ -11,6 +11,7 @@ import 'animation_engine.dart';
 import 'bundle_service.dart';
 import 'production_schedule.dart';
 import 'scene_controller.dart';
+import 'selection_controller.dart';
 import 'shot_controller.dart';
 import 'undo_manager.dart';
 import 'version_manager.dart';
@@ -293,6 +294,11 @@ class ProjectService {
       // Восстанавливаем сцену
       _ref.read(sceneControllerProvider.notifier).setState(result.scene);
 
+      // Сцена полностью заменена — выделение от прежней сцены недопустимо.
+      _ref
+          .read(selectionControllerProvider.notifier)
+          .pruneToScene(result.scene);
+
       // Восстанавливаем структуру проекта (сцены/шоты)
       if (result.projectStructure != null) {
         _loadProjectStructure(result.projectStructure!);
@@ -351,6 +357,9 @@ class ProjectService {
   void newProject() {
     _ref.read(undoManagerProvider.notifier).clear();
     _ref.read(sceneControllerProvider.notifier).setState(SceneState.empty());
+    _ref
+        .read(selectionControllerProvider.notifier)
+        .pruneToScene(SceneState.empty());
     _ref.read(shotControllerProvider.notifier).reset();
     _ref.read(versionManagerProvider.notifier).reset();
     // Reset animation timeline

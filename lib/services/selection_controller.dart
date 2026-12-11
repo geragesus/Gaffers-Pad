@@ -96,6 +96,26 @@ class SelectionController extends StateNotifier<SelectionState> {
     state = const SelectionState();
   }
 
+  /// Привести выделение в соответствие с [scene]: переразрешить индексы
+  /// по id, отсутствующие объекты отбросить. Вызывать после любой смены
+  /// сцены целиком (load, new project, undo, redo).
+  void pruneToScene(SceneState scene) {
+    final resolved = resolveSelection(scene, state.selected);
+    var unchanged = resolved.length == state.selected.length;
+    if (unchanged) {
+      for (var i = 0; i < resolved.length; i++) {
+        if (resolved[i].id != state.selected[i].id ||
+            resolved[i].index != state.selected[i].index) {
+          unchanged = false;
+          break;
+        }
+      }
+    }
+    if (!unchanged) {
+      state = SelectionState(selected: resolved);
+    }
+  }
+
   /// Снять выделение с конкретного объекта.
   void deselect(String id) {
     state = state.copyWith(

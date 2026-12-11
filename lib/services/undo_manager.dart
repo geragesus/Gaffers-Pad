@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/scene_state.dart';
 import 'scene_controller.dart';
+import 'selection_controller.dart';
 
 /// Состояние истории undo/redo.
 @immutable
@@ -113,6 +114,7 @@ class UndoManager extends StateNotifier<UndoState> {
     );
 
     _ref.read(sceneControllerProvider.notifier).setState(previousScene);
+    _ref.read(selectionControllerProvider.notifier).pruneToScene(previousScene);
   }
 
   /// Повторить отменённое действие (Req 16.3).
@@ -131,6 +133,7 @@ class UndoManager extends StateNotifier<UndoState> {
     );
 
     _ref.read(sceneControllerProvider.notifier).setState(nextScene);
+    _ref.read(selectionControllerProvider.notifier).pruneToScene(nextScene);
   }
 
   /// Очистить всю историю.
