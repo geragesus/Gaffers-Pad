@@ -32,6 +32,8 @@ analyzer:
     - "flutter/**"
     # Этап 3а: изолированные 3D-прототипы вне lib/, у каждого свой пакет.
     - "prototypes/**"
+    - build/**
+    - windows/**
   
   errors:
     missing_required_param: error
