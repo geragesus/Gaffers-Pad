@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/scene_objects/fixture.dart';
 import '../models/scene_state.dart';
+import 'excel_exporter.dart';
 import 'scene_controller.dart';
 
 /// Export format for DMX patch data (Requirements 45.5, 45.6, 53.1–53.4).
@@ -189,10 +190,7 @@ class DmxPatchExporter {
       }
     }
 
-    final bytes = excelDoc.save();
-    if (bytes != null) {
-      await File(filePath).writeAsBytes(bytes);
-    }
+    await writeExcelBytesOrThrow(excelDoc.save(), filePath);
   }
 }
 

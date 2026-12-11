@@ -5,6 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'scene_controller.dart';
 
+/// Записать байты Excel в файл, громко падая при неудаче сериализации.
+///
+/// `Excel.save()` может вернуть null — раньше экспорты в этом случае тихо
+/// ничего не писали, а UI сообщал об успехе. Теперь это StateError.
+Future<void> writeExcelBytesOrThrow(List<int>? bytes, String filePath) async {
+  if (bytes == null) {
+    throw StateError(
+        'Excel export failed: workbook serialization returned null ($filePath)');
+  }
+  await File(filePath).writeAsBytes(bytes, flush: true);
+}
+
 /// Экспорт данных в Excel.
 ///
 /// Реализует требования 10.4–10.5.
@@ -76,10 +88,7 @@ class ExcelExporter {
         .cell(CellIndex.indexByColumnRow(columnIndex: 0, rowIndex: summaryRow))
         .value = TextCellValue('Итого: ${scene.fixtures.length} приборов');
 
-    final bytes = excel.save();
-    if (bytes != null) {
-      await File(filePath).writeAsBytes(bytes);
-    }
+    await writeExcelBytesOrThrow(excel.save(), filePath);
   }
 
   /// Экспортировать DMX-патч в Excel.
@@ -114,10 +123,7 @@ class ExcelExporter {
       }
     }
 
-    final bytes = excel.save();
-    if (bytes != null) {
-      await File(filePath).writeAsBytes(bytes);
-    }
+    await writeExcelBytesOrThrow(excel.save(), filePath);
   }
 
   /// Экспортировать список аренды оборудования в Excel (Req 62.1–62.6).
@@ -171,10 +177,7 @@ class ExcelExporter {
         .cell(CellIndex.indexByColumnRow(columnIndex: 4, rowIndex: row + 1))
         .value = DoubleCellValue(grandTotal);
 
-    final bytes = excel.save();
-    if (bytes != null) {
-      await File(filePath).writeAsBytes(bytes);
-    }
+    await writeExcelBytesOrThrow(excel.save(), filePath);
   }
 }
 

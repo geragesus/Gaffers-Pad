@@ -8,6 +8,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
 import '../models/project/shot.dart';
+import 'excel_exporter.dart';
 import 'shot_list_generator.dart';
 
 /// Экспортёр списка шотов в Excel и PDF.
@@ -75,10 +76,7 @@ class ShotListExporter {
         )
         .value = TextCellValue('Итого: ${document.shotCount} шотов');
 
-    final bytes = excel.save();
-    if (bytes != null) {
-      await File(filePath).writeAsBytes(bytes);
-    }
+    await writeExcelBytesOrThrow(excel.save(), filePath);
   }
 
   // ── PDF (Req 38.4, 38.5) ──────────────────────────────────────────────────
