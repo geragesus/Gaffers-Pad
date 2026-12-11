@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gaffer's Pad — макеты интерфейса препродакшна (Этап 0)</title>
+<style>
+  :root{
+    --bg:#1e1e1e; --panel:#26282e; --panel2:#2c2f36; --line:#3a3d45;
+    --text:#e8e8e8; --muted:#9a9da6; --accent:#4fc3f7; --accent2:#2b7bbb;
+    --danger:#e5534b; --ok:#57ab5a; --warn:#d29922; --radius:8px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+  button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);
+    border-radius:6px;padding:5px 10px;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent2);border-color:var(--accent2);color:#fff}
+  button.active{background:var(--accent2);border-color:var(--accent);color:#fff}
+  button:disabled{opacity:.45;cursor:default}
+  kbd{background:#111;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;
+    padding:0 5px;font-size:11px;font-family:inherit}
+  .mock-banner{background:#3d2f00;border-bottom:1px solid var(--warn);color:#f0d48a;
+    padding:6px 14px;font-size:12.5px}
+  /* ------- app bar ------- */
+  .appbar{display:flex;align-items:center;gap:14px;padding:8px 14px;background:#23252b;border-bottom:1px solid var(--line)}
+  .logo{font-weight:700;color:var(--accent);font-size:16px}
+  .proj{color:var(--muted)}
+  .proj b{color:var(--text)}
+  .appbar .spacer{flex:1}
+  .saved{color:var(--ok);font-size:12.5px}
+  /* ------- tabs ------- */
+  .tabs{display:flex;gap:4px;padding:8px 12px 0;background:#212329}
+  .tab{border-radius:8px 8px 0 0;border-bottom:none;padding:8px 16px;background:var(--panel);color:var(--muted)}
+  .tab.active{background:var(--panel2);color:var(--text);border-color:var(--line)}
+  .tab .num{display:inline-block;width:18px;height:18px;line-height:18px;text-align:center;border-radius:50%;
+    background:#111;border:1px solid var(--line);font-size:11px;margin-right:6px}
+  .tab.active .num{background:var(--accent2);color:#fff}
+  /* ------- hint bar ------- */
+  .hint{padding:7px 14px;background:#1b2a38;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+    color:#bfe3f7;font-size:13px}
+  .hint b{color:#fff}
+  /* ------- layout ------- */
+  .page{display:none}
+  .page.active{display:block}
+  .toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 12px;background:var(--panel);
+    border-bottom:1px solid var(--line)}
+  .toolbar .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+  .tool{display:inline-flex;gap:6px;align-items:center}
+  .tool .ic{font-size:15px}
+  .work{display:grid;grid-template-columns:250px 1fr 290px;min-height:430px}
+  .left,.right{background:var(--panel);padding:10px;overflow:auto}
+  .left{border-right:1px solid var(--line)}
+  .right{border-left:1px solid var(--line)}
+  .center{position:relative;background:#17181c;min-height:430px}
+  .center svg{width:100%;height:100%;display:block}
+  .h{font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.06em;margin:10px 0 6px}
+  .h:first-child{margin-top:0}
+  .item{padding:6px 8px;border-radius:6px;border:1px solid transparent}
+  .item:hover{background:var(--panel2)}
+  .item.sel{background:var(--panel2);border-color:var(--accent2)}
+  .item small{color:var(--muted);display:block}
+  .field{margin-bottom:8px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+  .field .val{background:#17181c;border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+  .field .val span{color:var(--muted);float:right}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .danger{color:var(--danger);border-color:#5a2b28;width:100%;margin-top:10px}
+  .empty-overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(20,21,25,.88);text-align:center;padding:20px}
+  .empty-overlay.show{display:flex}
+  .empty-card{max-width:520px}
+  .empty-card h3{margin:0 0 8px}
+  .empty-card p{color:var(--muted)}
+  .empty-card .cta{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+  .lock-note{background:#2a2410;border:1px solid var(--warn);border-radius:6px;padding:6px 9px;font-size:12.5px;color:#f0d48a;margin-bottom:10px}
+  /* timeline / strips */
+  .timeline{background:var(--panel);border-top:1px solid var(--line);padding:6px 12px 10px}
+  .tl-head{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+  .tl-ruler{position:relative;height:18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:11px}
+  .tl-ruler span{position:absolute}
+  .tl-lane{display:flex;align-items:center;gap:8px;margin-top:6px}
+  .tl-name{width:150px;color:var(--muted);font-size:12.5px}
+  .tl-track{position:relative;flex:1;height:16px;background:#17181c;border:1px solid var(--line);border-radius:4px}
+  .tl-seg{position:absolute;top:2px;height:10px;border-radius:3px;background:var(--accent2)}
+  .tl-kf{position:absolute;top:3px;width:8px;height:8px;background:#fff;transform:rotate(45deg)}
+  .tl-replica{position:absolute;top:-2px;height:20px;width:2px;background:var(--warn)}
+  .strip{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;background:var(--panel);border-top:1px solid var(--line)}
+  .thumb{flex:0 0 130px;border:1px solid var(--line);border-radius:6px;padding:4px;background:#17181c;cursor:pointer}
+  .thumb.sel{border-color:var(--accent)}
+  .thumb .t1{height:62px;border-radius:4px;background:linear-gradient(135deg,#3a3f4a,#23252b);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+  .thumb small{color:var(--muted)}
+  /* status */
+  .statusbar{display:flex;gap:18px;align-items:center;padding:5px 14px;background:#212329;border-top:1px solid var(--line);
+    color:var(--muted);font-size:12.5px}
+  /* script tab */
+  .script-doc{padding:18px 26px;max-width:760px;margin:0 auto}
+  .block{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:8px;background:var(--panel)}
+  .block.action{border-left:4px solid var(--muted)}
+  .block.dialogue{border-left:4px solid var(--accent)}
+  .block.sel{border-color:var(--accent);background:var(--panel2)}
+  .block .who{font-weight:700;color:var(--accent);font-size:12.5px;text-transform:uppercase}
+  .block small{color:var(--muted)}
+  /* export */
+  .doc{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;
+    padding:10px 12px;margin-bottom:8px;background:var(--panel)}
+  .doc .grow{flex:1}
+  .badge{font-size:11.5px;border:1px solid var(--line);border-radius:20px;padding:1px 8px;color:var(--muted)}
+  .badge.ok{color:var(--ok);border-color:var(--ok)}
+  .badge.warn{color:var(--warn);border-color:var(--warn)}
+  /* AI drawer */
+  .ai-drawer{position:fixed;top:0;right:0;width:360px;max-width:92vw;height:100%;background:#23252b;
+    border-left:1px solid var(--line);transform:translateX(105%);transition:transform .2s;z-index:30;
+    display:flex;flex-direction:column}
+  .ai-drawer.open{transform:none}
+  .ai-head{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+  .ai-body{flex:1;overflow:auto;padding:12px}
+  .msg{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+  .msg.agent{background:#1b2a38}
+  .msg .plan{font-size:12.5px;color:var(--muted)}
+  .ai-foot{padding:10px;border-top:1px solid var(--line)}
+  .ai-input{background:#17181c;border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--muted)}
+  .note{color:var(--muted);font-size:12.5px}
+  .switchrow{margin:10px 12px 0}
+</style>
+</head>
+<body>
+<div class="mock-banner">ИНТЕРАКТИВНЫЙ МАКЕТ (Этап 0) — это не приложение: кнопки только переключают вкладки, инструменты и пустые состояния. Реальные данные здесь не хранятся.</div>
+
+<header class="appbar">
+  <span class="logo">Gaffer's Pad</span>
+  <span class="proj">Проект: <b>«Квартира, вечер»</b></span>
+  <span class="saved">● Сохранено</span>
+  <button id="undoBtn" title="Ctrl+Z">↩ Отменить</button>
+  <button id="redoBtn" title="Ctrl+Y">Повторить ↪</button>
+  <span class="spacer"></span>
+  <button id="aiToggle">🤖 ИИ-агент <span class="badge">Этап 8</span></button>
+  <button>Справка</button>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-page="script"><span class="num">1</span>Сценарий</button>
+  <button class="tab" data-page="location"><span class="num">2</span>Локация</button>
+  <button class="tab" data-page="mise"><span class="num">3</span>Мизансцена</button>
+  <button class="tab" data-page="board"><span class="num">4</span>Раскадровка</button>
+  <button class="tab" data-page="light"><span class="num">5</span>Свет</button>
+  <button class="tab" data-page="export"><span class="num">6</span>Экспорт</button>
+</nav>
+
+<!-- ===================== 1. СЦЕНАРИЙ ===================== -->
+<section class="page active" id="page-script">
+  <div class="hint"><b>Сейчас:</b> импортируйте сценарий или выберите сцену, чтобы назначить локацию.</div>
+  <div class="toolbar">
+    <button class="tool"><span class="ic">⇪</span> Импорт TXT/DOCX/FDX…</button>
+    <button class="tool"><span class="ic">＋</span> Сцена вручную</button>
+    <span class="sep"></span>
+    <button class="tool">Выделение <kbd>Esc</kbd></button>
+  </div>
+  <div class="work">
+    <aside class="left">
+      <div class="h">Сцены сценария</div>
+      <div class="item sel"><b>Сцена 1.</b> ИНТ. ГОСТИНАЯ — ВЕЧЕР<small>Локация: Квартира (назначена)</small></div>
+      <div class="item"><b>Сцена 2.</b> ИНТ. КУХНЯ — НОЧЬ<small>Локация не назначена</small></div>
+      <div class="item"><b>Сцена 3.</b> НАТ. ДВОР — РАССВЕТ<small>Локация не назначена</small></div>
+      <p class="note">Сцена без локации подсвечена в списке: её нельзя снять, пока не выбрана площадка.</p>
+    </aside>
+    <main class="center">
+      <div class="script-doc">
+        <h3 style="margin-top:0">Сцена 1. ИНТ. ГОСТИНАЯ — ВЕЧЕР</h3>
+        <div class="block action">АННА входит, ставит чайник. За окном стемнело.<small> · действие a1</small></div>
+        <div class="block dialogue sel"><span class="who">Анна</span><br>Ты опять включил свет на кухне?<small> · реплика d4 — прикреплена к кадру 3</small></div>
+        <div class="block dialogue"><span class="who">Олег</span><br>Это не я. Это лампа мигает сама.<small> · реплика d5</small></div>
+        <div class="block action">Мигает лампа под потолком. Олег встаёт со стула.<small> · действие a2</small></div>
+      </div>
+      <div class="empty-overlay" data-empty>
+        <div class="empty-card">
+          <h3>Сценария пока нет</h3>
+          <p>Импортируйте TXT, DOCX или FDX — приложение разберёт текст на сцены, действия и реплики. Разбор можно поправить вручную.</p>
+          <div class="cta"><button class="primary">⇪ Импортировать сценарий…</button><button>＋ Сцена вручную</button></div>
+        </div>
+      </div>
+    </main>
+    <aside class="right">
+      <div class="h">Выбранный блок: реплика d4</div>
+      <div class="field"><label>Персонаж</label><div class="val">Анна</div></div>
+      <div class="field"><label>Текст</label><div class="val">Ты опять включил свет на кухне?</div></div>
+      <div class="field"><label>Прикреплена к кадрам</label><div class="val">Кадр 3 <span>≤</span></div></div>
+      <p class="note">Текст реплики хранится только здесь и копируется в кадры и PDF дословно.</p>
+    </aside>
+  </div>
+  <div class="switchrow"><button data-empty-toggle="page-script">Показать пустой проект</button></div>
+  <div class="statusbar"><span>Масштаб текста 100%</span><span>Сцена 1 из 3</span></div>
+</section>
+
+<!-- ===================== 2. ЛОКАЦИЯ ===================== -->
+<section class="page" id="page-location">
+  <div class="hint"><b>Сейчас:</b> нарисуйте комнату или создайте её по размерам.</div>
+  <div class="toolbar">
+    <button class="tool active"><span class="ic">➤</span> Выделение <kbd>Esc</kbd></button>
+    <button class="tool"><span class="ic">▦</span> Стена <kbd>W</kbd></button>
+    <button class="tool"><span class="ic">🚪</span> Дверь <kbd>D</kbd></button>
+    <button class="tool"><span class="ic">🪟</span> Окно <kbd>O</kbd></button>
+    <span class="sep"></span>
+    <button class="tool"><span class="ic">▭</span> Мебель ▾</button>
+    <button class="tool"><span class="ic">📐</span> Измерение <kbd>M</kbd></button>
+    <button class="tool"><span class="ic">🗒</span> Заметка <kbd>N</kbd></button>
+    <span class="sep"></span>
+    <button class="tool">Комната по размерам…</button>
+    <button class="tool">Импорт DXF…</button>
+  </div>
+  <div class="work">
+    <aside class="left">
+      <div class="h">Этажи</div>
+      <div class="item sel">1-й этаж <small>отметка 0.0 м</small></div>
+      <div class="item">Мансарда <small>отметка 2.8 м</small></div>
+      <button style="width:100%;margin-top:6px">＋ Этаж</button>
+      <div class="h">Слои</div>
+      <div class="item">План-подложка «квартира.pdf» <small>калибровка: 10.00 м ↔ 412 px</small></div>
+      <div class="item">Мебель: 6 объектов</div>
+      <p class="note">Слева — только этажи и слои этой локации. Каталога приборов здесь нет: он в разделе «Свет».</p>
+    </aside>
+    <main class="center">
+      <svg viewBox="0 0 800 460" preserveAspectRatio="xMidYMid meet">
+        <rect width="800" height="460" fill="#17181c"/>
+        <g stroke="#2c2f36"><script>/* grid drawn by pattern below */</script></g>
+        <defs><pattern id="gridloc" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M40 0H0V40" fill="none" stroke="#26282e"/></pattern></defs>
+        <rect width="800" height="460" fill="url(#gridloc)"/>
+        <rect x="150" y="70" width="480" height="320" fill="none" stroke="#c8ccd4" stroke-width="10"/>
+        <rect x="380" y="66" width="90" height="14" fill="#17181c"/>
+        <text x="425" y="58" fill="#9a9da6" font-size="13" text-anchor="middle">дверь 0.90</text>
+        <rect x="146" y="170" width="14" height="110" fill="#17181c"/>
+        <text x="120" y="230" fill="#9a9da6" font-size="13" text-anchor="middle">окно 1.40</text>
+        <rect x="180" y="95" width="120" height="34" fill="#3a3f4a" stroke="#8a8f9a"/>
+        <text x="240" y="116" fill="#e8e8e8" font-size="13" text-anchor="middle">шкаф</text>
+        <rect x="470" y="300" width="130" height="60" fill="#3a3f4a" stroke="#8a8f9a"/>
+        <text x="535" y="335" fill="#e8e8e8" font-size="13" text-anchor="middle">диван</text>
+        <circle cx="250" cy="300" r="22" fill="none" stroke="#4fc3f7" stroke-dasharray="5 4"/>
+        <text x="250" y="340" fill="#4fc3f7" font-size="13" text-anchor="middle">стол Ø0.9</text>
+        <line x1="150" y1="420" x2="630" y2="420" stroke="#9a9da6"/>
+        <text x="390" y="442" fill="#9a9da6" font-size="14" text-anchor="middle">6.00 м</text>
+        <line x1="665" y1="70" x2="665" y2="390" stroke="#9a9da6"/>
+        <text x="692" y="235" fill="#9a9da6" font-size="14">4.00 м</text>
+      </svg>
+      <div class="empty-overlay" data-empty>
+        <div class="empty-card">
+          <h3>Локации ещё нет</h3>
+          <p>Создайте комнату по размерам, нарисуйте стены, импортируйте DXF или загрузите план-подложку и откалибруйте масштаб.</p>
+          <div class="cta"><button class="primary">▦ Комната по размерам…</button><button>✎ Нарисовать стену (W)</button><button>⇪ Импорт DXF…</button></div>
+        </div>
+      </div>
+    </main>
+    <aside class="right">
+      <div class="h">Выбрано: Стена (южная)</div>
+      <div class="row2">
+        <div class="field"><label>Длина, м</label><div class="val">6.00 <span>м</span></div></div>
+        <div class="field"><label>Высота, м</label><div class="val">2.70 <span>м</span></div></div>
+      </div>
+      <div class="field"><label>Толщина стены, м</label><div class="val">0.10 <span>м</span></div></div>
+      <div class="field"><label>Материал</label><div class="val">mid grey</div></div>
+      <div class="field"><label>Заблокирована</label><div class="val">Нет</div></div>
+      <button class="danger">Удалить стену</button>
+      <p class="note">Свойства справа — только выбранного объекта. Ничего не выбрано → панель подсказывает, что выбрать.</p>
+    </aside>
+  </div>
+  <div class="switchrow"><button data-empty-toggle="page-location">Показать пустой проект</button></div>
+  <div class="statusbar"><span>Масштаб 100%</span><span>Сетка 0.10 м · привязка к углам</span><span>X 1.20 м · Y −0.40 м</span></div>
+</section>
+
+<!-- ===================== 3. МИЗАНСЦЕНА ===================== -->
+<section class="page" id="page-mise">
+  <div class="hint"><b>Сейчас:</b> добавьте актёра и нарисуйте его маршрут по плану.</div>
+  <div class="toolbar">
+    <button class="tool active"><span class="ic">➤</span> Выделение <kbd>Esc</kbd></button>
+    <button class="tool"><span class="ic">🧍</span> Актёр <kbd>A</kbd></button>
+    <button class="tool"><span class="ic">⠿</span> Путь актёра <kbd>P</kbd></button>
+    <span class="sep"></span>
+    <button>▶ Проиграть <kbd>Пробел</kbd></button>
+    <span class="note">Геометрия локации здесь заблокирована</span>
+  </div>
+  <div class="work">
+    <aside class="left">
+      <div class="h">Актёры сцены 1</div>
+      <div class="item sel"><span style="color:#e5534b">●</span> Анна <small>рост 1.68 · стоит</small></div>
+      <div class="item"><span style="color:#4fc3f7">●</span> Олег <small>рост 1.82 · сидит → встаёт</small></div>
+      <button style="width:100%;margin-top:6px">＋ Актёр</button>
+      <p class="note">Локация: Квартира (раздел «Локация»). Правки геометрии оттуда видны здесь сразу.</p>
+    </aside>
+    <main class="center">
+      <svg viewBox="0 0 800 460" preserveAspectRatio="xMidYMid meet">
+        <rect width="800" height="460" fill="#17181c"/>
+        <defs><pattern id="gridmise" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M40 0H0V40" fill="none" stroke="#26282e"/></pattern></defs>
+        <rect width="800" height="460" fill="url(#gridmise)"/>
+        <rect x="150" y="70" width="480" height="320" fill="none" stroke="#565b66" stroke-width="10"/>
+        <rect x="180" y="300" width="130" height="60" fill="#2c2f36" stroke="#565b66"/>
+        <polyline points="250,330 250,250 420,250 560,180" fill="none" stroke="#e5534b" stroke-width="3" stroke-dasharray="8 5"/>
+        <circle cx="250" cy="330" r="11" fill="#e5534b"/><circle cx="250" cy="250" r="6" fill="#fff"/>
+        <circle cx="420" cy="250" r="6" fill="#fff"/><circle cx="560" cy="180" r="6" fill="#e5534b"/>
+        <text x="575" y="175" fill="#e8e8e8" font-size="14">Анна · пауза 2 с</text>
+        <circle cx="520" cy="320" r="11" fill="#4fc3f7"/>
+        <text x="538" y="326" fill="#e8e8e8" font-size="14">Олег (сидит)</text>
+        <text x="255" y="290" fill="#9a9da6" font-size="12">поворот →</text>
+      </svg>
+      <div class="empty-overlay" data-empty>
+        <div class="empty-card">
+          <h3>Актёров ещё нет</h3>
+          <p>Добавьте актёра, поставьте его на план и нарисуйте маршрут точками: где входит, где останавливается, куда поворачивается.</p>
+          <div class="cta"><button class="primary">🧍 Добавить актёра</button></div>
+        </div>
+      </div>
+    </main>
+    <aside class="right">
+      <div class="h">Выбран: маршрут Анны</div>
+      <div class="field"><label>Точка 3 из 4</label><div class="val">X 3.40 · Y 1.60 <span>м</span></div></div>
+      <div class="field"><label>Действие в точке</label><div class="val">Пауза 2.0 с</div></div>
+      <div class="field"><label>Поза</label><div class="val">Стоя</div></div>
+      <button class="danger">Удалить маршрут</button>
+    </aside>
+  </div>
+  <div class="timeline">
+    <div class="tl-head"><b>Мизансцена · сцена 1</b><button>▶</button><button>⏸</button><span class="note">только актёры и реплики</span></div>
+    <div class="tl-ruler"><span style="left:150px">0s</span><span style="left:330px">2s</span><span style="left:510px">4s</span><span style="left:690px">6s</span><span style="left:870px">8s</span></div>
+    <div class="tl-lane"><span class="tl-name">● Анна</span><div class="tl-track"><div class="tl-seg" style="left:40px;width:430px"></div><span class="tl-kf" style="left:130px"></span><span class="tl-kf" style="left:300px"></span><span class="tl-kf" style="left:465px"></span></div></div>
+    <div class="tl-lane"><span class="tl-name">● Олег</span><div class="tl-track"><div class="tl-seg" style="left:120px;width:200px;background:#2b7bbb"></div><span class="tl-kf" style="left:315px"></span></div></div>
+    <div class="tl-lane"><span class="tl-name">Реплики</span><div class="tl-track"><span class="tl-replica" style="left:210px"></span><span class="tl-replica" style="left:390px"></span></div></div>
+  </div>
+  <div class="switchrow"><button data-empty-toggle="page-mise">Показать пустой проект</button></div>
+  <div class="statusbar"><span>Масштаб 100%</span><span>Время 00:03.0 / 00:08.0</span></div>
+</section>
+
+<!-- ===================== 4. РАСКАДРОВКА ===================== -->
+<section class="page" id="page-board">
+  <div class="hint"><b>Сейчас:</b> выберите кадр и поставьте камеру; миниатюра обновится из вида камеры.</div>
+  <div class="toolbar">
+    <button class="tool active"><span class="ic">➤</span> Выделение <kbd>Esc</kbd></button>
+    <button class="tool"><span class="ic">🎥</span> Камера <kbd>C</kbd></button>
+    <button class="tool"><span class="ic">⠿</span> Путь камеры</button>
+    <span class="sep"></span>
+    <button>＋ Кадр</button><button>⧉ Дублировать кадр</button><button>▦ Сравнить с базовой схемой</button>
+  </div>
+  <div class="work">
+    <aside class="left">
+      <div class="h">Кадры сцены 1</div>
+      <div class="item">1A · общий<small>штатив · 35 мм</small></div>
+      <div class="item sel">2A · средний<small>штатив · 50 мм</small></div>
+      <div class="item">3A · крупный<small>с рук · реплика d4</small></div>
+      <div class="item">4A · средний<small>слайдер 1.2 м</small></div>
+      <div class="item">5A · деталь<small>штатив · 85 мм</small></div>
+      <p class="note">Перестановка — перетаскиванием. Миниатюра каждого кадра рендерится из его камеры.</p>
+    </aside>
+    <main class="center">
+      <svg viewBox="0 0 800 460" preserveAspectRatio="xMidYMid meet">
+        <rect width="800" height="460" fill="#17181c"/>
+        <defs><pattern id="gridboard" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M40 0H0V40" fill="none" stroke="#26282e"/></pattern></defs>
+        <rect width="800" height="460" fill="url(#gridboard)"/>
+        <rect x="150" y="70" width="480" height="320" fill="none" stroke="#565b66" stroke-width="10"/>
+        <circle cx="380" cy="200" r="12" fill="#e5534b"/><text x="398" y="206" fill="#e8e8e8" font-size="14">Анна</text>
+        <g><rect x="330" y="360" width="26" height="18" fill="#d29922"/>
+        <polygon points="343,360 250,150 440,150" fill="rgba(210,153,34,.18)" stroke="#d29922"/>
+        <text x="330" y="405" fill="#d29922" font-size="14">Камера 2A · 50 мм · рамка 16:9</text></g>
+        <g opacity=".55"><rect x="560" y="360" width="22" height="16" fill="#9a9da6"/>
+        <line x1="540" y1="368" x2="630" y2="368" stroke="#9a9da6" stroke-width="3"/>
+        <text x="520" y="405" fill="#9a9da6" font-size="13">слайдер кадра 4A · 1.2 м</text></g>
+      </svg>
+      <div class="empty-overlay" data-empty>
+        <div class="empty-card">
+          <h3>Кадров пока нет</h3>
+          <p>Добавьте первый кадр, поставьте камеру и выберите объектив. Для движущейся камеры нарисуйте её путь.</p>
+          <div class="cta"><button class="primary">🎥 Добавить кадр с камерой</button></div>
+        </div>
+      </div>
+    </main>
+    <aside class="right">
+      <div class="h">Кадр 2A · средний план</div>
+      <div class="row2">
+        <div class="field"><label>Высота камеры, м</label><div class="val">1.45</div></div>
+        <div class="field"><label>Наклон, °</label><div class="val">−4</div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>Объектив, мм</label><div class="val">50</div></div>
+        <div class="field"><label>Сенсор</label><div class="val">Full frame</div></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label>ISO</label><div class="val">800</div></div>
+        <div class="field"><label>Выдержка</label><div class="val">1/50</div></div>
+      </div>
+      <div class="field"><label>Диафрагма</label><div class="val">T2.8</div></div>
+      <div class="field"><label>Способ съёмки</label><div class="val">Штатив</div></div>
+      <div class="field"><label>Отрезок мизансцены</label><div class="val">00:02.0 – 00:05.0</div></div>
+      <div class="field"><label>Реплики и действия</label><div class="val">d4 «Ты опять включил свет…»</div></div>
+      <button class="danger">Удалить кадр</button>
+    </aside>
+  </div>
+  <div class="strip">
+    <div class="thumb sel"><div class="t1">общий</div><b>1A</b> <small>35 мм · штатив</small></div>
+    <div class="thumb"><div class="t1">средний</div><b>2A</b> <small>50 мм · штатив</small></div>
+    <div class="thumb"><div class="t1">крупный</div><b>3A</b> <small>85 мм · с рук</small></div>
+    <div class="thumb"><div class="t1">средний</div><b>4A</b> <small>слайдер 1.2 м</small></div>
+    <div class="thumb"><div class="t1">деталь</div><b>5A</b> <small>85 мм · штатив</small></div>
+  </div>
+  <div class="switchrow"><button data-empty-toggle="page-board">Показать пустой проект</button></div>
+  <div class="statusbar"><span>Масштаб 100%</span><span>Кадр 2A из 5</span><span>Формат 16:9</span></div>
+</section>
+
+<!-- ===================== 5. СВЕТ ===================== -->
+<section class="page" id="page-light">
+  <div class="hint"><b>Сейчас:</b> схема кадра <b>2A</b>. База локации не редактируется — только изменения этого кадра.</div>
+  <div class="toolbar">
+    <button class="tool active"><span class="ic">➤</span> Выделение <kbd>Esc</kbd></button>
+    <button class="tool"><span class="ic">💡</span> Прибор <kbd>F</kbd></button>
+    <button class="tool"><span class="ic">🏗</span> Стойка</button>
+    <button class="tool"><span class="ic">▦</span> Флаг / рама</button>
+    <span class="sep"></span>
+    <button>⧉ Копировать схему с кадра…</button>
+    <button>↺ Сбросить к базовой</button>
+  </div>
+  <div class="work">
+    <aside class="left">
+      <div class="h">Схема кадра 2A</div>
+      <div class="item sel">ARRI SkyPanel S60-C <small>стойка C-stand 40″ · 2.4 м · ключ</small></div>
+      <div class="item">Aputure LS 600d <small>подвес · контровый</small></div>
+      <div class="item">Практикал: торшер <small>базовая схема, без изменений</small></div>
+      <div class="h">Каталог (Этап 6)</div>
+      <div class="item">＋ LED-панель…</div>
+      <div class="item">＋ COB…</div>
+      <div class="item">＋ Френель…</div>
+      <p class="note">Характеристики — из документации производителя со ссылкой; неизвестное помечается «неизвестно».</p>
+    </aside>
+    <main class="center">
+      <svg viewBox="0 0 800 460" preserveAspectRatio="xMidYMid meet">
+        <rect width="800" height="460" fill="#17181c"/>
+        <defs><pattern id="gridlight" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M40 0H0V40" fill="none" stroke="#26282e"/></pattern></defs>
+        <rect width="800" height="460" fill="url(#gridlight)"/>
+        <rect x="150" y="70" width="480" height="320" fill="none" stroke="#565b66" stroke-width="10"/>
+        <circle cx="380" cy="210" r="12" fill="#e5534b"/><text x="398" y="216" fill="#e8e8e8" font-size="14">Анна</text>
+        <g><circle cx="210" cy="150" r="13" fill="#f0d48a"/><polygon points="210,150 360,195 360,235" fill="rgba(240,212,138,.20)"/>
+        <text x="150" y="128" fill="#f0d48a" font-size="13">SkyPanel · 3200K · 75%</text></g>
+        <g><circle cx="580" cy="120" r="11" fill="#9ecbff"/><polygon points="580,120 400,195 400,225" fill="rgba(158,203,255,.16)"/>
+        <text x="500" y="105" fill="#9ecbff" font-size="13">LS 600d · 5600K</text></g>
+        <rect x="560" y="330" width="26" height="18" fill="#d29922"/>
+        <text x="520" y="375" fill="#d29922" font-size="13">камера 2A</text>
+      </svg>
+      <div class="lock-note" style="position:absolute;left:12px;top:12px">Базовая схема заблокирована в этом режиме — правьте изменения кадра</div>
+      <div class="empty-overlay" data-empty>
+        <div class="empty-card">
+          <h3>В этом кадре пока нет света</h3>
+          <p>Поставьте прибор на стойку или подвес, укажите направление и диммер. Базовую схему сцены можно скопировать в кадр.</p>
+          <div class="cta"><button class="primary">💡 Добавить прибор</button><button>⧉ Копировать базовую схему</button></div>
+        </div>
+      </div>
+    </main>
+    <aside class="right">
+      <div class="h">Выбран: SkyPanel S60-C (кадр 2A)</div>
+      <div class="field"><label>Стойка</label><div class="val">C-stand 40″ turtle base</div></div>
+      <div class="field"><label>Высота прибора, м</label><div class="val">2.40 / max 2.60</div></div>
+      <div class="field"><label>Диммер</label><div class="val">75%</div></div>
+      <div class="field"><label>Цветовая температура</label><div class="val">3200 K</div></div>
+      <div class="field"><label>Источник характеристик</label><div class="val">ARRI, datasheet S60-C ↗</div></div>
+      <button class="danger">Убрать прибор из кадра</button>
+      <p class="note">Люксы считает photometric_engine по IES; 3D-превью (Этап 3) расчёт не подменяет.</p>
+    </aside>
+  </div>
+  <div class="switchrow"><button data-empty-toggle="page-light">Показать пустой проект</button></div>
+  <div class="statusbar"><span>Масштаб 100%</span><span>Кадр 2A · 2 прибора · 1 практикал</span><span>Нагрузка ~1.1 кВт</span></div>
+</section>
+
+<!-- ===================== 6. ЭКСПОРТ ===================== -->
+<section class="page" id="page-export">
+  <div class="hint"><b>Сейчас:</b> выберите документ. Если данных не хватает, кнопка объяснит, чего не хватает.</div>
+  <div class="toolbar">
+    <button class="tool">Режиссёрский PDF</button>
+    <button class="tool">Планы по кадрам</button>
+    <button class="tool">Световая ведомость</button>
+    <button class="tool">DMX-патч</button>
+    <button class="tool">Shot list</button>
+    <button class="tool">Расписание .ics</button>
+  </div>
+  <div class="work" style="grid-template-columns:1fr 290px">
+    <main class="center" style="padding:16px;background:var(--bg)">
+      <div class="doc"><div class="grow"><b>Режиссёрский PDF</b> <span class="badge ok">готово: 5 кадров</span><br><span class="note">По кадрам: номер, миниатюра, план, крупность, камера и объектив, движение, действие, реплики, длительность; световая схема — опционально.</span></div><button class="primary">Создать PDF…</button></div>
+      <div class="doc"><div class="grow"><b>Планы локации</b> <span class="badge ok">готово</span><br><span class="note">PDF на каждый кадр или печатный тайлинг A4.</span></div><button>Печать…</button></div>
+      <div class="doc"><div class="grow"><b>Световая ведомость</b> <span class="badge ok">3 позиции</span><br><span class="note">Excel по всем кадрам и базовой схеме.</span></div><button>Скачать Excel</button></div>
+      <div class="doc"><div class="grow"><b>DMX-патч</b> <span class="badge warn">адреса заданы у 1 из 2</span><br><span class="note">CSV / grandMA2 / grandMA3 XML / Excel.</span></div><button>Скачать…</button></div>
+      <div class="doc"><div class="grow"><b>Синхронизация проекта</b> <span class="badge">локально</span><br><span class="note">Облачная синхронизация не настроена (заглушка Этапа 8 не маскируется под настоящую).</span></div><button disabled>Настроить…</button></div>
+      <div class="empty-overlay" data-empty>
+        <div class="empty-card">
+          <h3>Экспортировать пока нечего</h3>
+          <p>Пройдите путь: Сценарий → Локация → Мизансцена → Раскадровка → Свет. Здесь появятся готовые документы.</p>
+          <div class="cta"><button class="primary" data-goto="script">1 · К сценарию</button></div>
+        </div>
+      </div>
+    </main>
+    <aside class="right">
+      <div class="h">Параметры: Режиссёрский PDF</div>
+      <div class="field"><label>Формат бумаги</label><div class="val">A4</div></div>
+      <div class="field"><label>Включать световую схему</label><div class="val">Да</div></div>
+      <div class="field"><label>Шрифт</label><div class="val">Встроенный, с кириллицей</div></div>
+      <p class="note">Состав PDF проверяется тестом на наличие кириллических глифов.</p>
+    </aside>
+  </div>
+  <div class="switchrow"><button data-empty-toggle="page-export">Показать пустой проект</button></div>
+  <div class="statusbar"><span>Проект «Квартира, вечер»</span><span>Кадров: 5 · Сцен: 2</span></div>
+</section>
+
+<!-- AI drawer (Этап 8, макет) -->
+<aside class="ai-drawer" id="aiDrawer">
+  <div class="ai-head"><b>🤖 ИИ-агент</b><span class="badge">Этап 8</span><span style="flex:1"></span><button id="aiClose">✕</button></div>
+  <div class="ai-body">
+    <p class="note">Макет Этапа 8: агент действует только инструментами приложения, без прямого доступа к файлам. Приложение полностью работает без ИИ.</p>
+    <div class="msg agent"><b>Агент:</b> Разобрал сцену 1 по частям. Предлагаю 3 кадра: общий у окна, средний с Анной, крупный на лампе. Реплики скопированы дословно; движение камеры — моё предложение.
+      <div class="plan">План действий: создать кадры 1A–3A, камеры 35/50/85 мм, прибор у окна. <b>Нужно подтверждение</b> перед применением.</div></div>
+    <div class="msg"><b>Вы:</b> Третий кадр оставь, свет не трогай.</div>
+    <div class="msg agent"><b>Агент:</b> Принято. Изменений пока не вносил — примените план кнопкой ниже. Всё применённое отменится одним Ctrl+Z.</div>
+  </div>
+  <div class="ai-foot">
+    <div class="ai-input">Спросите или попросите изменить проект…</div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="primary">Применить план</button><button>Отклонить</button><button style="border-color:var(--danger);color:var(--danger)">■ Стоп</button>
+    </div>
+    <p class="note">Сервер: Unsloth (127.0.0.1:8888/v1) · модель проверяется кнопкой «Умеет ли вызывать инструменты».</p>
+  </div>
+</aside>
+
+<script>
+  function showPage(id){
+    document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active', p.id==='page-'+id));
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.page===id));
+  }
+  document.getElementById('tabs').addEventListener('click', e=>{
+    const t = e.target.closest('.tab'); if(t) showPage(t.dataset.page);
+  });
+  document.querySelectorAll('[data-empty-toggle]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const page = document.getElementById(btn.dataset.emptyToggle);
+      const ov = page.querySelector('[data-empty]');
+      ov.classList.toggle('show');
+      btn.textContent = ov.classList.contains('show') ? 'Скрыть пустой проект' : 'Показать пустой проект';
+    });
+  });
+  document.querySelectorAll('[data-goto]').forEach(btn=>{
+    btn.addEventListener('click', ()=>showPage(btn.dataset.goto));
+  });
+  document.querySelectorAll('.toolbar').forEach(bar=>{
+    bar.addEventListener('click', e=>{
+      const b = e.target.closest('.tool'); if(!b) return;
+      bar.querySelectorAll('.tool').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+    });
+  });
+  const drawer = document.getElementById('aiDrawer');
+  document.getElementById('aiToggle').addEventListener('click', ()=>drawer.classList.toggle('open'));
+  document.getElementById('aiClose').addEventListener('click', ()=>drawer.classList.remove('open'));
+</script>
+</body>
+</html>
