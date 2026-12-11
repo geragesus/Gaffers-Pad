@@ -18,21 +18,46 @@ import 'package:printing/printing.dart';
 /// - 27.1–27.6: Прямая печать
 /// - 76.1–76.5: Тайловая печать
 class PlanExporter {
+  /// Найти RenderRepaintBoundary холста или бросить StateError.
+  ///
+  /// Раньше методы экспорта молча возвращались при отсутствии границы,
+  /// и пользователь не видел ни файла, ни ошибки.
+  RenderRepaintBoundary _requireBoundary(GlobalKey repaintKey) {
+    final boundary = repaintKey.currentContext?.findRenderObject()
+        as RenderRepaintBoundary?;
+    if (boundary == null) {
+      throw StateError(
+          'План недоступен для экспорта: холст не отрисован '
+          '(RenderRepaintBoundary не найден)');
+    }
+    return boundary;
+  }
+
+  /// Отрендерить границу в PNG-байты или бросить StateError.
+  Future<Uint8List> _requirePngBytes(
+    RenderRepaintBoundary boundary, {
+    required double pixelRatio,
+  }) async {
+    final image = await boundary.toImage(pixelRatio: pixelRatio);
+    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (byteData == null) {
+      throw StateError(
+          'Не удалось отрендерить план в PNG (toByteData вернул null)');
+    }
+    return byteData.buffer.asUint8List();
+  }
+
   /// Сохранить PNG по ключу RenderRepaintBoundary.
   Future<void> exportToPng(
     GlobalKey repaintKey,
     String filePath, {
     double pixelRatio = 2.0,
   }) async {
-    final boundary =
-        repaintKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-    if (boundary == null) return;
-
-    final image = await boundary.toImage(pixelRatio: pixelRatio);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    if (byteData == null) return;
-
-    await File(filePath).writeAsBytes(byteData.buffer.asUint8List());
+    final pngBytes = await _requirePngBytes(
+      _requireBoundary(repaintKey),
+      pixelRatio: pixelRatio,
+    );
+    await File(filePath).writeAsBytes(pngBytes, flush: true);
   }
 
   /// Экспортировать план в PDF (Req 72.1–72.5).
@@ -43,15 +68,10 @@ class PlanExporter {
     PdfPageFormat pageFormat = PdfPageFormat.a4,
   }) async {
     // Рендерим в PNG сначала
-    final boundary =
-        repaintKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-    if (boundary == null) return;
-
-    final image = await boundary.toImage(pixelRatio: 2.0);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    if (byteData == null) return;
-
-    final pngBytes = byteData.buffer.asUint8List();
+    final pngBytes = await _requirePngBytes(
+      _requireBoundary(repaintKey),
+      pixelRatio: 2.0,
+    );
     final pdfImage = pw.MemoryImage(pngBytes);
 
     final pdf = pw.Document();
@@ -87,15 +107,10 @@ class PlanExporter {
     String author = '',
     PrintPaperSize paperSize = PrintPaperSize.a4,
   }) async {
-    final boundary =
-        repaintKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-    if (boundary == null) return;
-
-    final image = await boundary.toImage(pixelRatio: 2.0);
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    if (byteData == null) return;
-
-    final pngBytes = byteData.buffer.asUint8List();
+    final pngBytes = await _requirePngBytes(
+      _requireBoundary(repaintKey),
+      pixelRatio: 2.0,
+    );
     final pdfPageFormat = _toPdfPageFormat(paperSize);
 
     await Printing.layoutPdf(
@@ -215,8 +230,7 @@ class PlanExporter {
       overlapFraction: overlapFraction,
       title: "Gaffer's Pad — Тайловый план",
     );
-    if (pdfBytes == null) return;
-    await File(filePath).writeAsBytes(pdfBytes);
+    await File(filePath).writeAsBytes(pdfBytes, flush: true);
   }
 
   /// Тайловая печать через системный диалог (Req 76.1–76.5).
@@ -233,20 +247,21 @@ class PlanExporter {
   }) async {
     final pdfPageFormat = _toPdfPageFormat(paperSize);
 
+    // Строим документ до диалога печати: если холст недоступен, ошибка
+    // улетит вызывающему, а не превратится в пустой PDF в диалоге.
+    final pdfBytes = await _buildTiledDocument(
+      repaintKey: repaintKey,
+      tilesX: tilesX,
+      tilesY: tilesY,
+      pageFormat: pdfPageFormat,
+      overlapFraction: overlapFraction,
+      title: title,
+      author: author,
+    );
+
     await Printing.layoutPdf(
       name: title,
-      onLayout: (PdfPageFormat format) async {
-        final pdfBytes = await _buildTiledDocument(
-          repaintKey: repaintKey,
-          tilesX: tilesX,
-          tilesY: tilesY,
-          pageFormat: pdfPageFormat,
-          overlapFraction: overlapFraction,
-          title: title,
-          author: author,
-        );
-        return pdfBytes ?? Uint8List(0);
-      },
+      onLayout: (PdfPageFormat format) async => pdfBytes,
     );
   }
 
@@ -254,7 +269,7 @@ class PlanExporter {
   ///
   /// Разрезает изображение на [tilesX] × [tilesY] фрагментов с перекрытием
   /// [overlapFraction] и добавляет каждый на отдельную страницу (Req 76.1–76.5).
-  Future<Uint8List?> _buildTiledDocument({
+  Future<Uint8List> _buildTiledDocument({
     required GlobalKey repaintKey,
     required int tilesX,
     required int tilesY,
@@ -263,12 +278,8 @@ class PlanExporter {
     required String title,
     String author = '',
   }) async {
-    final boundary =
-        repaintKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
-    if (boundary == null) return null;
-
     // Рендерим всю сцену в изображение с высоким разрешением (Req 76.1)
-    final fullImage = await boundary.toImage(pixelRatio: 3.0);
+    final fullImage = await _requireBoundary(repaintKey).toImage(pixelRatio: 3.0);
     final imgWidth = fullImage.width;
     final imgHeight = fullImage.height;
 
