@@ -22,6 +22,9 @@ class Fixture {
 
   /// Горизонтальный поворот головы (pan) в градусах (0–540).
   final double? pan;
+  /// Разрешён ли этому прибору отбрасывать тени в 3D (приоритет выбора,
+  /// лимит — в 3D-вьювере). По умолчанию true; старые файлы — true.
+  final bool castShadow;
 
   /// Вертикальный наклон головы (tilt) в градусах.
   final double? headTilt;
@@ -53,6 +56,7 @@ class Fixture {
     this.dmxUniverse,
     this.dmxAddress,
     this.pan,
+    this.castShadow = true,
     this.headTilt,
     this.zoomAngle,
     this.activeGobo,
@@ -73,6 +77,7 @@ class Fixture {
     int? dmxUniverse,
     int? dmxAddress,
     double? pan,
+    bool? castShadow,
     double? headTilt,
     double? zoomAngle,
     String? activeGobo,
@@ -93,6 +98,7 @@ class Fixture {
         dmxUniverse: dmxUniverse ?? this.dmxUniverse,
         dmxAddress: dmxAddress ?? this.dmxAddress,
         pan: pan ?? this.pan,
+        castShadow: castShadow ?? this.castShadow,
         headTilt: headTilt ?? this.headTilt,
         zoomAngle: zoomAngle ?? this.zoomAngle,
         activeGobo: activeGobo ?? this.activeGobo,
@@ -114,6 +120,7 @@ class Fixture {
         dmxUniverse: json['dmxUniverse'] as int?,
         dmxAddress: json['dmxAddress'] as int?,
         pan: (json['pan'] as num?)?.toDouble(),
+        castShadow: json['castShadow'] as bool? ?? true,
         headTilt: (json['headTilt'] as num?)?.toDouble(),
         zoomAngle: (json['zoomAngle'] as num?)?.toDouble(),
         activeGobo: json['activeGobo'] as String?,
@@ -134,6 +141,7 @@ class Fixture {
         'dmxUniverse': dmxUniverse,
         'dmxAddress': dmxAddress,
         if (pan != null) 'pan': pan,
+        if (!castShadow) 'castShadow': false,
         if (headTilt != null) 'headTilt': headTilt,
         if (zoomAngle != null) 'zoomAngle': zoomAngle,
         if (activeGobo != null) 'activeGobo': activeGobo,

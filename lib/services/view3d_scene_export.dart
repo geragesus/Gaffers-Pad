@@ -62,6 +62,7 @@ Map<String, dynamic> exportSceneFor3D(
           'tilt': f.tilt,
           'zoomAngle': f.zoomAngle,
           'power': f.power,
+          'castShadow': f.castShadow,
         },
     ],
     'actors': [

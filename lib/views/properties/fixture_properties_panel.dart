@@ -342,6 +342,27 @@ class _FixturePropertiesPanelState
         ),
         const SizedBox(height: 8),
 
+        // ── Тень (приоритет выбора теневых источников в 3D) ───────────
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title:
+              const Text('Отбрасывать тень', style: TextStyle(fontSize: 12)),
+          subtitle: const Text(
+              'В 3D тень дают немногие приборы: сначала разрешённые здесь, '
+              'ближайшие к камере и мощные',
+              style: TextStyle(fontSize: 11, color: Colors.white54)),
+          value: fixture.castShadow,
+          onChanged: (v) {
+            final before = ref.read(sceneControllerProvider);
+            ref.read(undoManagerProvider.notifier).recordAction(before);
+            ref.read(sceneControllerProvider.notifier).update(
+                  (s) => s.updateFixtureAt(
+                      widget.fixtureIndex, fixture.copyWith(castShadow: v)),
+                );
+          },
+        ),
+
         // ── Gel ────────────────────────────────────────────────────────
         _GelColorPreview(
           fixture: fixture,

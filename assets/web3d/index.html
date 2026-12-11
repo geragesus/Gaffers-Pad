@@ -27,6 +27,7 @@ const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = false; // тени пересчитываются по needsUpdate (смена сцены/камеры-действия)
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
@@ -137,8 +138,8 @@ function buildFurniture(f,selected){
   return tagGroup(g,f.id,'furniture',!f.locked);
 }
 function buildFixture(f,selected,castShadow=true){
-  // Тени от spot-источников: реально работают только первые 4 (лимит шейдера
-  // при 20 теневых spot в WebView2/ANGLE ломает освещение целиком — проверено).
+  // Тени от spot-источников: реально работают только первые MAX_SHADOWS
+  // (лимит шейдера при 20 теневых spot в WebView2/ANGLE ломает освещение целиком — проверено).
   const g=new THREE.Group();
   const headH = Math.max(0.4, f.z||1.5);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,headH,10), mat(0x222222,0.5));
@@ -148,7 +149,13 @@ function buildFixture(f,selected,castShadow=true){
   for(let i=0;i<3;i++){ const a=i/3*Math.PI*2; const leg=box(0.5,0.03,0.05,0x222222, Math.cos(a)*0.22,0.02,Math.sin(a)*0.22,g); leg.rotation.y=-a; }
   const spot = new THREE.SpotLight(0xffd9a0, 55, 18, THREE.MathUtils.degToRad(Math.max(10,Math.min(80,(f.zoomAngle||28)))), 0.5, 1.2);
   spot.position.set(0,headH,0); spot.castShadow=castShadow;
-  spot.shadow.mapSize.set(1024,1024); spot.shadow.bias=-0.0004; spot.shadow.normalBias=0.02;
+  spot.shadow.mapSize.set(shadowMapSize,shadowMapSize); spot.shadow.bias=-0.0004; spot.shadow.normalBias=0.02;
+  if(castShadow){
+    // Маркер «этот прибор сейчас отбрасывает тень» — зелёная точка над головкой.
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),
+      new THREE.MeshBasicMaterial({color:0x33dd66}));
+    dot.position.set(0,headH+0.28,0); g.add(dot);
+  }
   const tilt = rad((f.tilt===0||f.tilt===undefined)?-35:f.tilt);
   // Направление — в локальных координатах группы (группа повёрнута на rotation):
   // локальный +X после поворота группы смотрит по плану на (cos yaw, sin yaw).
@@ -241,6 +248,51 @@ function buildCamera(c,selected){
 let selSet = new Set();
 let sceneBounds = null; // {cx, cz, size} — для центрирования камеры по комнате
 let framedOnce = false;
+
+// ── Тени: отбор источников по приоритету ────────────────────────────────────
+// Разрешённые (castShadow !== false) сортируются по близости к камере, затем
+// по мощности; первые MAX_SHADOWS отбрасывают тени, остальные светят без теней.
+const MAX_SHADOWS = 8;
+let shadowMapSize = 1024;
+let lastFixtures = [];
+let heavySpecs = [];
+function allocateShadows(){
+  const specs = [
+    ...lastFixtures.map(f=>({id:f.id,x:f.x||0,z:f.y||0,power:f.power??1,enabled:f.castShadow!==false})),
+    ...heavySpecs.map(f=>({id:f.id,x:f.x,z:f.y,power:1,enabled:true})),
+  ];
+  const cam = camera.position;
+  const enabled = specs.filter(s=>s.enabled).sort((a,b)=>{
+    const da=(a.x-cam.x)**2+(a.z-cam.z)**2, db=(b.x-cam.x)**2+(b.z-cam.z)**2;
+    return da-db || (b.power-a.power);
+  });
+  const chosen = new Set(enabled.slice(0,MAX_SHADOWS).map(s=>s.id));
+  shadowMapSize = chosen.size<=4 ? 1024 : 512;
+  return chosen;
+}
+function rebuildDynFixtures(shadowSet){
+  for(let i=dyn.children.length-1;i>=0;i--){
+    const c=dyn.children[i];
+    if(c.userData.dragType==='fixture'){ clearGroup(c); dyn.remove(c); }
+  }
+  for(const f of lastFixtures) dyn.add(buildFixture(f, selSet.has(f.id), shadowSet.has(f.id)));
+}
+function rebuildHeavyFixtures(shadowSet){
+  clearGroup(heavy);
+  for(const f of heavySpecs){
+    const g=buildFixture(f,false,shadowSet.has(f.id));
+    g.userData.dragId=undefined;
+    heavy.add(g);
+  }
+}
+function applyShadowAllocation(){
+  const set = allocateShadows();
+  rebuildDynFixtures(set);
+  rebuildHeavyFixtures(set);
+  renderer.shadowMap.needsUpdate = true;
+  post({type:'shadows', ids:[...set]});
+  return set;
+}
 function setScene(data){
   if(!data) return;
   selSet = new Set(data.selectedIds||[]);
@@ -249,8 +301,9 @@ function setScene(data){
   for(const w of data.walls||[]) dyn.add(buildWall(w, selSet.has(w.id)));
   for(const o of data.openings||[]) dyn.add(buildOpening(o, wallById.get(o.wallId), selSet.has(o.id)));
   for(const f of data.furniture||[]) dyn.add(buildFurniture(f, selSet.has(f.id)));
-  for(const [idx,f] of (data.fixtures||[]).entries()) dyn.add(buildFixture(f, selSet.has(f.id), idx<4));
+  lastFixtures = data.fixtures||[];
   for(const c of data.cameras||[]) dyn.add(buildCamera(c, selSet.has(c.id)));
+  applyShadowAllocation();
   rebuildActors(data);
   if((data.walls||[]).length){
     let minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;
@@ -278,14 +331,20 @@ async function rebuildActors(data){
 let heavyOn=false;
 function setHeavy(on){
   heavyOn=!!on;
-  clearGroup(heavy);
-  if(!on){ post({type:'heavy',on:false}); resetCamera(); return; }
+  if(!on){
+    heavySpecs=[];
+    applyShadowAllocation();
+    post({type:'heavy',on:false});
+    resetCamera();
+    return;
+  }
+  heavySpecs=[];
   let n=0;
   for(let i=0;i<5;i++) for(let j=0;j<4;j++){
-    const f={id:'heavy'+n,x:-4+i*2,y:-3+j*2,z:2.2,rotation:45+i*20,tilt:-40,zoomAngle:30};
-    const g=buildFixture(f,false, n<4); g.userData.dragId=undefined;
-    heavy.add(g); n++;
+    heavySpecs.push({id:'heavy'+n,x:-4+i*2,y:-3+j*2,z:2.2,rotation:45+i*20,tilt:-40,zoomAngle:30});
+    n++;
   }
+  applyShadowAllocation();
   resetCamera();
   post({type:'counts',dyn:dyn.children.length,heavy:heavy.children.length});
   post({type:'heavy',on:true,count:n});

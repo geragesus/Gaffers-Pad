@@ -38,6 +38,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   String? _error;
   int? _fps;
   String _counts = '';
+  String _shadowText = '';
   String _gizmoMode = 'move'; // 'move' | 'rotate' | 'off'
 
   @override
@@ -88,6 +89,18 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
         ref.read(heavy3DProvider.notifier).state =
             !ref.read(heavy3DProvider);
         _sendHeavy();
+      case 'shadows':
+        final ids = (decoded['ids'] as List?)?.cast<String>() ?? const [];
+        if (mounted) {
+          final scene = ref.read(sceneControllerProvider);
+          final names = ids.map((id) {
+            if (id.startsWith('heavy')) return 'тяжёлая сцена';
+            final idx = scene.fixtures.indexWhere((f) => f.id == id);
+            return idx >= 0 ? scene.fixtures[idx].model : id;
+          }).toSet();
+          setState(() => _shadowText =
+              'Тени: ${ids.length}${names.isEmpty ? '' : ' (${names.join(', ')})'}');
+        }
       case 'counts':
         if (mounted) {
           setState(() => _counts =
@@ -302,6 +315,16 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
               Text(_counts,
                   style: const TextStyle(
                       fontSize: 11.5, color: Color(0xFF9E9E9E))),
+            ],
+            if (_shadowText.isNotEmpty) ...[
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(_shadowText,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 11.5, color: Color(0xFFFFD54F))),
+              ),
             ],
             const Spacer(),
           ]),
