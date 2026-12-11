@@ -122,6 +122,25 @@
   .ai-input{background:#17181c;border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--muted)}
   .note{color:var(--muted);font-size:12.5px}
   .switchrow{margin:10px 12px 0}
+  /* fly mode (Этап 3/5, DESIGN §9) */
+  .fly-overlay{position:absolute;inset:0;display:none;pointer-events:none}
+  .fly-overlay.show{display:block}
+  .fly-frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(86%,780px);aspect-ratio:16/9;border:2px solid var(--warn);border-radius:4px;
+    box-shadow:0 0 0 9999px rgba(0,0,0,.45)}
+  .fly-hud{position:absolute;top:10px;left:12px;background:rgba(20,21,25,.85);
+    border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13px}
+  .fly-hud b{color:#fff}
+  .fly-keys{position:absolute;top:10px;right:12px;width:230px;background:rgba(20,21,25,.88);
+    border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-size:12px;color:var(--muted)}
+  .fly-keys b{color:var(--text)}
+  .fly-keys div{margin:2px 0}
+  .fly-bottom{position:absolute;left:12px;right:12px;bottom:10px;background:rgba(20,21,25,.88);
+    border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+  .fly-points{position:relative;height:18px;border-top:1px solid var(--line);margin-top:6px}
+  .fly-pt{position:absolute;top:-6px;width:11px;height:11px;border-radius:50%;background:var(--warn);border:2px solid #111}
+  .fly-pt.now{background:#fff;width:13px;height:13px;top:-7px}
+  .fly-warn{color:var(--warn);font-size:12px}
 </style>
 </head>
 <body>
@@ -331,13 +350,15 @@
 
 <!-- ===================== 4. РАСКАДРОВКА ===================== -->
 <section class="page" id="page-board">
-  <div class="hint"><b>Сейчас:</b> выберите кадр и поставьте камеру; миниатюра обновится из вида камеры.</div>
+  <div class="hint"><b>Сейчас:</b> выберите кадр и поставьте камеру; Tab — полёт от первого лица, K — точка камеры.</div>
   <div class="toolbar">
     <button class="tool active"><span class="ic">➤</span> Выделение <kbd>Esc</kbd></button>
     <button class="tool"><span class="ic">🎥</span> Камера <kbd>C</kbd></button>
     <button class="tool"><span class="ic">⠿</span> Путь камеры</button>
     <span class="sep"></span>
     <button>＋ Кадр</button><button>⧉ Дублировать кадр</button><button>▦ Сравнить с базовой схемой</button>
+    <span class="sep"></span>
+    <button class="tool" id="flyToggle"><span class="ic">🛩</span> Режим полёта <kbd>Tab</kbd></button>
   </div>
   <div class="work">
     <aside class="left">
@@ -369,6 +390,28 @@
           <h3>Кадров пока нет</h3>
           <p>Добавьте первый кадр, поставьте камеру и выберите объектив. Для движущейся камеры нарисуйте её путь.</p>
           <div class="cta"><button class="primary">🎥 Добавить кадр с камерой</button></div>
+        </div>
+      </div>
+      <div class="fly-overlay" id="flyOverlay">
+        <div class="fly-frame"></div>
+        <div class="fly-hud"><b>Кадр 2A</b> · 00:03.0 · объектив <b>50 мм</b><br><span class="note">вид глазами камеры · рамка 16:9</span></div>
+        <div class="fly-keys">
+          <b>Полёт камеры</b>
+          <div>ПКМ + мышь — смотреть · WASD/QE — движение</div>
+          <div>Shift — быстрее · колесо — скорость</div>
+          <div>Z/X — фокус · R — горизонт</div>
+          <div><b>K</b> — точка камеры · <b>Enter</b> — следующий кадр</div>
+          <div>←/→ кадры видео · ↑/↓ точки · Пробел — играть</div>
+          <div class="fly-warn">⚠ Слайдер: движение выходит за 1.2 м? — здесь покажет предупреждение</div>
+        </div>
+        <div class="fly-bottom">
+          <span class="note">Точки камеры на таймлайне кадра 2A · 1 точка = статичная камера (3 с) · 2+ = движение</span>
+          <div class="fly-points">
+            <span class="fly-pt" style="left:8%"></span>
+            <span class="fly-pt now" style="left:34%"></span>
+            <span class="fly-pt" style="left:62%"></span>
+            <span class="fly-pt" style="left:89%"></span>
+          </div>
         </div>
       </div>
     </main>
@@ -553,6 +596,15 @@
   const drawer = document.getElementById('aiDrawer');
   document.getElementById('aiToggle').addEventListener('click', ()=>drawer.classList.toggle('open'));
   document.getElementById('aiClose').addEventListener('click', ()=>drawer.classList.remove('open'));
+  const fly = document.getElementById('flyOverlay');
+  document.getElementById('flyToggle').addEventListener('click', ()=>fly.classList.toggle('show'));
+  document.addEventListener('keydown', e=>{
+    if(e.key !== 'Tab') return;
+    if(document.getElementById('page-board').classList.contains('active')){
+      e.preventDefault();
+      fly.classList.toggle('show');
+    }
+  });
 </script>
 </body>
 </html>
