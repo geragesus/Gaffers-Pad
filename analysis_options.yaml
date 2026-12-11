@@ -28,6 +28,8 @@ analyzer:
   exclude:
     - "**/*.g.dart"
     - "**/*.freezed.dart"
+    # Vendored Flutter SDK lives inside the project root; never analyze it.
+    - "flutter/**"
   
   errors:
     missing_required_param: error
