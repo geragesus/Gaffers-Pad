@@ -10,6 +10,7 @@ import '../models/project/bundle.dart';
 import 'animation_engine.dart';
 import 'bundle_service.dart';
 import 'production_schedule.dart';
+import 'project_migration.dart';
 import 'scene_controller.dart';
 import 'selection_controller.dart';
 import 'shot_controller.dart';
@@ -17,7 +18,6 @@ import 'undo_manager.dart';
 import 'version_manager.dart';
 
 /// Формат файла проекта.
-const _projectVersion = '1.1';
 const _projectExtension = '.gpd';
 
 /// Сериализатор проекта — сохраняет SceneState, ProjectStructure и
@@ -40,15 +40,16 @@ class ProjectSerializer {
     List<Map<String, dynamic>>? bundles,
     List<Map<String, dynamic>>? versions,
   }) async {
-    final data = {
-      'version': _projectVersion,
-      'savedAt': DateTime.now().toIso8601String(),
-      'scene': scene.toJson(),
-      if (projectStructure != null) 'projectStructure': projectStructure,
-      if (schedule != null) 'schedule': schedule,
-      if (bundles != null && bundles.isNotEmpty) 'bundles': bundles,
-      if (versions != null && versions.isNotEmpty) 'versions': versions,
-    };
+    // Запись всегда в v2.0 (см. project_migration.dart). Если целевой файл
+    // ещё в формате v1 — сначала его резервная копия.
+    await ensureV1Backup(filePath);
+    final data = buildV2(
+      sceneJson: scene.toJson(),
+      structureJson: projectStructure,
+      schedule: schedule,
+      bundles: bundles == null || bundles.isEmpty ? null : bundles,
+      versions: versions == null || versions.isEmpty ? null : versions,
+    );
     final json = const JsonEncoder.withIndent('  ').convert(data);
     await _writeAtomically(filePath, json);
   }
@@ -156,6 +157,35 @@ class ProjectDeserializer {
     if (version == null) {
       throw const ProjectLoadException(
           'Неверный формат файла: отсутствует версия');
+    }
+
+    // Формат v2.0 (Этап 1): сцена и структура собираются миграционным
+    // модулем из locations/scriptScenes/shots.
+    if (version == projectVersionV2) {
+      try {
+        var v2Scene = sceneFromV2(data);
+        if (v2Scene.backgroundImagePath != null &&
+            !File(v2Scene.backgroundImagePath!).existsSync()) {
+          v2Scene = v2Scene.removeBackgroundImage();
+        }
+        final bundlesRaw = data['bundles'] as List<dynamic>?;
+        return ProjectLoadResult(
+          scene: v2Scene,
+          projectStructure: structureFromV2(data),
+          schedule: (data['schedule'] as Map?)?.cast<String, dynamic>(),
+          bundles:
+              bundlesRaw?.map((e) => (e as Map).cast<String, dynamic>()).toList(),
+          versions: data['versions'] as List<dynamic>?,
+        );
+      } catch (e) {
+        if (e is ProjectLoadException) rethrow;
+        throw ProjectLoadException('Ошибка загрузки проекта v2: $e');
+      }
+    }
+
+    if (!version.startsWith('1.')) {
+      throw ProjectLoadException(
+          'Неподдерживаемая версия формата файла: $version');
     }
 
     final sceneJson = data['scene'] as Map<String, dynamic>?;

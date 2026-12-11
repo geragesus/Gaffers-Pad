@@ -47,8 +47,8 @@ void main() {
       final file = File(path);
       expect(await file.exists(), isTrue);
       final json = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
-      expect(json['version'], isNotNull);
-      expect(json['scene'], isNotNull);
+      expect(json['version'], '2.0');
+      expect(json['locations'], isNotNull);
 
       final leftovers = tmp
           .listSync()
