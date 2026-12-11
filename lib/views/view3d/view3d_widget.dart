@@ -1,0 +1,287 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:webview_flutter_windows/webview_flutter_windows.dart';
+
+import '../../models/geometry/point.dart';
+import '../../models/scene_state.dart';
+import '../../services/scene_controller.dart';
+import '../../services/selection_controller.dart';
+import '../../services/undo_manager.dart';
+import '../../services/view3d_scene_export.dart';
+import '../../services/view3d_server.dart';
+
+/// Показывать ли 3D-вид вместо 2D-холста (Этап 3б).
+final show3DViewProvider = StateProvider<bool>((ref) => false);
+
+/// Тяжёлая синтетическая сцена (20 приборов с тенями) в 3D-виде: только JS-сторона,
+/// состояние проекта не трогает. Переключается кнопкой в шапке 3D-вида или F9.
+final heavy3DProvider = StateProvider<bool>((ref) => false);
+
+/// 3D-вид: WebView2 + three.js. Мост Dart↔JS:
+/// - Dart→JS: `window.__gaffer3d.setScene(json)` при каждом изменении сцены;
+/// - JS→Dart: `chrome.webview.postMessage` — select/move/ready/fps/error.
+class View3DWidget extends ConsumerStatefulWidget {
+  const View3DWidget({super.key});
+
+  @override
+  ConsumerState<View3DWidget> createState() => _View3DWidgetState();
+}
+
+class _View3DWidgetState extends ConsumerState<View3DWidget> {
+  final _controller = WebviewController();
+  StreamSubscription<dynamic>? _msgSub;
+  StreamSubscription<LoadingState>? _loadSub;
+  bool _ready = false;
+  String? _error;
+  int? _fps;
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  Future<void> _init() async {
+    try {
+      final version = await WebviewController.getWebViewVersion();
+      if (version == null) {
+        if (mounted) {
+          setState(() => _error =
+              'Не найден Microsoft Edge WebView2 Runtime. Установите его с '
+              'официальной страницы Microsoft (WebView2 Runtime Evergreen) и перезапустите приложение.');
+        }
+        return;
+      }
+      await _controller.initialize();
+      await _controller.setPopupWindowPolicy(WebviewPopupWindowPolicy.deny);
+      _msgSub = _controller.webMessage.listen(_onMessage);
+      _loadSub = _controller.loadingState.listen((state) {
+        if (state == LoadingState.navigationCompleted) _sendScene();
+      });
+      final url = await View3dServer.pageUrl();
+      await _controller.loadUrl(url);
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Ошибка запуска 3D-вида: $e');
+    }
+  }
+
+  void _onMessage(dynamic raw) {
+    dynamic decoded;
+    try {
+      decoded = jsonDecode(raw as String);
+    } catch (_) {
+      return;
+    }
+    if (decoded is! Map<String, dynamic>) return;
+    switch (decoded['type']) {
+      case 'ready':
+        _ready = true;
+        _sendScene();
+        if (ref.read(heavy3DProvider)) _sendHeavy();
+      case 'heavyKey':
+        ref.read(heavy3DProvider.notifier).state =
+            !ref.read(heavy3DProvider);
+        _sendHeavy();
+      case 'fps':
+        final v = decoded['value'];
+        if (v is num && mounted) setState(() => _fps = v.toInt());
+      case 'error':
+        if (mounted) {
+          setState(() => _error = 'Ошибка в 3D-виде: ${decoded['message']}');
+        }
+      case 'select':
+        _applySelect(decoded['id'] as String?);
+      case 'move':
+        _applyMove(
+          decoded['id'] as String?,
+          (decoded['x'] as num?)?.toDouble(),
+          (decoded['y'] as num?)?.toDouble(),
+        );
+    }
+  }
+
+  void _applySelect(String? id) {
+    final scene = ref.read(sceneControllerProvider);
+    final sel = ref.read(selectionControllerProvider.notifier);
+    if (id == null) {
+      sel.clearSelection();
+      return;
+    }
+    final wi = scene.walls.indexWhere((w) => w.id == id);
+    if (wi >= 0) {
+      sel.selectOne(
+          SelectedObject(id: id, type: SelectionType.wall, index: wi));
+      return;
+    }
+    final oi = scene.openings.indexWhere((o) => o.id == id);
+    if (oi >= 0) {
+      sel.selectOne(
+          SelectedObject(id: id, type: SelectionType.opening, index: oi));
+      return;
+    }
+    final fi = scene.fixtures.indexWhere((f) => f.id == id);
+    if (fi >= 0) {
+      sel.selectOne(
+          SelectedObject(id: id, type: SelectionType.fixture, index: fi));
+      return;
+    }
+    final ai = scene.actors.indexWhere((a) => a.id == id);
+    if (ai >= 0) {
+      sel.selectOne(
+          SelectedObject(id: id, type: SelectionType.actor, index: ai));
+      return;
+    }
+    final ci = scene.cameras.indexWhere((c) => c.id == id);
+    if (ci >= 0) {
+      sel.selectOne(
+          SelectedObject(id: id, type: SelectionType.camera, index: ci));
+      return;
+    }
+    final si = scene.stands.indexWhere((s) => s.id == id);
+    if (si >= 0) {
+      sel.selectOne(
+          SelectedObject(id: id, type: SelectionType.stand, index: si));
+      return;
+    }
+    final fui = scene.furniture.indexWhere((f) => f.id == id);
+    if (fui >= 0) {
+      sel.selectOne(SelectedObject(
+          id: id, type: SelectionType.furniture, index: fui));
+    }
+  }
+
+  void _applyMove(String? id, double? x, double? y) {
+    if (id == null || x == null || y == null) return;
+    final scene = ref.read(sceneControllerProvider);
+    SceneState? next;
+    final fui = scene.furniture.indexWhere((f) => f.id == id);
+    if (fui >= 0 && !scene.furniture[fui].locked) {
+      next = scene.updateFurnitureAt(
+          fui, scene.furniture[fui].copyWith(position: Point(x, y)));
+    }
+    final fi = scene.fixtures.indexWhere((f) => f.id == id);
+    if (next == null && fi >= 0) {
+      next = scene.updateFixtureAt(
+          fi, scene.fixtures[fi].copyWith(position: scene.fixtures[fi].position.copyWith(x: x, y: y)));
+    }
+    final ai = scene.actors.indexWhere((a) => a.id == id);
+    if (next == null && ai >= 0) {
+      next = scene.updateActorAt(ai, scene.actors[ai].copyWith(position: Point(x, y)));
+    }
+    final ci = scene.cameras.indexWhere((c) => c.id == id);
+    if (next == null && ci >= 0) {
+      next = scene.updateCameraAt(
+          ci, scene.cameras[ci].copyWith(position: scene.cameras[ci].position.copyWith(x: x, y: y)));
+    }
+    if (next == null) return;
+    ref.read(undoManagerProvider.notifier).recordAction(scene);
+    ref.read(sceneControllerProvider.notifier).setState(next);
+  }
+
+  Future<void> _sendScene() async {
+    if (!_ready || _error != null) return;
+    final scene = ref.read(sceneControllerProvider);
+    final selected = ref.read(selectionControllerProvider).selectedIds;
+    final json = jsonEncode(exportSceneFor3D(scene, selected));
+    try {
+      await _controller.executeScript(
+          'window.__gaffer3d && window.__gaffer3d.setScene($json);');
+    } catch (_) {}
+  }
+
+  Future<void> _sendHeavy() async {
+    final heavy = ref.read(heavy3DProvider);
+    try {
+      await _controller.executeScript(
+          'window.__gaffer3d && window.__gaffer3d.setHeavy($heavy);');
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    _msgSub?.cancel();
+    _loadSub?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Синхронизация Dart→JS при любом изменении сцены/выделения.
+    ref.listen(sceneControllerProvider, (_, __) => _sendScene());
+    ref.listen(selectionControllerProvider, (_, __) => _sendScene());
+
+    if (_error != null) {
+      return Container(
+        color: const Color(0xFF23262B),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 40, color: Colors.amber),
+              const SizedBox(height: 12),
+              Text(_error!, textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 14)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      children: [
+        Container(
+          height: 36,
+          color: const Color(0xFF2A2A2A),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(children: [
+            const Icon(Icons.view_in_ar, size: 16, color: Color(0xFFC9C9C9)),
+            const SizedBox(width: 6),
+            const Text('3D-вид (three.js)',
+                style: TextStyle(fontSize: 12.5, color: Color(0xFFC9C9C9))),
+            const SizedBox(width: 12),
+            Text(_fps == null ? 'FPS: …' : 'FPS: $_fps',
+                style: const TextStyle(fontSize: 12.5, color: Color(0xFF7DD87D))),
+            const Spacer(),
+            TextButton.icon(
+              onPressed: () {
+                ref.read(heavy3DProvider.notifier).state =
+                    !ref.read(heavy3DProvider);
+                _sendHeavy();
+              },
+              icon: Icon(
+                  ref.watch(heavy3DProvider)
+                      ? Icons.check_box
+                      : Icons.lightbulb_outline,
+                  size: 16),
+              label: const Text('Тяжёлая сцена: 20 приборов',
+                  style: TextStyle(fontSize: 12.5)),
+            ),
+            TextButton.icon(
+              onPressed: () async {
+                try {
+                  await _controller.executeScript(
+                      'window.__gaffer3d && window.__gaffer3d.resetCamera();');
+                } catch (_) {}
+              },
+              icon: const Icon(Icons.center_focus_strong, size: 16),
+              label: const Text('Сброс камеры',
+                  style: TextStyle(fontSize: 12.5)),
+            ),
+          ]),
+        ),
+        Expanded(
+          child: _controller.value.isInitialized
+              ? Webview(_controller)
+              : const Center(child: CircularProgressIndicator()),
+        ),
+      ],
+    );
+  }
+}

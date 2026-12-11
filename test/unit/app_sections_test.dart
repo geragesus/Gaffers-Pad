@@ -49,8 +49,8 @@ void main() {
     expect(c.read(appSectionProvider), AppSection.location);
 
     // Локация: инструменты стен видны, каталога приборов нет, таймлайна нет.
-    // («Стена (W)» встречается также в пустом состоянии ниже.)
-    expect(find.text('Стена (W)'), findsWidgets);
+    // (Тулбар теперь иконками: название и клавиша — в тултипе.)
+    expect(find.byTooltip('Стена (W)'), findsWidgets);
     expect(find.text('Поиск приборов…'), findsNothing);
     expect(find.text('Объект / свойство'), findsNothing);
     // Пустая локация показывает пустое состояние с первым действием.
@@ -65,8 +65,8 @@ void main() {
     await _tapTab(tester, 'Свет');
 
     expect(c.read(appSectionProvider), AppSection.light);
-    expect(find.text('Прибор (F)'), findsOneWidget);
-    expect(find.text('Стена (W)'), findsNothing);
+    expect(find.byTooltip('Прибор (F)'), findsOneWidget);
+    expect(find.byTooltip('Стена (W)'), findsNothing);
     expect(find.text('Поиск приборов…'), findsOneWidget);
   });
 
@@ -76,8 +76,8 @@ void main() {
     await _tapTab(tester, 'Мизансцена');
 
     expect(find.text('Объект / свойство'), findsOneWidget);
-    expect(find.text('Актёр (A)'), findsOneWidget);
-    expect(find.text('Стена (W)'), findsNothing);
+    expect(find.byTooltip('Актёр (A)'), findsOneWidget);
+    expect(find.byTooltip('Стена (W)'), findsNothing);
   });
 
   testWidgets('Export section shows document actions', (tester) async {

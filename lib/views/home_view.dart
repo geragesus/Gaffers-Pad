@@ -39,6 +39,7 @@ import 'properties/fixture_properties_panel.dart';
 import 'properties/furniture_properties_panel.dart';
 import 'properties/opening_properties_panel.dart';
 import 'properties/wall_properties_panel.dart';
+import 'view3d/view3d_widget.dart';
 import 'properties/note_properties_panel.dart';
 import 'widgets/cloud_sync_status_widget.dart';
 import 'widgets/color_accuracy_indicator.dart';
@@ -77,6 +78,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
     final timelineExpanded = ref.watch(_timelineExpandedProvider);
     final panelSizes = ref.watch(panelSizeControllerProvider);
     final section = ref.watch(appSectionProvider);
+    final show3D = ref.watch(show3DViewProvider);
     final layoutScene = ref.watch(sceneControllerProvider);
     final showRightPanel = selection.isSingle &&
         (section == AppSection.location ||
@@ -188,10 +190,18 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                       child: Stack(
                                         children: [
                                           Positioned.fill(
-                                            child: splitState.isActive
-                                                ? const SplitViewPanel()
-                                                : const _CanvasDropTarget(
-                                                    child: CanvasView()),
+                                            child: show3D &&
+                                                    (section ==
+                                                            AppSection.mise ||
+                                                        section ==
+                                                            AppSection.board ||
+                                                        section ==
+                                                            AppSection.location)
+                                                ? const View3DWidget()
+                                                : splitState.isActive
+                                                    ? const SplitViewPanel()
+                                                    : const _CanvasDropTarget(
+                                                        child: CanvasView()),
                                           ),
                                           if (section ==
                                                   AppSection.location &&
@@ -895,6 +905,7 @@ class _Toolbar extends ConsumerWidget {
     final isNoteActive = ref.watch(noteToolActiveProvider);
     final furnitureTool = ref.watch(furnitureToolProvider);
     final selection = ref.watch(selectionControllerProvider);
+    final show3D = ref.watch(show3DViewProvider);
     final splitState = ref.watch(splitViewControllerProvider);
 
     void setTool(ActiveTool tool) {
@@ -921,8 +932,8 @@ class _Toolbar extends ConsumerWidget {
         child: InkWell(
           onTap: () => setTool(tool),
           child: Container(
+            width: 40,
             height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 9),
             decoration: BoxDecoration(
               color: isActive
                   ? primary.withValues(alpha: 0.2)
@@ -933,15 +944,7 @@ class _Toolbar extends ConsumerWidget {
               ),
             ),
             alignment: Alignment.center,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 16, color: color),
-                const SizedBox(width: 6),
-                Text(label,
-                    style: TextStyle(fontSize: 12.5, color: color)),
-              ],
-            ),
+            child: Icon(icon, size: 18, color: color),
           ),
         ),
       );
@@ -955,20 +958,12 @@ class _Toolbar extends ConsumerWidget {
         child: InkWell(
           onTap: onTap,
           child: Container(
+            width: 40,
             height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 9),
             color:
                 isActive ? color.withValues(alpha: 0.15) : Colors.transparent,
             alignment: Alignment.center,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 16, color: color),
-                const SizedBox(width: 6),
-                Text(label,
-                    style: TextStyle(fontSize: 12.5, color: color)),
-              ],
-            ),
+            child: Icon(icon, size: 18, color: color),
           ),
         ),
       );
@@ -996,7 +991,9 @@ class _Toolbar extends ConsumerWidget {
                 Icons.window_outlined, 'Окно (O)', ActiveTool.window),
           if (section == AppSection.location)
             PopupMenuButton<(String, double, double, double)>(
-              tooltip: 'Мебель',
+              tooltip: furnitureTool == null
+                  ? 'Мебель'
+                  : 'Мебель: ${furnitureTool!.furnitureName}',
               onSelected: (preset) {
                 ref.read(activeToolProvider.notifier).state =
                     ActiveTool.select;
@@ -1020,8 +1017,8 @@ class _Toolbar extends ConsumerWidget {
                   ),
               ],
               child: Container(
+                width: 40,
                 height: 40,
-                padding: const EdgeInsets.symmetric(horizontal: 9),
                 decoration: BoxDecoration(
                   color: furnitureTool != null
                       ? primary.withValues(alpha: 0.2)
@@ -1036,25 +1033,11 @@ class _Toolbar extends ConsumerWidget {
                   ),
                 ),
                 alignment: Alignment.center,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.chair_outlined,
-                        size: 16,
-                        color: furnitureTool != null
-                            ? primary
-                            : const Color(0xFFC9C9C9)),
-                    const SizedBox(width: 6),
-                    Text(furnitureTool?.furnitureName ?? 'Мебель',
-                        style: TextStyle(
-                            fontSize: 12.5,
-                            color: furnitureTool != null
-                                ? primary
-                                : const Color(0xFFC9C9C9))),
-                    const Icon(Icons.arrow_drop_down,
-                        size: 16, color: Color(0xFFC9C9C9)),
-                  ],
-                ),
+                child: Icon(Icons.chair_outlined,
+                    size: 18,
+                    color: furnitureTool != null
+                        ? primary
+                        : const Color(0xFFC9C9C9)),
               ),
             ),
           if (section == AppSection.light)
@@ -1098,32 +1081,30 @@ class _Toolbar extends ConsumerWidget {
               margin: const EdgeInsets.symmetric(horizontal: 6)),
           Tooltip(
             message: 'Отменить  Ctrl+Z',
-            child: TextButton.icon(
+            child: IconButton(
+              icon: const Icon(Icons.undo, size: 18),
               onPressed: undoState.canUndo
                   ? () => ref.read(undoManagerProvider.notifier).undo()
                   : null,
-              icon: const Icon(Icons.undo, size: 16),
-              label: const Text('Отменить', style: TextStyle(fontSize: 12.5)),
-              style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8)),
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              padding: EdgeInsets.zero,
             ),
           ),
           Tooltip(
             message: 'Повторить  Ctrl+Y',
-            child: TextButton.icon(
+            child: IconButton(
+              icon: const Icon(Icons.redo, size: 18),
               onPressed: undoState.canRedo
                   ? () => ref.read(undoManagerProvider.notifier).redo()
                   : null,
-              icon: const Icon(Icons.redo, size: 16),
-              label: const Text('Повторить', style: TextStyle(fontSize: 12.5)),
-              style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8)),
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              padding: EdgeInsets.zero,
             ),
           ),
           if (section != AppSection.script && section != AppSection.export)
             Tooltip(
               message: 'Дублировать выделение  Ctrl+D',
-              child: TextButton.icon(
+              child: IconButton(
                 onPressed: selection.isEmpty
                     ? null
                     : () {
@@ -1144,17 +1125,15 @@ class _Toolbar extends ConsumerWidget {
                                 selectionControllerProvider.notifier)
                             .selectMultiple(copies);
                       },
-                icon: const Icon(Icons.copy, size: 16),
-                label: const Text('Дублировать',
-                    style: TextStyle(fontSize: 12.5)),
-                style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8)),
+                icon: const Icon(Icons.copy, size: 18),
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                padding: EdgeInsets.zero,
               ),
             ),
           if (selection.isMulti)
             Tooltip(
               message: 'Выровнять выделенные по первому (вертикально)',
-              child: TextButton.icon(
+              child: IconButton(
                 onPressed: () {
                   final current = ref.read(sceneControllerProvider);
                   ref
@@ -1165,17 +1144,15 @@ class _Toolbar extends ConsumerWidget {
                             alignX: true),
                       );
                 },
-                icon: const Icon(Icons.align_horizontal_left, size: 16),
-                label: const Text('Ровно X',
-                    style: TextStyle(fontSize: 12.5)),
-                style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8)),
+                icon: const Icon(Icons.align_horizontal_left, size: 18),
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                padding: EdgeInsets.zero,
               ),
             ),
           if (selection.isMulti)
             Tooltip(
               message: 'Выровнять выделенные по первому (горизонтально)',
-              child: TextButton.icon(
+              child: IconButton(
                 onPressed: () {
                   final current = ref.read(sceneControllerProvider);
                   ref
@@ -1186,11 +1163,9 @@ class _Toolbar extends ConsumerWidget {
                             alignX: false),
                       );
                 },
-                icon: const Icon(Icons.align_vertical_top, size: 16),
-                label:
-                    const Text('Ровно Y', style: TextStyle(fontSize: 12.5)),
-                style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8)),
+                icon: const Icon(Icons.align_vertical_top, size: 18),
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                padding: EdgeInsets.zero,
               ),
             ),
           const SizedBox(width: 24),
@@ -1199,6 +1174,12 @@ class _Toolbar extends ConsumerWidget {
               height: 24,
               color: Colors.white12,
               margin: const EdgeInsets.symmetric(horizontal: 6)),
+          if (section == AppSection.location ||
+              section == AppSection.mise ||
+              section == AppSection.board)
+            toggleBtn(Icons.view_in_ar, '3D-вид', show3D, () {
+              ref.read(show3DViewProvider.notifier).state = !show3D;
+            }),
           // Масштаб НЕ дублируем здесь: единственный индикатор — в статус-строке.
           Tooltip(
             message: 'Вписать вид (0)',
@@ -1218,16 +1199,13 @@ class _Toolbar extends ConsumerWidget {
                 margin: const EdgeInsets.symmetric(horizontal: 6)),
             Tooltip(
               message: 'Сравнить сцены',
-              child: TextButton.icon(
+              child: IconButton(
                 onPressed: () =>
                     ref.read(splitViewControllerProvider.notifier).toggle(),
                 icon: Icon(Icons.compare,
-                    size: 16,
-                    color: splitState.isActive ? primary : null),
-                label: const Text('Сравнить сцены',
-                    style: TextStyle(fontSize: 12.5)),
-                style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8)),
+                    size: 18, color: splitState.isActive ? primary : null),
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                padding: EdgeInsets.zero,
               ),
             ),
           ],

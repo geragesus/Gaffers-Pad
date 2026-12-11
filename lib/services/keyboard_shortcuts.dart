@@ -24,6 +24,8 @@ import '../views/canvas/canvas_view.dart'
         wallLengthInputProvider,
         underlayCalibrationProvider,
         calibrationPointsProvider;
+import '../views/view3d/view3d_widget.dart'
+    show show3DViewProvider, heavy3DProvider;
 
 /// Обработчик горячих клавиш приложения.
 ///
@@ -145,6 +147,15 @@ class AppKeyboardShortcuts extends ConsumerWidget {
         final handled = _handleWallLengthKey(event, ref);
         if (handled) return KeyEventResult.handled;
       }
+    }
+
+    // ── F9: тяжёлая сцена в 3D-виде (когда фокус в Flutter; когда фокус
+    // в WebView, F9 приходит через мост как heavyKey) ───────────────────
+    if (key == LogicalKeyboardKey.f9 &&
+        ref.read(show3DViewProvider)) {
+      ref.read(heavy3DProvider.notifier).state =
+          !ref.read(heavy3DProvider);
+      return KeyEventResult.handled;
     }
 
     // ── M: Переключить инструмент измерения (Req 58.1) ───────────────────

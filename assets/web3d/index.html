@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Gaffer's Pad — 3D</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#181a1e;font-family:Segoe UI,Arial,sans-serif}canvas{display:block}
+#hud{position:absolute;left:10px;top:10px;color:#fff;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:8px;font-size:13px;line-height:1.4;pointer-events:none}
+#hud b{font-size:14px}#fps{color:#7dd87d;font-weight:700}#mode{color:#8ec9ff;font-weight:700}</style>
+<script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./addons/"}}</script>
+</head><body>
+<div id="hud"><b>3D-вид</b> · FPS: <span id="fps">…</span> · Режим: <span id="mode">орбита</span><br>
+<span id="hint">ЛКМ — вращение, колесо — зум, ПКМ — панорама. Tab — полёт (WASD + Q/E, Shift — быстрее, ЛКМ — осмотр).</span></div>
+<script>
+window.addEventListener('error',function(e){try{window.chrome.webview.postMessage(JSON.stringify({type:'error',message:String(e.message||e.filename||'script error')}));}catch(_){}});
+</script>
+<script type="module">
+let THREE, OrbitControls;
+try{
+  THREE = await import('./three.module.js');
+  ({OrbitControls} = await import('./addons/controls/OrbitControls.js'));
+}catch(e){ try{window.chrome.webview.postMessage(JSON.stringify({type:'error',message:'IMPORT: '+e.message}));}catch(_){} throw e; }
+
+function post(obj){ try{ window.chrome.webview.postMessage(JSON.stringify(obj)); }catch(_){} }
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x23262b);
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 200);
+camera.position.set(6,5,8);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0,0.8,0); controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI*0.52;
+
+scene.add(new THREE.AmbientLight(0x9aa4c0, 1.6));
+const hemi = new THREE.HemisphereLight(0xbfd0e8, 0x3a3328, 0.8); scene.add(hemi);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(60,60), new THREE.MeshStandardMaterial({color:0x4a4e55,roughness:1}));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+const grid = new THREE.GridHelper(20,20,0x555b63,0x43464c); grid.position.y = 0.01; scene.add(grid);
+
+const dyn = new THREE.Group(); scene.add(dyn);
+const heavy = new THREE.Group(); scene.add(heavy);
+
+const mat = (c,r=0.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:0});
+function box(w,h,d,c,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||dyn).add(m);return m;}
+function hexCss(s,fallback){ if(!s) return fallback; const n=parseInt(String(s).replace('#',''),16); return isNaN(n)?fallback:n; }
+const rad = d=>d*Math.PI/180;
+
+function clearGroup(g){
+  for(let i=g.children.length-1;i>=0;i--){
+    const c=g.children[i];
+    c.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose()); } if(o.isSpotLightShadow){} if(o.shadow && o.shadow.map){ o.shadow.map.dispose(); o.shadow.map=null; } });
+    g.remove(c);
+  }
+}
+
+function tagGroup(g,id,type,draggable){ g.userData.dragId=id; g.userData.dragType=type; g.userData.selectId=id; g.userData.draggable=!!draggable; return g; }
+
+function buildWall(w,selected){
+  const len = Math.hypot(w.x2-w.x1, w.y2-w.y1); if(len<1e-6) return new THREE.Group();
+  const g = new THREE.Group();
+  const m = box(len, w.height||2.7, w.thickness||0.1, hexCss(w.color,0x9a9a9a), 0,(w.height||2.7)/2,0, g);
+  if(selected) m.material.emissive = new THREE.Color(0x225577);
+  g.position.set((w.x1+w.x2)/2, 0, (w.y1+w.y2)/2);
+  g.rotation.y = -Math.atan2(w.y2-w.y1, w.x2-w.x1);
+  return tagGroup(g,w.id,'wall',false);
+}
+function buildOpening(o,wall,selected){
+  if(!wall) return new THREE.Group();
+  const len = Math.hypot(wall.x2-wall.x1, wall.y2-wall.y1); if(len<1e-6) return new THREE.Group();
+  const t = o.position/len;
+  const x = wall.x1 + (wall.x2-wall.x1)*t, z = wall.y1 + (wall.y2-wall.y1)*t;
+  const g = new THREE.Group();
+  const c = o.type==='window' ? 0x7fb2e5 : 0xd8a84e;
+  const y = (o.sillHeight||0) + (o.height||2)/2;
+  box(o.width||0.9, o.height||2, (wall.thickness||0.1)+0.06, c, 0, y, 0, g);
+  g.position.set(x,0,z); g.rotation.y = -Math.atan2(wall.y2-wall.y1, wall.x2-wall.x1);
+  return tagGroup(g,o.id,'opening',!o.locked);
+}
+function buildFurniture(f,selected){
+  const g=new THREE.Group();
+  const h = f.height>0 ? f.height : 0.75;
+  const m = box(f.width||1, h, f.depth||0.5, selected?0x3e6b8f:0x8a6b46, 0,h/2,0,g);
+  if(selected) m.material.emissive = new THREE.Color(0x225577);
+  g.position.set(f.x||0,0,f.y||0); g.rotation.y = -rad(f.rotation||0);
+  return tagGroup(g,f.id,'furniture',!f.locked);
+}
+function buildFixture(f,selected){
+  const g=new THREE.Group();
+  const headH = Math.max(0.4, f.z||1.5);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,headH,10), mat(0x222222,0.5));
+  pole.position.y=headH/2; pole.castShadow=true; g.add(pole);
+  const head = box(0.34,0.26,0.3, selected?0x3e6b8f:0x2b2e33, 0,headH,0,g);
+  if(selected) head.material.emissive = new THREE.Color(0x225577);
+  for(let i=0;i<3;i++){ const a=i/3*Math.PI*2; const leg=box(0.5,0.03,0.05,0x222222, Math.cos(a)*0.22,0.02,Math.sin(a)*0.22,g); leg.rotation.y=-a; }
+  const spot = new THREE.SpotLight(0xffd9a0, 55, 18, THREE.MathUtils.degToRad(Math.max(10,Math.min(80,(f.zoomAngle||28)))), 0.5, 1.2);
+  spot.position.set(0,headH,0); spot.castShadow=true;
+  spot.shadow.mapSize.set(1024,1024); spot.shadow.bias=-0.0004; spot.shadow.normalBias=0.02;
+  const yaw = rad(f.rotation||0), tilt = rad((f.tilt===0||f.tilt===undefined)?-35:f.tilt);
+  const dir = new THREE.Vector3(Math.cos(yaw)*Math.cos(tilt), Math.sin(tilt), Math.sin(yaw)*Math.cos(tilt)).normalize();
+  spot.target.position.copy(dir.multiplyScalar(10));
+  g.add(spot, spot.target);
+  g.position.set(f.x||0,0,f.y||0);
+  return tagGroup(g,f.id,'fixture',true);
+}
+function buildActor(a,selected){
+  const g=new THREE.Group();
+  const h=a.height||1.75;
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.17, Math.max(0.2,h*0.62), 6, 14), mat(selected?0x3e6b8f:0xa84a3a,0.7));
+  body.position.y=h*0.52; body.castShadow=true; body.receiveShadow=true; g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.12,18,14), mat(0xd9a986,0.6));
+  head.position.y=h*0.93; head.castShadow=true; g.add(head);
+  g.position.set(a.x||0,0,a.y||0); g.rotation.y=-rad(a.rotation||0);
+  return tagGroup(g,a.id,'actor',true);
+}
+function buildCamera(c,selected){
+  const g=new THREE.Group();
+  const h=Math.max(0.4,c.z||1.5);
+  const body=box(0.34,0.22,0.5, selected?0x3e6b8f:0x30343a, 0,h,0,g);
+  if(selected) body.material.emissive = new THREE.Color(0x225577);
+  const coneGeo=new THREE.ConeGeometry(0.5,2.2,4,1,true);
+  const cone=new THREE.Mesh(coneGeo,new THREE.MeshBasicMaterial({color:selected?0x8ec9ff:0x7fb2e5,wireframe:true,transparent:true,opacity:0.5}));
+  cone.rotation.z=Math.PI/2; cone.position.set(1.25,h,0); g.add(cone);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,h,8),mat(0x222222,0.5));
+  pole.position.y=h/2; pole.castShadow=true; g.add(pole);
+  g.position.set(c.x||0,0,c.y||0); g.rotation.y=-rad(c.rotation||0);
+  return tagGroup(g,c.id,'camera',true);
+}
+
+let selSet = new Set();
+let sceneBounds = null; // {cx, cz, size} — для центрирования камеры по комнате
+let framedOnce = false;
+function setScene(data){
+  if(!data) return;
+  selSet = new Set(data.selectedIds||[]);
+  clearGroup(dyn);
+  const wallById = new Map((data.walls||[]).map(w=>[w.id,w]));
+  for(const w of data.walls||[]) dyn.add(buildWall(w, selSet.has(w.id)));
+  for(const o of data.openings||[]) dyn.add(buildOpening(o, wallById.get(o.wallId), selSet.has(o.id)));
+  for(const f of data.furniture||[]) dyn.add(buildFurniture(f, selSet.has(f.id)));
+  for(const f of data.fixtures||[]) dyn.add(buildFixture(f, selSet.has(f.id)));
+  for(const a of data.actors||[]) dyn.add(buildActor(a, selSet.has(a.id)));
+  for(const c of data.cameras||[]) dyn.add(buildCamera(c, selSet.has(c.id)));
+  if((data.walls||[]).length){
+    let minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;
+    for(const w of data.walls){ minX=Math.min(minX,w.x1,w.x2); maxX=Math.max(maxX,w.x1,w.x2); minZ=Math.min(minZ,w.y1,w.y2); maxZ=Math.max(maxZ,w.y1,w.y2); }
+    sceneBounds = {cx:(minX+maxX)/2, cz:(minZ+maxZ)/2, size:Math.max(maxX-minX,maxZ-minZ,4)};
+  }
+  if(!framedOnce && sceneBounds){ framedOnce=true; resetCamera(); }
+}
+
+function setHeavy(on){
+  clearGroup(heavy);
+  if(!on){ post({type:'heavy',on:false}); return; }
+  let n=0;
+  for(let i=0;i<5;i++) for(let j=0;j<4;j++){
+    const f={id:'heavy'+n,x:-4+i*2,y:-3+j*2,z:2.2,rotation:45+i*20,tilt:-40,zoomAngle:30};
+    const g=buildFixture(f,false); g.userData.dragId=undefined; heavy.add(g); n++;
+  }
+  post({type:'heavy',on:true,count:n});
+}
+function resetCamera(){
+  const b = sceneBounds || {cx:0,cz:0,size:6};
+  const d = b.size*1.15;
+  camera.position.set(b.cx + d*0.75, d*0.7, b.cz + d);
+  controls.target.set(b.cx, 0.8, b.cz);
+}
+
+// ── Выбор и перетаскивание по земле ─────────────────────────────────────────
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const groundPlane = new THREE.Plane(new THREE.Vector3(0,1,0), 0);
+let dragObj=null, dragOffset=new THREE.Vector3(), downXY=null, downHit=null, dragMoved=false;
+function pickRoot(obj){ let o=obj; while(o){ if(o.userData && (o.userData.dragId||o.userData.selectId)) return o; o=o.parent; } return null; }
+function setNdc(e){ const r=renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1); }
+renderer.domElement.addEventListener('pointerdown', e=>{
+  if(e.button!==0) return;
+  downXY=[e.clientX,e.clientY]; dragMoved=false; downHit=null;
+  setNdc(e); ray.setFromCamera(ndc,camera);
+  const hits=ray.intersectObjects(dyn.children,true);
+  if(hits.length){
+    const root=pickRoot(hits[0].object);
+    if(root){ downHit=root;
+      if(root.userData.draggable){
+        const p=new THREE.Vector3();
+        if(ray.ray.intersectPlane(groundPlane,p)){ dragObj=root; dragOffset.copy(root.position).sub(p); controls.enabled=false; }
+      }
+    }
+  }
+}, true);
+renderer.domElement.addEventListener('pointermove', e=>{
+  if(downXY && Math.hypot(e.clientX-downXY[0], e.clientY-downXY[1])>3) dragMoved=true;
+  if(dragObj){
+    setNdc(e); ray.setFromCamera(ndc,camera);
+    const p=new THREE.Vector3();
+    if(ray.ray.intersectPlane(groundPlane,p)){
+      dragObj.position.set(p.x+dragOffset.x, 0, p.z+dragOffset.z);
+    }
+  }
+});
+addEventListener('pointerup', e=>{
+  if(dragObj){
+    post({type:'move',id:dragObj.userData.dragId,x:dragObj.position.x,y:dragObj.position.z});
+    dragObj=null; controls.enabled = (mode==='orbit');
+  } else if(downXY && !dragMoved && e.target===renderer.domElement){
+    if(downHit && downHit.userData.selectId) post({type:'select',id:downHit.userData.selectId});
+    else post({type:'select',id:null});
+  }
+  downXY=null; downHit=null;
+});
+
+// ── Режим полёта: Tab, WASD/QE, осмотр мышью ────────────────────────────────
+let mode='orbit';
+const keys=new Set();
+const modeEl=document.getElementById('mode');
+addEventListener('keydown', e=>{
+  if(e.key==='F9'){ post({type:'heavyKey'}); return; }
+  if(e.key==='Tab'){ e.preventDefault(); mode = mode==='orbit'?'fly':'orbit'; controls.enabled = mode==='orbit'; modeEl.textContent = mode==='orbit'?'орбита':'полёт'; return; }
+  keys.add(e.code);
+});
+addEventListener('keyup', e=>keys.delete(e.code));
+let flyDrag=null;
+renderer.domElement.addEventListener('pointerdown', e=>{
+  if(mode==='fly' && e.button===0) flyDrag=[e.clientX,e.clientY];
+}, true);
+addEventListener('pointermove', e=>{
+  if(flyDrag && mode==='fly'){
+    const dx=e.clientX-flyDrag[0], dy=e.clientY-flyDrag[1];
+    flyDrag=[e.clientX,e.clientY];
+    camera.rotateY(-dx*0.003);
+    camera.rotateX(-dy*0.003);
+    const eul=new THREE.Euler().setFromQuaternion(camera.quaternion,'YXZ');
+    eul.x=THREE.MathUtils.clamp(eul.x,-1.4,1.4);
+    camera.quaternion.setFromEuler(eul);
+  }
+});
+addEventListener('pointerup', ()=>{ flyDrag=null; });
+const _fwd=new THREE.Vector3(), _right=new THREE.Vector3(), _move=new THREE.Vector3();
+function applyFly(dt){
+  if(mode!=='fly' || keys.size===0) return;
+  camera.getWorldDirection(_fwd);
+  _right.crossVectors(_fwd, camera.up).normalize();
+  _move.set(0,0,0);
+  if(keys.has('KeyW')) _move.add(_fwd);
+  if(keys.has('KeyS')) _move.sub(_fwd);
+  if(keys.has('KeyD')) _move.add(_right);
+  if(keys.has('KeyA')) _move.sub(_right);
+  if(keys.has('KeyE')) _move.y+=1;
+  if(keys.has('KeyQ')) _move.y-=1;
+  if(_move.lengthSq()===0) return;
+  const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight'))?9:3;
+  _move.normalize().multiplyScalar(speed*dt);
+  camera.position.add(_move);
+}
+
+const fpsEl=document.getElementById('fps');
+let frames=0, lastFps=performance.now(), lastT=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.1,(now-lastT)/1000); lastT=now;
+  frames++;
+  if(now-lastFps>=500){
+    const fps=Math.round(frames*1000/(now-lastFps));
+    fpsEl.textContent=fps; post({type:'fps',value:fps});
+    frames=0; lastFps=now;
+  }
+  applyFly(dt);
+  // WebView меняют в размере панели приложения; DOM-resize при этом может не прийти —
+  // проверяем размер каждый кадр, иначе канва обрезается под старый размер.
+  if(renderer.domElement.clientWidth !== innerWidth || renderer.domElement.clientHeight !== innerHeight){
+    camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  }
+  if(mode==='orbit') controls.update();
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
+window.__gaffer3d = { setScene, setHeavy, resetCamera };
+post({type:'ready'});
+</script></body></html>
