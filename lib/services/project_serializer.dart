@@ -49,7 +49,36 @@ class ProjectSerializer {
       if (versions != null && versions.isNotEmpty) 'versions': versions,
     };
     final json = const JsonEncoder.withIndent('  ').convert(data);
-    await File(filePath).writeAsString(json, encoding: utf8);
+    await _writeAtomically(filePath, json);
+  }
+
+  /// Атомарная запись: сначала во временный файл в той же папке, затем
+  /// переименование на целевой путь. При сбое целевой файл не повреждается,
+  /// временный файл убирается, ошибка пробрасывается вызывающему.
+  Future<void> _writeAtomically(String filePath, String content) async {
+    final tmpPath = '$filePath.$pid.tmp';
+    final tmpFile = File(tmpPath);
+    try {
+      await tmpFile.writeAsString(content, encoding: utf8, flush: true);
+      try {
+        await tmpFile.rename(filePath);
+      } on FileSystemException {
+        // Windows нередко отказывается переименовывать поверх существующего
+        // файла — тогда удаляем цель и повторяем. Если цель — каталог,
+        // File.exists() вернёт false и мы пробросим исходную ошибку.
+        final target = File(filePath);
+        if (!await target.exists()) rethrow;
+        await target.delete();
+        await tmpFile.rename(filePath);
+      }
+    } catch (_) {
+      try {
+        if (await tmpFile.exists()) await tmpFile.delete();
+      } catch (_) {
+        // Чистка временного файла не должна маскировать исходную ошибку.
+      }
+      rethrow;
+    }
   }
 
   /// Получить директорию документов для сохранения проектов.
@@ -176,6 +205,18 @@ class ProjectLoadException implements Exception {
   String toString() => 'ProjectLoadException: $message';
 }
 
+/// Исключение при сохранении проекта.
+class ProjectSaveException implements Exception {
+  /// Сообщение об ошибке.
+  final String message;
+
+  /// Создать исключение с сообщением об ошибке.
+  const ProjectSaveException(this.message);
+
+  @override
+  String toString() => 'ProjectSaveException: $message';
+}
+
 /// Сервис сохранения/загрузки проекта.
 ///
 /// Сохраняет SceneState, ProjectStructure и ProductionSchedule в одном файле.
@@ -194,9 +235,15 @@ class ProjectService {
   ///
   /// Включает сцену, структуру проекта (сцены/шоты) и
   /// производственное расписание.
-  Future<bool> save({String? filePath}) async {
+  ///
+  /// Бросает [ProjectSaveException] при любой ошибке записи — вызывающий
+  /// обязан показать её пользователю, а не сообщать об успешном сохранении.
+  Future<void> save({String? filePath}) async {
     final path = filePath ?? currentFilePath;
-    if (path == null) return false;
+    if (path == null) {
+      throw const ProjectSaveException(
+          'Не указан путь к файлу проекта');
+    }
 
     try {
       final scene = _ref.read(sceneControllerProvider);
@@ -222,16 +269,20 @@ class ProjectService {
         versions: versionManager.toJsonList(),
       );
       currentFilePath = path;
-      return true;
-    } catch (_) {
-      return false;
+    } on ProjectSaveException {
+      rethrow;
+    } catch (e) {
+      throw ProjectSaveException('Ошибка сохранения проекта: $e');
     }
   }
 
   /// Загрузить проект из [filePath].
   ///
   /// Восстанавливает сцену, структуру проекта и производственное расписание.
-  Future<bool> load(String filePath) async {
+  ///
+  /// Бросает [ProjectLoadException] с реальным сообщением при ошибке —
+  /// вызывающий обязан показать её пользователю.
+  Future<void> load(String filePath) async {
     try {
       final result = await _deserializer.load(filePath);
 
@@ -280,9 +331,10 @@ class ProjectService {
       }
 
       currentFilePath = filePath;
-      return true;
-    } catch (_) {
-      return false;
+    } on ProjectLoadException {
+      rethrow;
+    } catch (e) {
+      throw ProjectLoadException('Ошибка загрузки проекта: $e');
     }
   }
 

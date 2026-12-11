@@ -189,19 +189,24 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
   Future<void> _saveProject(BuildContext context) async {
     final service = ref.read(projectServiceProvider);
-    if (service.currentFilePath == null) {
-      final dir = await service.defaultSaveDirectory;
-      final result = await FilePicker.platform.saveFile(
-        dialogTitle: 'Save Project',
-        fileName: service.defaultFileName,
-        initialDirectory: dir,
-        type: FileType.custom,
-        allowedExtensions: ['gpd'],
-      );
-      if (result == null) return;
-      await service.save(filePath: result);
-    } else {
-      await service.save();
+    try {
+      if (service.currentFilePath == null) {
+        final dir = await service.defaultSaveDirectory;
+        final result = await FilePicker.platform.saveFile(
+          dialogTitle: 'Save Project',
+          fileName: service.defaultFileName,
+          initialDirectory: dir,
+          type: FileType.custom,
+          allowedExtensions: ['gpd'],
+        );
+        if (result == null) return;
+        await service.save(filePath: result);
+      } else {
+        await service.save();
+      }
+    } catch (e) {
+      if (context.mounted) _showError(context, 'Save error: $e');
+      return;
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -220,12 +225,16 @@ class _HomeViewState extends ConsumerState<HomeView> {
     if (result == null || result.files.isEmpty) return;
     final path = result.files.first.path;
     if (path == null) return;
-    final success = await ref.read(projectServiceProvider).load(path);
+    try {
+      await ref.read(projectServiceProvider).load(path);
+    } catch (e) {
+      if (context.mounted) _showError(context, 'Load error: $e');
+      return;
+    }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(success ? 'Project loaded' : 'Load error'),
-            duration: const Duration(seconds: 2)),
+        const SnackBar(
+            content: Text('Project loaded'), duration: Duration(seconds: 2)),
       );
     }
   }
