@@ -10,17 +10,14 @@ import 'package:gaffers_pad/services/dxf_wall_converter.dart';
 import 'package:gaffers_pad/services/scene_controller.dart';
 import 'package:gaffers_pad/services/undo_manager.dart';
 
-final _refProvider = Provider<Ref>((ref) => ref);
-
 void main() {
-  test('applyImportedWalls adds walls as one undoable step', () {
+  test('DXF import adds walls as one undoable step', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    final ref = container.read(_refProvider);
 
-    applyImportedWalls(ref, [
-      Wall(id: 'dxf1', start: const Point(0, 0), end: const Point(2, 0)),
-      Wall(id: 'dxf2', start: const Point(0, 1), end: const Point(3, 1)),
+    container.read(dxfImportApplierProvider).apply(const [
+      Wall(id: 'dxf1', start: Point(0, 0), end: Point(2, 0)),
+      Wall(id: 'dxf2', start: Point(0, 1), end: Point(3, 1)),
     ]);
 
     expect(
@@ -33,12 +30,11 @@ void main() {
     expect(container.read(sceneControllerProvider).walls, isEmpty);
   });
 
-  test('applyImportedWalls with no walls records nothing', () {
+  test('DXF import with no walls records nothing', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    final ref = container.read(_refProvider);
 
-    applyImportedWalls(ref, const []);
+    container.read(dxfImportApplierProvider).apply(const []);
 
     expect(container.read(undoManagerProvider).canUndo, isFalse);
   });

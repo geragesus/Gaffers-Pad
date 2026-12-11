@@ -394,7 +394,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
     final result = await showDialog<DxfImportResult>(
         context: context, builder: (ctx) => const DxfImportDialog());
     if (result == null || result.walls.isEmpty) return;
-    applyImportedWalls(ref, result.walls);
+    ref.read(dxfImportApplierProvider).apply(result.walls);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Imported ${result.walls.length} walls'),

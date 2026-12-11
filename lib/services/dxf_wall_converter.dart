@@ -91,17 +91,29 @@ class DxfWallConverter {
   }
 }
 
-/// Применить импортированные из DXF стены к сцене как одно undo-действие.
-void applyImportedWalls(Ref ref, List<Wall> walls) {
-  if (walls.isEmpty) return;
-  ref
-      .read(undoManagerProvider.notifier)
-      .recordAction(ref.read(sceneControllerProvider));
-  ref.read(sceneControllerProvider.notifier).update((scene) {
-    var updated = scene;
-    for (final wall in walls) {
-      updated = updated.addWall(wall);
-    }
-    return updated;
-  });
+/// Применяет импортированные из DXF стены к сцене как одно undo-действие.
+class DxfImportApplier {
+  final Ref _ref;
+
+  const DxfImportApplier(this._ref);
+
+  /// Добавить [walls] к текущей сцене одной записью истории.
+  void apply(List<Wall> walls) {
+    if (walls.isEmpty) return;
+    _ref
+        .read(undoManagerProvider.notifier)
+        .recordAction(_ref.read(sceneControllerProvider));
+    _ref.read(sceneControllerProvider.notifier).update((scene) {
+      var updated = scene;
+      for (final wall in walls) {
+        updated = updated.addWall(wall);
+      }
+      return updated;
+    });
+  }
 }
+
+/// Провайдер [DxfImportApplier].
+final dxfImportApplierProvider = Provider<DxfImportApplier>(
+  (ref) => DxfImportApplier(ref),
+);
