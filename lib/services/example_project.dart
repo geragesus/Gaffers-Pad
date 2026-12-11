@@ -1,0 +1,150 @@
+import '../models/geometry/dimensions.dart';
+import '../models/geometry/point.dart';
+import '../models/geometry/point3d.dart';
+import '../models/scene_objects/actor.dart';
+import '../models/scene_objects/camera.dart';
+import '../models/scene_objects/fixture.dart';
+import '../models/scene_objects/furniture.dart';
+import '../models/scene_objects/opening.dart';
+import '../models/scene_objects/photometric_data.dart';
+import '../models/scene_objects/wall.dart';
+import '../models/scene_state.dart';
+
+/// Пример проекта «Кухня» для стартового экрана (Фаза 1 ночной очереди).
+///
+/// Комната 5×4 м с дверью и окном, стол и стулья, два актёра, три камеры
+/// (кадры появятся в Фазе 4 — здесь это камеры сцены), два прибора на стойках.
+/// Маршруты актёров появятся в Фазе 3 (см. QUESTIONS.md Q1).
+SceneState buildExampleProject() {
+  const back = Wall(
+      id: 'example-wall-back', start: Point(0, 0), end: Point(5, 0));
+  const right = Wall(
+      id: 'example-wall-right', start: Point(5, 0), end: Point(5, 4));
+  const front = Wall(
+      id: 'example-wall-front', start: Point(5, 4), end: Point(0, 4));
+  const left = Wall(
+      id: 'example-wall-left', start: Point(0, 4), end: Point(0, 0));
+
+  const photometric = PhotometricData(
+    lumens: 5000,
+    beamAngle: 45,
+    fieldAngle: 60,
+    colorTemperature: 5600,
+    cri: 95,
+  );
+
+  return SceneState(
+    walls: const [back, right, front, left],
+    openings: const [
+      Opening(
+        id: 'example-door',
+        wallId: 'example-wall-front',
+        position: 1.0,
+        width: 0.9,
+        height: 2.05,
+        type: OpeningType.door,
+      ),
+      Opening(
+        id: 'example-window',
+        wallId: 'example-wall-back',
+        position: 2.5,
+        width: 1.6,
+        height: 1.3,
+        sillHeight: 0.9,
+        type: OpeningType.window,
+      ),
+    ],
+    furniture: const [
+      Furniture(
+        id: 'example-table',
+        type: 'furniture',
+        name: 'Стол',
+        position: Point(2.5, 2.0),
+        size: Dimensions(1.4, 0.8),
+        objectHeight: 0.75,
+      ),
+      Furniture(
+        id: 'example-chair-1',
+        type: 'furniture',
+        name: 'Стул',
+        position: Point(2.0, 1.2),
+        size: Dimensions(0.45, 0.45),
+        objectHeight: 0.9,
+      ),
+      Furniture(
+        id: 'example-chair-2',
+        type: 'furniture',
+        name: 'Стул',
+        position: Point(3.0, 2.8),
+        rotation: 180,
+        size: Dimensions(0.45, 0.45),
+        objectHeight: 0.9,
+      ),
+      Furniture(
+        id: 'example-cabinet',
+        type: 'furniture',
+        name: 'Шкаф',
+        position: Point(0.95, 2.0),
+        rotation: 90,
+        size: Dimensions(0.6, 1.8),
+        objectHeight: 2.0,
+      ),
+    ],
+    actors: const [
+      Actor(
+        id: 'example-actor-f',
+        name: 'Анна',
+        position: Point(1.8, 1.6),
+        rotation: 90,
+        height: 1.68,
+        modelVariant: 'f',
+      ),
+      Actor(
+        id: 'example-actor-m',
+        name: 'Борис',
+        position: Point(3.3, 2.7),
+        rotation: 270,
+        height: 1.82,
+      ),
+    ],
+    cameras: const [
+      Camera(
+        id: 'example-camera-1',
+        name: 'Кадр 1',
+        position: Point3D(0.6, 3.7, 1.55),
+        rotation: 45,
+        focalLength: 35,
+      ),
+      Camera(
+        id: 'example-camera-2',
+        name: 'Кадр 2',
+        position: Point3D(4.6, 0.5, 1.55),
+        rotation: 225,
+        focalLength: 50,
+      ),
+      Camera(
+        id: 'example-camera-3',
+        name: 'Кадр 3',
+        position: Point3D(2.5, 3.8, 1.2),
+        rotation: 180,
+        focalLength: 24,
+      ),
+    ],
+    fixtures: const [
+      Fixture(
+        id: 'example-fixture-1',
+        model: 'Прибор (пример)',
+        position: Point3D(0.8, 0.8, 2.2),
+        rotation: 45,
+        photometricData: photometric,
+      ),
+      Fixture(
+        id: 'example-fixture-2',
+        model: 'Прибор (пример)',
+        position: Point3D(4.2, 0.8, 2.2),
+        rotation: 135,
+        photometricData: photometric,
+      ),
+    ],
+  );
+}

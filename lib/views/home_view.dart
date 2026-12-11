@@ -22,6 +22,7 @@ import '../services/selection_controller.dart';
 import '../services/shot_controller.dart';
 import '../services/shot_list_exporter.dart';
 import '../services/shot_list_generator.dart';
+import '../services/example_project.dart';
 import '../services/object_actions.dart';
 import '../services/tools/furniture_tool.dart';
 import '../services/undo_manager.dart';
@@ -41,8 +42,6 @@ import 'properties/opening_properties_panel.dart';
 import 'properties/wall_properties_panel.dart';
 import 'view3d/view3d_widget.dart';
 import 'properties/note_properties_panel.dart';
-import 'widgets/cloud_sync_status_widget.dart';
-import 'widgets/color_accuracy_indicator.dart';
 import 'widgets/onboarding_overlay.dart';
 import 'widgets/split_view_panel.dart';
 import 'widgets/timeline_widget.dart';
@@ -53,6 +52,9 @@ import '../services/split_view_controller.dart';
 
 // Provider for timeline expanded state
 final _timelineExpandedProvider = StateProvider<bool>((ref) => true);
+
+/// Стартовый экран показан, пока проект пуст и не закрыт вручную (Фаза 1).
+final _welcomeDismissedProvider = StateProvider<bool>((ref) => false);
 
 /// Main application screen.
 class HomeView extends ConsumerStatefulWidget {
@@ -78,7 +80,9 @@ class _HomeViewState extends ConsumerState<HomeView> {
     final timelineExpanded = ref.watch(_timelineExpandedProvider);
     final panelSizes = ref.watch(panelSizeControllerProvider);
     final section = ref.watch(appSectionProvider);
-    final show3D = ref.watch(show3DViewProvider);
+    final viewMode = ref.watch(viewModeProvider);
+    final show3D = viewMode != ViewMode.plan;
+    final welcomeDismissed = ref.watch(_welcomeDismissedProvider);
     final layoutScene = ref.watch(sceneControllerProvider);
     final showRightPanel = selection.isSingle &&
         (section == AppSection.location ||
@@ -190,16 +194,36 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                       child: Stack(
                                         children: [
                                           Positioned.fill(
-                                            child: show3D &&
-                                                    (section ==
-                                                            AppSection.mise ||
-                                                        section ==
-                                                            AppSection.board ||
-                                                        section ==
-                                                            AppSection.location)
-                                                ? const View3DWidget()
-                                                : splitState.isActive
-                                                    ? const SplitViewPanel()
+                                            child: splitState.isActive
+                                                ? const SplitViewPanel()
+                                                : (show3D &&
+                                                        (section ==
+                                                                AppSection
+                                                                    .mise ||
+                                                            section ==
+                                                                AppSection
+                                                                    .board ||
+                                                            section ==
+                                                                AppSection
+                                                                    .location))
+                                                    ? (viewMode ==
+                                                            ViewMode.both
+                                                        ? const Row(children: [
+                                                            Expanded(
+                                                                child:
+                                                                    _CanvasDropTarget(
+                                                                        child:
+                                                                            CanvasView())),
+                                                            VerticalDivider(
+                                                                width: 1,
+                                                                thickness: 1,
+                                                                color: Color(
+                                                                    0xFF3A3A3A)),
+                                                            Expanded(
+                                                                child:
+                                                                    View3DWidget()),
+                                                          ])
+                                                        : const View3DWidget())
                                                     : const _CanvasDropTarget(
                                                         child: CanvasView()),
                                           ),
@@ -217,6 +241,51 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                                   .state = ActiveTool.wall,
                                               onImportDxf: () =>
                                                   _importDxf(context),
+                                            ),
+                                          if (!welcomeDismissed &&
+                                              section != AppSection.script &&
+                                              section != AppSection.export &&
+                                              layoutScene.walls.isEmpty &&
+                                              layoutScene.openings.isEmpty &&
+                                              layoutScene.furniture.isEmpty &&
+                                              layoutScene.actors.isEmpty &&
+                                              layoutScene.fixtures.isEmpty &&
+                                              layoutScene.cameras.isEmpty)
+                                            Positioned.fill(
+                                              child: _WelcomeOverlay(
+                                                onNewProject: () => ref
+                                                    .read(
+                                                        _welcomeDismissedProvider
+                                                            .notifier)
+                                                    .state = true,
+                                                onOpen: () {
+                                                  ref
+                                                      .read(
+                                                          _welcomeDismissedProvider
+                                                              .notifier)
+                                                      .state = true;
+                                                  _openProject(context);
+                                                },
+                                                onOpenExample: () {
+                                                  final before = ref.read(
+                                                      sceneControllerProvider);
+                                                  ref
+                                                      .read(undoManagerProvider
+                                                          .notifier)
+                                                      .recordAction(before);
+                                                  ref
+                                                      .read(
+                                                          sceneControllerProvider
+                                                              .notifier)
+                                                      .setState(
+                                                          buildExampleProject());
+                                                  ref
+                                                      .read(
+                                                          _welcomeDismissedProvider
+                                                              .notifier)
+                                                      .state = true;
+                                                },
+                                              ),
                                             ),
                                         ],
                                       ),
@@ -804,7 +873,7 @@ class _MenuBar extends ConsumerWidget {
             PopupMenuItem(
                 value: 'view3d',
                 child: Text(
-                    '${ref.watch(show3DViewProvider) ? '✓ ' : ''}3D-вид  F4')),
+                    '${ref.watch(viewModeProvider) != ViewMode.plan ? '✓ ' : ''}3D-вид  F4')),
             const PopupMenuDivider(),
             const PopupMenuItem(
                 value: 'zoom_reset', child: Text('Сбросить масштаб  0')),
@@ -815,8 +884,8 @@ class _MenuBar extends ConsumerWidget {
           ], (v) {
             switch (v) {
               case 'view3d':
-                ref.read(show3DViewProvider.notifier).state =
-                    !ref.read(show3DViewProvider);
+                ref.read(viewModeProvider.notifier).state =
+                    nextViewModeOnF4(ref.read(viewModeProvider));
               case 'zoom_reset':
                 ref.read(canvasControllerProvider.notifier).resetZoom();
               case 'zoom_in':
@@ -877,6 +946,17 @@ class _MenuBar extends ConsumerWidget {
           // Help menu
           menuBtn('Справка', [
             const PopupMenuItem(value: 'onboarding', child: Text('Обучение…')),
+            PopupMenuItem(
+                value: 'diagnostics',
+                child: Text(
+                    '${ref.watch(showDiagnosticsProvider) ? '✓ ' : ''}Диагностика 3D')),
+            const PopupMenuDivider(),
+            const PopupMenuItem(
+                enabled: false,
+                child: Text('Синхронизация: в разработке')),
+            const PopupMenuItem(
+                enabled: false,
+                child: Text('Монитор откалиброван')),
             const PopupMenuDivider(),
             const PopupMenuItem(
                 value: 'about', child: Text("О программе Gaffer's Pad")),
@@ -884,6 +964,9 @@ class _MenuBar extends ConsumerWidget {
             switch (v) {
               case 'onboarding':
                 onShowOnboarding();
+              case 'diagnostics':
+                ref.read(showDiagnosticsProvider.notifier).state =
+                    !ref.read(showDiagnosticsProvider);
               case 'about':
                 showAboutDialog(
                     context: context,
@@ -901,6 +984,37 @@ class _MenuBar extends ConsumerWidget {
 
 // ── Toolbar ───────────────────────────────────────────────────────────────
 
+/// Сегментная кнопка переключателя вида «План | 3D | Оба» (Фаза 1).
+Widget _viewSeg(String label, ViewMode mode, ViewMode current, WidgetRef ref) {
+  final active = mode == current;
+  return Tooltip(
+    message: switch (mode) {
+      ViewMode.plan => 'Только план (F4)',
+      ViewMode.view3d => 'Только 3D (F4)',
+      ViewMode.both => 'План и 3D рядом',
+    },
+    child: InkWell(
+      onTap: () => ref.read(viewModeProvider.notifier).state = mode,
+      child: Container(
+        width: 46,
+        height: 30,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? const Color(0x332E7CC2) : Colors.transparent,
+          borderRadius: BorderRadius.circular(5),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: active ? FontWeight.w600 : FontWeight.normal,
+                color: active
+                    ? const Color(0xFF8EC9FF)
+                    : const Color(0xFFC9C9C9))),
+      ),
+    ),
+  );
+}
+
 class _Toolbar extends ConsumerWidget {
   const _Toolbar();
 
@@ -914,7 +1028,7 @@ class _Toolbar extends ConsumerWidget {
     final isNoteActive = ref.watch(noteToolActiveProvider);
     final furnitureTool = ref.watch(furnitureToolProvider);
     final selection = ref.watch(selectionControllerProvider);
-    final show3D = ref.watch(show3DViewProvider);
+    final viewMode = ref.watch(viewModeProvider);
     final splitState = ref.watch(splitViewControllerProvider);
 
     void setTool(ActiveTool tool) {
@@ -1089,28 +1203,30 @@ class _Toolbar extends ConsumerWidget {
               height: 24,
               color: Colors.white12,
               margin: const EdgeInsets.symmetric(horizontal: 6)),
-          Tooltip(
-            message: 'Отменить  Ctrl+Z',
-            child: IconButton(
-              icon: const Icon(Icons.undo, size: 18),
-              onPressed: undoState.canUndo
-                  ? () => ref.read(undoManagerProvider.notifier).undo()
-                  : null,
-              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-              padding: EdgeInsets.zero,
+          if (undoState.canUndo)
+            Tooltip(
+              message: 'Отменить  Ctrl+Z',
+              child: IconButton(
+                icon: const Icon(Icons.undo, size: 18),
+                onPressed: () =>
+                    ref.read(undoManagerProvider.notifier).undo(),
+                constraints:
+                    const BoxConstraints(minWidth: 40, minHeight: 40),
+                padding: EdgeInsets.zero,
+              ),
             ),
-          ),
-          Tooltip(
-            message: 'Повторить  Ctrl+Y',
-            child: IconButton(
-              icon: const Icon(Icons.redo, size: 18),
-              onPressed: undoState.canRedo
-                  ? () => ref.read(undoManagerProvider.notifier).redo()
-                  : null,
-              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-              padding: EdgeInsets.zero,
+          if (undoState.canRedo)
+            Tooltip(
+              message: 'Повторить  Ctrl+Y',
+              child: IconButton(
+                icon: const Icon(Icons.redo, size: 18),
+                onPressed: () =>
+                    ref.read(undoManagerProvider.notifier).redo(),
+                constraints:
+                    const BoxConstraints(minWidth: 40, minHeight: 40),
+                padding: EdgeInsets.zero,
+              ),
             ),
-          ),
           if (section != AppSection.script && section != AppSection.export)
             Tooltip(
               message: 'Дублировать выделение  Ctrl+D',
@@ -1187,9 +1303,35 @@ class _Toolbar extends ConsumerWidget {
           if (section == AppSection.location ||
               section == AppSection.mise ||
               section == AppSection.board)
-            toggleBtn(Icons.view_in_ar, '3D-вид', show3D, () {
-              ref.read(show3DViewProvider.notifier).state = !show3D;
-            }),
+            // Переключатель вида: План | 3D | Оба
+            Container(
+              height: 30,
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.white24),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _viewSeg('План', ViewMode.plan, viewMode, ref),
+                  _viewSeg('3D', ViewMode.view3d, viewMode, ref),
+                  _viewSeg('Оба', ViewMode.both, viewMode, ref),
+                ],
+              ),
+            ),
+          if (section != AppSection.export)
+            TextButton.icon(
+              onPressed: () {
+                final next = AppSection.values[section.index + 1];
+                ref.read(appSectionProvider.notifier).state = next;
+              },
+              icon: const Icon(Icons.arrow_forward, size: 16),
+              label: Text(
+                  'Далее: ${AppSection.values[section.index + 1].label}',
+                  style: const TextStyle(fontSize: 12.5)),
+              style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8)),
+            ),
           // Масштаб НЕ дублируем здесь: единственный индикатор — в статус-строке.
           Tooltip(
             message: 'Вписать вид (0)',
@@ -1622,8 +1764,6 @@ class _StatusBar extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Row(
         children: [
-          const CloudSyncStatusIndicator(),
-          const SizedBox(width: 10),
           if (cursorPos != null) ...[
             const Icon(Icons.my_location, size: 11, color: Color(0xFF666666)),
             const SizedBox(width: 4),
@@ -1641,8 +1781,6 @@ class _StatusBar extends ConsumerWidget {
             'Масштаб: ${(viewport.zoom * 100).round()}%',
             style: const TextStyle(fontSize: 10, color: Color(0xFF666666)),
           ),
-          const SizedBox(width: 10),
-          const ColorAccuracyIndicator(),
         ],
       ),
     );
@@ -2070,12 +2208,20 @@ class _HintBar extends ConsumerWidget {
     return Container(
       width: double.infinity,
       color: const Color(0xFF1B2A38),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-      child: Text(
-        text,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Text.rich(
+        TextSpan(children: [
+          const TextSpan(
+              text: 'Сейчас: ',
+              style:
+                  TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
+          TextSpan(
+              text: text.isEmpty ? text : text[0].toUpperCase() + text.substring(1),
+              style: const TextStyle(color: Color(0xFFBFE3F7))),
+        ]),
+        style: const TextStyle(fontSize: 13),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 11.5, color: Color(0xFFBFE3F7)),
       ),
     );
   }
@@ -2133,43 +2279,131 @@ class _LocationLeftPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scene = ref.watch(sceneControllerProvider);
     final calibrating = ref.watch(underlayCalibrationProvider);
+    final doors = scene.openings
+        .where((o) => o.type.name == 'door')
+        .length;
+    final windows = scene.openings
+        .where((o) => o.type.name == 'window')
+        .length;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('ЭТАЖИ',
-              style: TextStyle(
-                  fontSize: 11, color: Color(0xFF9E9E9E), letterSpacing: 0.8)),
-          const SizedBox(height: 6),
-          if (scene.floors.isEmpty)
-            const Text('Этажи не заведены (все объекты на одном уровне).',
-                style: TextStyle(fontSize: 12, color: Color(0xFF9E9E9E))),
-          for (final floor in scene.floors)
-            InkWell(
-              onTap: () => ref
-                  .read(sceneControllerProvider.notifier)
-                  .update((s) => s.setActiveFloor(floor.id)),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: scene.activeFloorId == floor.id
-                      ? const Color(0xFF2B7BBB).withValues(alpha: 0.35)
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(6),
+          // ── Шаг 1: Основа ──────────────────────────────────────────
+          Material(color: Colors.transparent, child: ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            initiallyExpanded: true,
+            title: const Text('Основа',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            children: [
+              DropdownButtonFormField<String>(
+                value: scene.activeFloorId ?? '',
+                isDense: true,
+                decoration: const InputDecoration(
+                  labelText: 'Этаж',
+                  labelStyle:
+                      TextStyle(fontSize: 11, color: Color(0xFF9E9E9E)),
+                  isDense: true,
+                  border: OutlineInputBorder(),
                 ),
-                child: Text('${floor.name} · ${floor.elevationM.toStringAsFixed(1)} м',
-                    style: const TextStyle(fontSize: 13)),
+                items: [
+                  const DropdownMenuItem(
+                      value: '', child: Text('Все этажи')),
+                  for (final f in scene.floors)
+                    DropdownMenuItem(
+                        value: f.id,
+                        child: Text(
+                            '${f.name} · ${f.elevationM.toStringAsFixed(1)} м')),
+                ],
+                onChanged: (v) => ref
+                    .read(sceneControllerProvider.notifier)
+                    .update((s) => v == null || v.isEmpty
+                        ? s.copyWith(clearActiveFloorId: true)
+                        : s.setActiveFloor(v)),
               ),
-            ),
-          const SizedBox(height: 14),
-          OutlinedButton(
-              onPressed: onRoomBySize,
-              child: const Text('Комната по размерам…')),
-          const SizedBox(height: 6),
-          OutlinedButton(
-              onPressed: onImportDxf, child: const Text('Импорт DXF…')),
+              const SizedBox(height: 8),
+              OutlinedButton(
+                  onPressed: onRoomBySize,
+                  child: const Text('Комната по размерам…')),
+              const SizedBox(height: 6),
+              OutlinedButton(
+                  onPressed: onImportDxf, child: const Text('Импорт DXF…')),
+              const SizedBox(height: 6),
+            ],
+          )),
+          // ── Шаг 2: Двери и окна ────────────────────────────────────
+          Material(color: Colors.transparent, child: ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            initiallyExpanded: true,
+            title: const Text('Двери и окна',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            children: [
+              Row(children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () =>
+                        ref.read(activeToolProvider.notifier).state =
+                            ActiveTool.door,
+                    icon: const Icon(Icons.door_front_door_outlined, size: 16),
+                    label: const Text('Дверь (D)'),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () =>
+                        ref.read(activeToolProvider.notifier).state =
+                            ActiveTool.window,
+                    icon: const Icon(Icons.window_outlined, size: 16),
+                    label: const Text('Окно (O)'),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 4),
+              Text('Дверей: $doors · Окон: $windows',
+                  style:
+                      const TextStyle(fontSize: 12, color: Color(0xFF9E9E9E))),
+              const SizedBox(height: 6),
+            ],
+          )),
+          // ── Шаг 3: Мебель ──────────────────────────────────────────
+          Material(color: Colors.transparent, child: ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            initiallyExpanded: true,
+            title: const Text('Мебель',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            children: [
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final p in FurnitureTool.presets)
+                    OutlinedButton(
+                      onPressed: () {
+                        ref.read(activeToolProvider.notifier).state =
+                            ActiveTool.select;
+                        ref.read(measurementToolProvider.notifier).state =
+                            null;
+                        ref.read(noteToolActiveProvider.notifier).state =
+                            false;
+                        ref.read(sketchToolActiveProvider.notifier).state =
+                            false;
+                        ref.read(furnitureToolProvider.notifier).state =
+                            FurnitureTool(
+                          furnitureName: p.$1,
+                          widthM: p.$2,
+                          depthM: p.$3,
+                          objectHeightM: p.$4,
+                        );
+                      },
+                      child: Text(p.$1, style: const TextStyle(fontSize: 12)),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+            ],
+          )),
           const SizedBox(height: 14),
           const Text('ПЛАН-ПОДЛОЖКА',
               style: TextStyle(
@@ -2445,6 +2679,69 @@ class _ExportSectionView extends StatelessWidget {
 }
 
 /// Пустое состояние «Локации»: первое действие вместо голой сетки.
+/// Стартовый экран на пустом проекте (Фаза 1): что делает программа, куда нажать.
+class _WelcomeOverlay extends StatelessWidget {
+  final VoidCallback onNewProject;
+  final VoidCallback onOpen;
+  final VoidCallback onOpenExample;
+
+  const _WelcomeOverlay({
+    required this.onNewProject,
+    required this.onOpen,
+    required this.onOpenExample,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: Colors.black54,
+      alignment: Alignment.center,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 560),
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: const Color(0xFF22252B),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white12),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text("Gaffer's Pad",
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            const Text(
+                'Редактор схем освещения для препродакшна кино: '
+                'комната → актёры → кадры → свет.',
+                style: TextStyle(fontSize: 13, height: 1.4)),
+            const SizedBox(height: 14),
+            const Text(
+                'Сценарий → Локация → Мизансцена → Раскадровка → Свет',
+                style: TextStyle(fontSize: 13, color: Color(0xFF8EC9FF))),
+            const SizedBox(height: 20),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                ElevatedButton(
+                    onPressed: onNewProject,
+                    child: const Text('Новый проект')),
+                OutlinedButton(
+                    onPressed: onOpen, child: const Text('Открыть…')),
+                OutlinedButton(
+                    onPressed: onOpenExample,
+                    child: const Text('Открыть пример: кухня')),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _LocationEmptyState extends StatelessWidget {
   final VoidCallback onRoomBySize;
   final VoidCallback onWallTool;

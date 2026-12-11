@@ -13,8 +13,18 @@ import '../../services/undo_manager.dart';
 import '../../services/view3d_scene_export.dart';
 import '../../services/view3d_server.dart';
 
-/// Показывать ли 3D-вид вместо 2D-холста (Этап 3б).
-final show3DViewProvider = StateProvider<bool>((ref) => false);
+/// Режим просмотра центра: план, 3D, или оба рядом (Фаза 1).
+enum ViewMode { plan, view3d, both }
+
+/// Следующий режим по клавише F4: план ↔ 3D («оба» → план).
+ViewMode nextViewModeOnF4(ViewMode mode) =>
+    mode == ViewMode.plan ? ViewMode.view3d : ViewMode.plan;
+
+final viewModeProvider = StateProvider<ViewMode>((ref) => ViewMode.plan);
+
+/// Диагностические данные 3D (FPS, счётчики, тени) в шапке вьювера.
+/// По умолчанию скрыты; включаются из Справка → Диагностика.
+final showDiagnosticsProvider = StateProvider<bool>((ref) => false);
 
 /// Тяжёлая синтетическая сцена (20 приборов с тенями) в 3D-виде: только JS-сторона,
 /// состояние проекта не трогает. Переключается кнопкой в шапке 3D-вида или F9.
@@ -296,6 +306,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       );
     }
 
+    final showDiagnostics = ref.watch(showDiagnosticsProvider);
     return Column(
       children: [
         Container(
@@ -305,26 +316,29 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
           child: Row(children: [
             const Icon(Icons.view_in_ar, size: 16, color: Color(0xFFC9C9C9)),
             const SizedBox(width: 6),
-            const Text('3D-вид (three.js)',
+            const Text('3D-вид',
                 style: TextStyle(fontSize: 12.5, color: Color(0xFFC9C9C9))),
-            const SizedBox(width: 12),
-            Text(_fps == null ? 'FPS: …' : 'FPS: $_fps',
-                style: const TextStyle(fontSize: 12.5, color: Color(0xFF7DD87D))),
-            if (_counts.isNotEmpty) ...[
-              const SizedBox(width: 10),
-              Text(_counts,
-                  style: const TextStyle(
-                      fontSize: 11.5, color: Color(0xFF9E9E9E))),
-            ],
-            if (_shadowText.isNotEmpty) ...[
-              const SizedBox(width: 10),
-              Flexible(
-                child: Text(_shadowText,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+            if (showDiagnostics) ...[
+              const SizedBox(width: 12),
+              Text(_fps == null ? 'FPS: …' : 'FPS: $_fps',
+                  style:
+                      const TextStyle(fontSize: 12.5, color: Color(0xFF7DD87D))),
+              if (_counts.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                Text(_counts,
                     style: const TextStyle(
-                        fontSize: 11.5, color: Color(0xFFFFD54F))),
-              ),
+                        fontSize: 11.5, color: Color(0xFF9E9E9E))),
+              ],
+              if (_shadowText.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Text(_shadowText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontSize: 11.5, color: Color(0xFFFFD54F))),
+                ),
+              ],
             ],
             const Spacer(),
           ]),

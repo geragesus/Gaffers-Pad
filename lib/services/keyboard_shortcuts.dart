@@ -25,7 +25,7 @@ import '../views/canvas/canvas_view.dart'
         underlayCalibrationProvider,
         calibrationPointsProvider;
 import '../views/view3d/view3d_widget.dart'
-    show show3DViewProvider, heavy3DProvider;
+    show viewModeProvider, nextViewModeOnF4, ViewMode, heavy3DProvider;
 
 /// Обработчик горячих клавиш приложения.
 ///
@@ -149,17 +149,17 @@ class AppKeyboardShortcuts extends ConsumerWidget {
       }
     }
 
-    // ── F4: переключить 3D-вид ────────────────────────────────────────────
+    // ── F4: переключить вид План ↔ 3D ─────────────────────────────────────
     if (key == LogicalKeyboardKey.f4 && !_isEditingText()) {
-      ref.read(show3DViewProvider.notifier).state =
-          !ref.read(show3DViewProvider);
+      ref.read(viewModeProvider.notifier).state =
+          nextViewModeOnF4(ref.read(viewModeProvider));
       return KeyEventResult.handled;
     }
 
     // ── F9: тяжёлая сцена в 3D-виде (когда фокус в Flutter; когда фокус
     // в WebView, F9 приходит через мост как heavyKey) ───────────────────
     if (key == LogicalKeyboardKey.f9 &&
-        ref.read(show3DViewProvider)) {
+        ref.read(viewModeProvider) != ViewMode.plan) {
       ref.read(heavy3DProvider.notifier).state =
           !ref.read(heavy3DProvider);
       return KeyEventResult.handled;
