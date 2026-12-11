@@ -9,6 +9,7 @@ import 'dart:io';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaffers_pad/models/geometry/point.dart';
+import 'package:gaffers_pad/models/project/floor.dart';
 import 'package:gaffers_pad/models/scene_objects/wall.dart';
 import 'package:gaffers_pad/models/scene_state.dart';
 import 'package:gaffers_pad/services/project_serializer.dart';
@@ -104,6 +105,80 @@ void main() {
       final history = container.read(undoManagerProvider);
       expect(history.canUndo, isFalse);
       expect(history.canRedo, isFalse);
+    });
+  });
+
+  group('active floor preservation on undo/redo', () {
+    SceneState sceneWithFloors(List<String> floorIds, String? active) =>
+        SceneState(
+          floors: floorIds
+              .map((id) => Floor(id: id, name: id, elevationM: 0))
+              .toList(),
+          activeFloorId: active,
+        );
+
+    late ProviderContainer container;
+    late SceneController scenes;
+    late UndoManager undo;
+
+    setUp(() {
+      container = ProviderContainer();
+      addTearDown(container.dispose);
+      scenes = container.read(sceneControllerProvider.notifier);
+      undo = container.read(undoManagerProvider.notifier);
+    });
+
+    String? active() => container.read(sceneControllerProvider).activeFloorId;
+
+    test('undo does not revert an unrecorded floor switch', () {
+      final atF1 = sceneWithFloors(['f1', 'f2'], 'f1');
+      scenes.setState(atF1);
+      undo.recordAction(atF1);
+      scenes.setState(sceneWithFloors(['f1', 'f2'], 'f2')); // user switched
+
+      undo.undo();
+
+      expect(active(), 'f2',
+          reason: 'floor switching is not undoable — undo must keep it');
+    });
+
+    test('redo does not revert an unrecorded floor switch', () {
+      final atF1 = sceneWithFloors(['f1', 'f2'], 'f1');
+      scenes.setState(atF1);
+      undo.recordAction(atF1);
+      scenes.setState(sceneWithFloors(['f1', 'f2'], 'f2'));
+      undo.undo(); // scene back to atF1 snapshot, redo holds f2-scene
+      scenes.setState(sceneWithFloors(['f1', 'f2'], 'f1')); // switch again
+
+      undo.redo();
+
+      expect(active(), 'f1');
+    });
+
+    test('undo falls back to an existing floor when active one is gone',
+        () {
+      // Snapshot being restored has floors f2,f3 with f3 active.
+      final snapshot = sceneWithFloors(['f2', 'f3'], 'f3');
+      scenes.setState(sceneWithFloors(['f1'], 'f1'));
+      undo.recordAction(snapshot);
+
+      undo.undo();
+
+      expect(active(), 'f2',
+          reason: 'f1 does not exist in restored scene — pick first floor');
+      expect(
+          container.read(sceneControllerProvider).floors.map((f) => f.id),
+          ['f2', 'f3']);
+    });
+
+    test('undo falls back to null when restored scene has no floors', () {
+      scenes.setState(sceneWithFloors(['f1'], 'f1'));
+      undo.recordAction(SceneState.empty());
+
+      undo.undo();
+
+      expect(active(), isNull);
+      expect(container.read(sceneControllerProvider).floors, isEmpty);
     });
   });
 }

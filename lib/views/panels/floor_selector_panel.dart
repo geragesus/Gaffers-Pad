@@ -45,12 +45,11 @@ class FloorSelectorPanel extends ConsumerWidget {
           _FloorChip(
             label: 'Все',
             isSelected: activeFloorId == null,
-            onTap: () {
-              _recordUndo(ref);
-              ref
-                  .read(sceneControllerProvider.notifier)
-                  .update((s) => s.setActiveFloor(null));
-            },
+            // Переключение этажа — не редактирование: в undo не пишется
+            // и redo не стирает (undoable только add/delete/rename).
+            onTap: () => ref
+                .read(sceneControllerProvider.notifier)
+                .update((s) => s.setActiveFloor(null)),
           ),
 
           // Кнопки этажей
@@ -59,12 +58,9 @@ class FloorSelectorPanel extends ConsumerWidget {
             _FloorChip(
               label: floor.name,
               isSelected: activeFloorId == floor.id,
-              onTap: () {
-                _recordUndo(ref);
-                ref
-                    .read(sceneControllerProvider.notifier)
-                    .update((s) => s.setActiveFloor(floor.id));
-              },
+              onTap: () => ref
+                  .read(sceneControllerProvider.notifier)
+                  .update((s) => s.setActiveFloor(floor.id)),
               onLongPress: () => _showFloorContextMenu(context, ref, floor),
             ),
           ],

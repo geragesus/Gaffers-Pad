@@ -1,5 +1,6 @@
-/// Floor operations must be undoable (AUDIT C5 follow-up):
-/// set-active, add, delete and rename each record one undo entry.
+/// Floor operations vs undo (AUDIT C5 follow-up):
+/// add/delete/rename record one undo entry each; merely switching the
+/// active floor (including "Все этажи") must NOT touch undo/redo stacks.
 library;
 
 import 'package:flutter/material.dart';
@@ -35,25 +36,45 @@ Future<ProviderContainer> _pump(WidgetTester tester, SceneState scene) async {
 
 bool _canUndo(ProviderContainer c) => c.read(undoManagerProvider).canUndo;
 
+/// Засеять историю: undo-стек пуст, redo содержит одну запись,
+/// текущая сцена — [_scene()] (активный этаж снят).
+void _seedRedo(ProviderContainer c) {
+  final undo = c.read(undoManagerProvider.notifier);
+  final scenes = c.read(sceneControllerProvider.notifier);
+  scenes.setState(_scene());
+  undo.recordAction(_scene());
+  scenes.setState(_scene(activeFloorId: 'f2'));
+  undo.undo();
+}
+
 void main() {
-  testWidgets('tapping a floor chip records undo', (tester) async {
+  testWidgets('tapping a floor chip does not touch undo/redo stacks',
+      (tester) async {
     final c = await _pump(tester, _scene());
+    _seedRedo(c);
+    expect(_canUndo(c), isFalse);
+    expect(c.read(undoManagerProvider).redoStack, hasLength(1));
 
     await tester.tap(find.text('F1'));
     await tester.pumpAndSettle();
 
     expect(c.read(sceneControllerProvider).activeFloorId, 'f1');
-    expect(_canUndo(c), isTrue);
+    expect(_canUndo(c), isFalse, reason: 'switching floors is not undoable');
+    expect(c.read(undoManagerProvider).redoStack, hasLength(1),
+        reason: 'switching floors must not erase redo');
   });
 
-  testWidgets('tapping "Все" records undo', (tester) async {
+  testWidgets('tapping "Все" does not touch undo/redo stacks',
+      (tester) async {
     final c = await _pump(tester, _scene(activeFloorId: 'f1'));
+    _seedRedo(c);
 
     await tester.tap(find.text('Все'));
     await tester.pumpAndSettle();
 
     expect(c.read(sceneControllerProvider).activeFloorId, isNull);
-    expect(_canUndo(c), isTrue);
+    expect(_canUndo(c), isFalse);
+    expect(c.read(undoManagerProvider).redoStack, hasLength(1));
   });
 
   testWidgets('adding a floor records undo', (tester) async {

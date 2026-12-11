@@ -98,6 +98,21 @@ class UndoManager extends StateNotifier<UndoState> {
     );
   }
 
+  /// Восстанавливаемая сцена не должна неожиданно менять активный этаж:
+  /// переключение этажа не пишется в историю, поэтому сохраняем текущий
+  /// activeFloorId, если такой этаж есть в восстанавливаемой сцене.
+  /// Иначе выбираем существующий этаж (первый), а если этажей нет — null.
+  SceneState _preserveActiveFloor(SceneState target, SceneState current) {
+    final activeId = current.activeFloorId;
+    if (activeId == null || target.floors.any((f) => f.id == activeId)) {
+      return target.activeFloorId == activeId
+          ? target
+          : target.setActiveFloor(activeId);
+    }
+    final fallback = target.floors.isEmpty ? null : target.floors.first.id;
+    return target.setActiveFloor(fallback);
+  }
+
   /// Отменить последнее действие (Req 16.2).
   void undo() {
     if (!state.canUndo) return;
@@ -113,8 +128,10 @@ class UndoManager extends StateNotifier<UndoState> {
       redoStack: [...state.redoStack, currentScene],
     );
 
-    _ref.read(sceneControllerProvider.notifier).setState(previousScene);
-    _ref.read(selectionControllerProvider.notifier).pruneToScene(previousScene);
+    final restored =
+        _preserveActiveFloor(previousScene, currentScene);
+    _ref.read(sceneControllerProvider.notifier).setState(restored);
+    _ref.read(selectionControllerProvider.notifier).pruneToScene(restored);
   }
 
   /// Повторить отменённое действие (Req 16.3).
@@ -132,8 +149,9 @@ class UndoManager extends StateNotifier<UndoState> {
       redoStack: redoStack,
     );
 
-    _ref.read(sceneControllerProvider.notifier).setState(nextScene);
-    _ref.read(selectionControllerProvider.notifier).pruneToScene(nextScene);
+    final restored = _preserveActiveFloor(nextScene, currentScene);
+    _ref.read(sceneControllerProvider.notifier).setState(restored);
+    _ref.read(selectionControllerProvider.notifier).pruneToScene(restored);
   }
 
   /// Очистить всю историю.
