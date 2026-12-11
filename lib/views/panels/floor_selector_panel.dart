@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/project/floor.dart';
 import '../../services/scene_controller.dart';
+import '../../services/undo_manager.dart';
 
 /// Панель выбора и управления этажами (Requirement 55.3).
 ///
@@ -15,6 +16,13 @@ import '../../services/scene_controller.dart';
 /// Кнопка «Все этажи» устанавливает activeFloorId = null.
 class FloorSelectorPanel extends ConsumerWidget {
   const FloorSelectorPanel({super.key});
+
+  /// Снимок сцены перед мутацией этажей — каждая операция панели undoable.
+  void _recordUndo(WidgetRef ref) {
+    ref
+        .read(undoManagerProvider.notifier)
+        .recordAction(ref.read(sceneControllerProvider));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,9 +45,12 @@ class FloorSelectorPanel extends ConsumerWidget {
           _FloorChip(
             label: 'Все',
             isSelected: activeFloorId == null,
-            onTap: () => ref
-                .read(sceneControllerProvider.notifier)
-                .update((s) => s.setActiveFloor(null)),
+            onTap: () {
+              _recordUndo(ref);
+              ref
+                  .read(sceneControllerProvider.notifier)
+                  .update((s) => s.setActiveFloor(null));
+            },
           ),
 
           // Кнопки этажей
@@ -48,9 +59,12 @@ class FloorSelectorPanel extends ConsumerWidget {
             _FloorChip(
               label: floor.name,
               isSelected: activeFloorId == floor.id,
-              onTap: () => ref
-                  .read(sceneControllerProvider.notifier)
-                  .update((s) => s.setActiveFloor(floor.id)),
+              onTap: () {
+                _recordUndo(ref);
+                ref
+                    .read(sceneControllerProvider.notifier)
+                    .update((s) => s.setActiveFloor(floor.id));
+              },
               onLongPress: () => _showFloorContextMenu(context, ref, floor),
             ),
           ],
@@ -148,6 +162,7 @@ class FloorSelectorPanel extends ConsumerWidget {
       elevationM: elev,
     );
 
+    _recordUndo(ref);
     ref.read(sceneControllerProvider.notifier).update(
           (s) => s.addFloor(floor).setActiveFloor(floor.id),
         );
@@ -189,6 +204,7 @@ class FloorSelectorPanel extends ConsumerWidget {
       case _FloorAction.rename:
         if (context.mounted) await _showRenameDialog(context, ref, floor);
       case _FloorAction.delete:
+        _recordUndo(ref);
         ref.read(sceneControllerProvider.notifier).update(
               (s) => s.removeFloor(floor.id),
             );
@@ -259,6 +275,7 @@ class FloorSelectorPanel extends ConsumerWidget {
     if (name.isEmpty) return;
     final elev = double.tryParse(elevCtrl.text.trim()) ?? floor.elevationM;
 
+    _recordUndo(ref);
     ref.read(sceneControllerProvider.notifier).update(
           (s) => s.updateFloor(floor.copyWith(name: name, elevationM: elev)),
         );
