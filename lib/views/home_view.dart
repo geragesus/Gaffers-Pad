@@ -27,6 +27,7 @@ import '../models/animation/keyframe.dart';
 import 'canvas/canvas_view.dart';
 import 'dialogs/animation_export_dialog.dart';
 import 'dialogs/dxf_import_dialog.dart';
+import '../services/dxf_wall_converter.dart';
 import 'properties/actor_properties_panel.dart';
 import 'properties/camera_properties_panel.dart';
 import 'properties/fixture_properties_panel.dart';
@@ -393,13 +394,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
     final result = await showDialog<DxfImportResult>(
         context: context, builder: (ctx) => const DxfImportDialog());
     if (result == null || result.walls.isEmpty) return;
-    ref.read(sceneControllerProvider.notifier).update((scene) {
-      var updated = scene;
-      for (final wall in result.walls) {
-        updated = updated.addWall(wall);
-      }
-      return updated;
-    });
+    applyImportedWalls(ref, result.walls);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('Imported ${result.walls.length} walls'),

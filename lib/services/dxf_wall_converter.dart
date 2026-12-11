@@ -1,9 +1,12 @@
 import 'package:flutter/painting.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/geometry/point.dart';
 import '../models/scene_objects/wall.dart';
 import 'dxf_importer.dart';
+import 'scene_controller.dart';
+import 'undo_manager.dart';
 
 /// Результат преобразования DXF-сегментов в стены.
 class DxfConversionResult {
@@ -86,4 +89,19 @@ class DxfWallConverter {
     // Округляем до 1 см (0.01 м)
     return Point(worldX, worldY).rounded(0.01);
   }
+}
+
+/// Применить импортированные из DXF стены к сцене как одно undo-действие.
+void applyImportedWalls(Ref ref, List<Wall> walls) {
+  if (walls.isEmpty) return;
+  ref
+      .read(undoManagerProvider.notifier)
+      .recordAction(ref.read(sceneControllerProvider));
+  ref.read(sceneControllerProvider.notifier).update((scene) {
+    var updated = scene;
+    for (final wall in walls) {
+      updated = updated.addWall(wall);
+    }
+    return updated;
+  });
 }
