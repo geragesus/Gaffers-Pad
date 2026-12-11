@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/scene_objects/note.dart';
 import '../../services/scene_controller.dart';
 import '../../services/selection_controller.dart';
+import '../../services/undo_manager.dart';
 
 /// Панель свойств заметки.
 ///
@@ -44,6 +45,14 @@ class _NotePropertiesPanelState extends ConsumerState<NotePropertiesPanel> {
   }
 
   void _applyText(Note current) {
+    final scene = ref.read(sceneControllerProvider);
+    final live = scene.notes.where((n) => n.id == current.id).firstOrNull;
+    // onSubmitted/onEditingComplete/onTapOutside могут сработать несколько
+    // раз за одно действие — повторное применение того же текста пропускаем,
+    // иначе одна правка плодит несколько undo-записей.
+    if (live != null && live.text == _textCtrl.text) return;
+    final before = ref.read(sceneControllerProvider);
+    ref.read(undoManagerProvider.notifier).recordAction(before);
     final updated = current.copyWith(text: _textCtrl.text);
     ref
         .read(sceneControllerProvider.notifier)
@@ -51,6 +60,8 @@ class _NotePropertiesPanelState extends ConsumerState<NotePropertiesPanel> {
   }
 
   void _applyRole(Note current, NoteRole role) {
+    final before = ref.read(sceneControllerProvider);
+    ref.read(undoManagerProvider.notifier).recordAction(before);
     final updated = current.copyWith(assignedRole: role);
     ref
         .read(sceneControllerProvider.notifier)
@@ -149,6 +160,8 @@ class _NotePropertiesPanelState extends ConsumerState<NotePropertiesPanel> {
           width: double.infinity,
           child: OutlinedButton.icon(
             onPressed: () {
+              final before = ref.read(sceneControllerProvider);
+              ref.read(undoManagerProvider.notifier).recordAction(before);
               ref
                   .read(sceneControllerProvider.notifier)
                   .update((s) => s.removeNoteAt(widget.noteIndex));

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/scene_objects/wall.dart';
 import '../../services/scene_controller.dart';
 import '../../services/selection_controller.dart';
+import '../../services/undo_manager.dart';
 import '../../theme/app_theme.dart';
 
 /// Панель свойств стены.
@@ -92,11 +93,15 @@ class _WallPropertiesPanelState extends ConsumerState<WallPropertiesPanel> {
       x: current.start.x + newLen * math.cos(angle),
       y: current.start.y + newLen * math.sin(angle),
     );
+    final before = ref.read(sceneControllerProvider);
+    ref.read(undoManagerProvider.notifier).recordAction(before);
     ref.read(sceneControllerProvider.notifier).update(
         (s) => s.updateWallAt(widget.wallIndex, current.copyWith(end: newEnd)));
   }
 
   void _applyChanges(Wall current) {
+    final before = ref.read(sceneControllerProvider);
+    ref.read(undoManagerProvider.notifier).recordAction(before);
     final startX = double.tryParse(_startXCtrl.text) ?? current.start.x;
     final startY = double.tryParse(_startYCtrl.text) ?? current.start.y;
     final endX = double.tryParse(_endXCtrl.text) ?? current.end.x;
@@ -122,6 +127,8 @@ class _WallPropertiesPanelState extends ConsumerState<WallPropertiesPanel> {
 
   /// Применить выбранный материальный пресет.
   void _applyMaterialPreset(Wall current, String presetName) {
+    final before = ref.read(sceneControllerProvider);
+    ref.read(undoManagerProvider.notifier).recordAction(before);
     final r = Wall.materialPresets[presetName]!;
     setState(() => _reflectance = r);
     final updated = current.copyWith(reflectance: r);
@@ -324,6 +331,12 @@ class _WallPropertiesPanelState extends ConsumerState<WallPropertiesPanel> {
                   min: 0.0,
                   max: 1.0,
                   divisions: 100,
+                  onChangeStart: (_) {
+                    final before = ref.read(sceneControllerProvider);
+                    ref
+                        .read(undoManagerProvider.notifier)
+                        .recordAction(before);
+                  },
                   onChanged: (v) => _applyReflectance(wall, v),
                 ),
               ),
@@ -345,6 +358,8 @@ class _WallPropertiesPanelState extends ConsumerState<WallPropertiesPanel> {
           width: double.infinity,
           child: OutlinedButton.icon(
             onPressed: () {
+              final before = ref.read(sceneControllerProvider);
+              ref.read(undoManagerProvider.notifier).recordAction(before);
               ref
                   .read(sceneControllerProvider.notifier)
                   .update((s) => s.removeWallAt(widget.wallIndex));

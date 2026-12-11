@@ -217,6 +217,10 @@ class _CameraPropertiesPanelState extends ConsumerState<CameraPropertiesPanel> {
                 min: 0,
                 max: 360,
                 divisions: 360,
+                onChangeStart: (_) {
+                  final before = ref.read(sceneControllerProvider);
+                  ref.read(undoManagerProvider.notifier).recordAction(before);
+                },
                 onChanged: (v) {
                   _rotCtrl.text = v.toStringAsFixed(1);
                   ref.read(sceneControllerProvider.notifier).update((s) =>
@@ -310,6 +314,10 @@ class _CameraPropertiesPanelState extends ConsumerState<CameraPropertiesPanel> {
             max: 360,
             divisions: 63,
             label: '${camera.shutterAngle.round()}°',
+            onChangeStart: (_) {
+              final before = ref.read(sceneControllerProvider);
+              ref.read(undoManagerProvider.notifier).recordAction(before);
+            },
             onChanged: (v) => _setShutterAngle(camera, v),
           ),
 

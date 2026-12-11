@@ -240,6 +240,10 @@ class _FixturePropertiesPanelState
           min: 0,
           max: 360,
           suffix: '°',
+          onChangeStart: (_) {
+            final before = ref.read(sceneControllerProvider);
+            ref.read(undoManagerProvider.notifier).recordAction(before);
+          },
           onChanged: (v) {
             ref.read(sceneControllerProvider.notifier).update((s) =>
                 s.updateFixtureAt(
@@ -258,6 +262,10 @@ class _FixturePropertiesPanelState
           min: -90,
           max: 90,
           suffix: '°',
+          onChangeStart: (_) {
+            final before = ref.read(sceneControllerProvider);
+            ref.read(undoManagerProvider.notifier).recordAction(before);
+          },
           onChanged: (v) {
             ref.read(sceneControllerProvider.notifier).update((s) =>
                 s.updateFixtureAt(
@@ -277,6 +285,10 @@ class _FixturePropertiesPanelState
           max: 100,
           suffix: '%',
           divisions: 100,
+          onChangeStart: (_) {
+            final before = ref.read(sceneControllerProvider);
+            ref.read(undoManagerProvider.notifier).recordAction(before);
+          },
           onChanged: (v) {
             ref.read(sceneControllerProvider.notifier).update((s) =>
                 s.updateFixtureAt(
@@ -421,6 +433,7 @@ class _DialSliderRow extends StatelessWidget {
   final String suffix;
   final int? divisions;
   final ValueChanged<double> onChanged;
+  final ValueChanged<double>? onChangeStart;
 
   const _DialSliderRow({
     required this.label,
@@ -430,6 +443,7 @@ class _DialSliderRow extends StatelessWidget {
     required this.suffix,
     this.divisions,
     required this.onChanged,
+    this.onChangeStart,
   });
 
   @override
@@ -456,6 +470,7 @@ class _DialSliderRow extends StatelessWidget {
               min: min,
               max: max,
               divisions: divisions,
+              onChangeStart: onChangeStart,
               onChanged: onChanged,
             ),
           ),

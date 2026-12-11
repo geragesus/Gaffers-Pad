@@ -110,6 +110,10 @@ class _ActorPropertiesPanelState extends ConsumerState<ActorPropertiesPanel> {
           min: 0,
           max: 360,
           divisions: 360,
+          onChangeStart: (_) {
+            final before = ref.read(sceneControllerProvider);
+            ref.read(undoManagerProvider.notifier).recordAction(before);
+          },
           onChanged: (v) {
             ref.read(sceneControllerProvider.notifier).update((s) => s
                 .updateActorAt(widget.actorIndex, actor.copyWith(rotation: v)));

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/scene_objects/opening.dart';
 import '../../services/scene_controller.dart';
 import '../../services/selection_controller.dart';
+import '../../services/undo_manager.dart';
 
 /// Панель свойств проёма (двери или окна).
 ///
@@ -56,6 +57,8 @@ class _OpeningPropertiesPanelState
   }
 
   void _applyChanges(Opening current) {
+    final before = ref.read(sceneControllerProvider);
+    ref.read(undoManagerProvider.notifier).recordAction(before);
     final scene = ref.read(sceneControllerProvider);
 
     // Найти стену для ограничения позиции
@@ -126,6 +129,8 @@ class _OpeningPropertiesPanelState
               ],
               selected: {opening.type},
               onSelectionChanged: (types) {
+                final before = ref.read(sceneControllerProvider);
+                ref.read(undoManagerProvider.notifier).recordAction(before);
                 final updated = opening.copyWith(type: types.first);
                 ref.read(sceneControllerProvider.notifier).update(
                     (s) => s.updateOpeningAt(widget.openingIndex, updated));
@@ -191,6 +196,8 @@ class _OpeningPropertiesPanelState
           width: double.infinity,
           child: OutlinedButton.icon(
             onPressed: () {
+              final before = ref.read(sceneControllerProvider);
+              ref.read(undoManagerProvider.notifier).recordAction(before);
               ref
                   .read(sceneControllerProvider.notifier)
                   .update((s) => s.removeOpeningAt(widget.openingIndex));
