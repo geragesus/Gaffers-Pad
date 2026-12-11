@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>WebView2 + three.js — прототип 3D</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#181a1e;font-family:Segoe UI,Arial,sans-serif}canvas{display:block}
+#hud{position:absolute;left:12px;top:12px;color:#fff;background:rgba(0,0,0,.55);padding:10px 14px;border-radius:8px;font-size:15px;line-height:1.45}
+#hud b{font-size:17px}#fps{color:#7dd87d;font-weight:700}</style>
+<script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./addons/"}}</script>
+</head><body>
+<div id="hud"><b>Прототип WebView2 + three.js</b><br>Типовая сцена: комната 5×4 м, 2 прибора (GLB), 2 актёра<br>FPS: <span id="fps">…</span> · Теней: 2 spot · glTF: <span id="gltf">загрузка…</span></div>
+<script>
+window.addEventListener('error',function(e){var el=document.getElementById('gltf');if(el)el.textContent='ERR: '+(e.message||e.filename||'script error');});
+window.addEventListener('unhandledrejection',function(e){var el=document.getElementById('gltf');if(el)el.textContent='REJECT: '+(e.reason&&e.reason.message||e.reason);});
+setTimeout(function(){if(!window.__protoReady){var el=document.getElementById('gltf');if(el)el.textContent='module не стартовал за 4 с';}},4000);
+</script>
+<script type="module">
+window.__protoReady=true;
+let THREE, OrbitControls, GLTFLoader;
+try{
+  THREE = await import('./three.module.js');
+  ({OrbitControls} = await import('./addons/controls/OrbitControls.js'));
+  ({GLTFLoader} = await import('./addons/loaders/GLTFLoader.js'));
+}catch(e){ document.getElementById('gltf').textContent='IMPORT ERR: '+e.message; throw e; }
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x181a1e);
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(4.2, 3.0, 5.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0,0.9,0); controls.autoRotate = true; controls.autoRotateSpeed = 0.7;
+
+const mat = (c,r=0.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:0});
+function box(w,h,d,c,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(5,4), mat(0x8a7a63));
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+box(5,2.7,0.1,0xb8b0a2, 0,1.35,-2);          // задняя стена
+box(0.1,2.7,4,0xa89f90, -2.5,1.35,0);        // левая
+box(0.1,2.7,4,0xa89f90,  2.5,1.35,0);        // правая
+box(1.6,0.08,0.9,0x6b4a2f, 0,0.75,-1.2);     // стол
+for(const sx of [-0.7,0.7]) for(const sz of [-0.35,0.35]) box(0.07,0.75,0.07,0x4a3420, sx,0.37,-1.2+sz);
+
+function actor(x,z,c){const g=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.17,1.05,6,16),mat(c,0.7));
+  body.position.y=0.95; body.castShadow=true; body.receiveShadow=true; g.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(0.12,20,16),mat(0xd9a986,0.6));
+  head.position.y=1.68; head.castShadow=true; g.add(head);
+  g.position.set(x,0,z); scene.add(g);}
+actor(-0.6,0.35,0x3355aa); actor(0.75,0.65,0xaa4433);
+
+scene.add(new THREE.AmbientLight(0x8890b0, 1.6));
+function spot(x,z,tx,tz,color){const s=new THREE.SpotLight(color,60,12,0.55,0.45,1.4);
+  s.position.set(x,1.55,z); s.castShadow=true; s.shadow.mapSize.set(1024,1024); s.shadow.bias=-0.0004; s.shadow.normalBias=0.02;
+  s.target.position.set(tx,0.9,tz); scene.add(s,s.target); return s;}
+spot(-1.8,-0.9,-0.4,0.3,0xffd9a0); spot(1.8,-0.9,0.7,0.6,0xa8c8ff);
+
+const loader=new GLTFLoader();
+let frames=0; const fpsEl=document.getElementById('fps'); let lastFpsT=performance.now();
+function loop(t){
+  requestAnimationFrame(loop);
+  frames++;
+  if(t-lastFpsT>=1000){ fpsEl.textContent=Math.round(frames*1000/(t-lastFpsT)); frames=0; lastFpsT=t; }
+  controls.update(); renderer.render(scene,camera);
+}
+requestAnimationFrame(loop);
+async function loadFixture(x,ry){
+  const g=await loader.loadAsync('./fixture.glb');
+  g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+  g.scene.position.set(x,0,-0.9); g.scene.rotation.y=ry; scene.add(g.scene);
+}
+try{ await Promise.all([loadFixture(-1.8,0.5), loadFixture(1.8,-0.5)]);
+  document.getElementById('gltf').textContent='OK (fixture.glb ×2)';
+}catch(e){ document.getElementById('gltf').textContent='ОШИБКА: '+e.message; console.error(e); }
+
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+document.title='WebView2+three.js FPS-окно готово';
+</script></body></html>

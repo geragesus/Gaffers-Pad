@@ -30,6 +30,8 @@ analyzer:
     - "**/*.freezed.dart"
     # Vendored Flutter SDK lives inside the project root; never analyze it.
     - "flutter/**"
+    # Этап 3а: изолированные 3D-прототипы вне lib/, у каждого свой пакет.
+    - "prototypes/**"
   
   errors:
     missing_required_param: error

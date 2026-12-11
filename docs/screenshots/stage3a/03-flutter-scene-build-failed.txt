@@ -1,0 +1,20 @@
+flutter_scene 0.20.0, Flutter 3.44.1 stable, `flutter build windows --release`
+Итог: BUILD FAILED (EXIT=1), 68.7 s. Ошибки компиляции самого пакета (не кода прототипа;
+`dart analyze lib` прототипа — No issues found):
+
+compressed_texture.dart: error GC2F972A8: argument type mismatch (texture compression callback)
+compressed_texture.dart: error G4127D1E8: getter 'doesSupportManuallyMippedTextures' isn't defined for 'GpuContext'
+compressed_texture.dart: error GC9768DF9: Undefined name 'TextureCompressionFamily' (×6)
+compressed_texture.dart: error GE5CFE876: method 'supportsTextureCompression' isn't defined for 'GpuContext'
+compressed_texture.dart: error G75B77105: Member not found: 'bc1RGBAUNormInt' / 'bc3RGBAUNormInt' / 'etc2RGB8UNormInt' / 'astc4x4LDR'
+compressed_texture.dart: error GC6690633: No named parameter 'mipLevelCount' / 'mipLevel'
+shader_library_inline.dart: error G75B77105: Member not found: 'ShaderLibrary.reinitialize'
+
+Актуальная версия 0.24.6 на Flutter 3.44.1 не ставится: pub.dev constraint
+flutter ">=3.47.0 <4.0.0". В документации 0.20.0: "real req: flutter master >= 2026-06-09,
+Impeller Vulkan; the loose >=3.44 constraint is carried over from 0.18".
+Версия 0.17.0: в её документации — "currently requires the Flutter master channel",
+а в API только DirectionalLight (нет SpotLight/PointLight) — типовая сцена непредставима.
+
+Вывод: на Flutter 3.44.1 stable flutter_scene запустить нельзя ни в одной версии.
+Скриншота и FPS нет: собирать нечего.
