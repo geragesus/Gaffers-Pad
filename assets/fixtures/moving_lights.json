@@ -1,0 +1,648 @@
+[
+  {
+    "id": "robe_bmfl_spot",
+    "model": "BMFL Spot",
+    "manufacturer": "Robe",
+    "category": "Moving Head Spot",
+    "wattage": 1700,
+    "panRange": 540,
+    "tiltRange": 270,
+    "zoomMin": 3,
+    "zoomMax": 60,
+    "gobos": ["open", "gobo1", "gobo2", "gobo3", "gobo4", "gobo5"],
+    "photometricData": {
+      "lumens": 45000,
+      "beamAngle": 5,
+      "fieldAngle": 60,
+      "colorTemperature": 6000,
+      "cri": 85
+    }
+  },
+  {
+    "id": "robe_bmfl_wash",
+    "model": "BMFL WashBeam",
+    "manufacturer": "Robe",
+    "category": "Moving Head Wash",
+    "wattage": 1700,
+    "panRange": 540,
+    "tiltRange": 270,
+    "zoomMin": 4,
+    "zoomMax": 60,
+    "gobos": ["open"],
+    "photometricData": {
+      "lumens": 50000,
+      "beamAngle": 4,
+      "fieldAngle": 60,
+      "colorTemperature": 6000,
+      "cri": 85
+    }
+  },
+  {
+    "id": "robe_megapointe",
+    "model": "MegaPointe",
+    "manufacturer": "Robe",
+    "category": "Moving Head Beam",
+    "wattage": 470,
+    "panRange": 540,
+    "tiltRange": 268,
+    "zoomMin": 0,
+    "zoomMax": 10,
+    "gobos": ["open", "gobo1", "gobo2", "gobo3"],
+    "photometricData": {
+      "lumens": 22000,
+      "beamAngle": 1,
+      "fieldAngle": 10,
+      "colorTemperature": 7200,
+      "cri": 70
+    }
+  },
+  {
+    "id": "robe_pointe",
+    "model": "Pointe",
+    "manufacturer": "Robe",
+    "category": "Moving Head Beam",
+    "wattage": 280,
+    "panRange": 540,
+    "tiltRange": 268,
+    "zoomMin": 0,
+    "zoomMax": 8,
+    "gobos": ["open", "gobo1", "gobo2", "gobo3", "gobo4"],
+    "photometricData": {
+      "lumens": 12000,
+      "beamAngle": 0.8,
+      "fieldAngle": 8,
+      "colorTemperature": 7200,
+      "cri": 70
+    }
+  },
+  {
+    "id": "robe_forte",
+    "model": "Forte",
+    "manufacturer": "Robe",
+    "category": "Moving Head Spot",
+    "wattage": 850,
+    "panRange": 540,
+    "tiltRange": 265,
+    "zoomMin": 6,
+    "zoomMax": 50,
+    "gobos": ["open", "gobo1", "gobo2", "gobo3", "gobo4"],
+    "photometricData": {
+      "lumens": 35000,
+      "beamAngle": 6,
+      "fieldAngle": 50,
+      "colorTemperature": 6000,
+      "cri": 80
+    }
+  },
+  {
+    "id": "robe_t2_profile",
+    "model": "T2 Profile",
+    "manufacturer": "Robe",
+    "category": "Moving Head Profile",
+    "wattage": 900,
+    "panRange": 540,
+    "tiltRange": 270,
+    "zoomMin": 5,
+    "zoomMax": 55,
+    "gobos": ["open", "gobo1", "gobo2", "gobo3", "gobo4", "gobo5"],
+    "photometricData": {
+      "lumens": 40000,
+      "beamAngle": 5,
+      "fieldAngle": 55,
+      "colorTemperature": 5600,
+      "cri": 90
+    }
+  },
+  {
+    "id": "martin_mac_viper_profile",
+    "model": "MAC Viper Profile",
+    "manufacturer": "Martin",
+    "category": "Moving Head Profile",
+    "wattage": 1000,
+    "panRange": 540,
+    "tiltRange": 270,
+    "zoomMin": 5,
+    "zoomMax": 55,
+    "gobos": ["open", "gobo1", "gobo2", "gobo3", "gobo4"],
+    "photometricData": {
+      "lumens": 26000,
+      "beamAngle": 6,
+      "fieldAngle": 55,
+      "colorTemperature": 6000,
+      "cri": 80
+    }
+  },
+  {
+    "id": "martin_mac_aura_xb",
+    "model": "MAC Aura XB",
+    "manufacturer": "Martin",
+    "category": "Moving Head Wash",
+    "wattage": 350,
+    "panRange": 540,
+    "tiltRange": 270,
+    "zoomMin": 4,
+    "zoomMax": 62,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 15000,
+      "beamAngle": 4,
+      "fieldAngle": 62,
+      "colorTemperature": 6000,
+      "cri": 87
+    }
+  },
+  {
+    "id": "martin_mac_quantum_wash",
+    "model": "MAC Quantum Wash",
+    "manufacturer": "Martin",
+    "category": "Moving Head Wash",
+    "wattage": 630,
+    "panRange": 540,
+    "tiltRange": 270,
+    "zoomMin": 7,
+    "zoomMax": 50,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 20000,
+      "beamAngle": 7,
+      "fieldAngle": 50,
+      "colorTemperature": 6000,
+      "cri": 80
+    }
+  },
+  {
+    "id": "martin_mac_encore_performance_cld",
+    "model": "MAC Encore Performance CLD",
+    "manufacturer": "Martin",
+    "category": "Moving Head Profile",
+    "wattage": 750,
+    "panRange": 540,
+    "tiltRange": 270,
+    "zoomMin": 7,
+    "zoomMax": 50,
+    "gobos": ["open", "gobo1", "gobo2", "gobo3"],
+    "photometricData": {
+      "lumens": 22000,
+      "beamAngle": 7,
+      "fieldAngle": 50,
+      "colorTemperature": 5600,
+      "cri": 90
+    }
+  },
+  {
+    "id": "martin_mac_rush_wash_1",
+    "model": "MAC Rush Wash 1",
+    "manufacturer": "Martin",
+    "category": "Moving Head Wash",
+    "wattage": 259,
+    "panRange": 540,
+    "tiltRange": 270,
+    "zoomMin": 7,
+    "zoomMax": 54,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 10000,
+      "beamAngle": 7,
+      "fieldAngle": 54,
+      "colorTemperature": 6000,
+      "cri": 80
+    }
+  },
+  {
+    "id": "ayrton_perseo_profile",
+    "model": "Perseo Profile",
+    "manufacturer": "Ayrton",
+    "category": "Moving Head Profile",
+    "wattage": 900,
+    "panRange": 540,
+    "tiltRange": 265,
+    "zoomMin": 4,
+    "zoomMax": 50,
+    "gobos": ["open", "gobo1", "gobo2", "gobo3"],
+    "photometricData": {
+      "lumens": 30000,
+      "beamAngle": 4,
+      "fieldAngle": 50,
+      "colorTemperature": 6000,
+      "cri": 90
+    }
+  },
+  {
+    "id": "ayrton_mistral_s",
+    "model": "Mistral-S",
+    "manufacturer": "Ayrton",
+    "category": "Moving Head Beam",
+    "wattage": 455,
+    "panRange": 540,
+    "tiltRange": 270,
+    "zoomMin": 0,
+    "zoomMax": 5,
+    "gobos": ["open", "gobo1", "gobo2", "gobo3"],
+    "photometricData": {
+      "lumens": 18000,
+      "beamAngle": 0.5,
+      "fieldAngle": 5,
+      "colorTemperature": 7200,
+      "cri": 70
+    }
+  },
+  {
+    "id": "ayrton_domino_s",
+    "model": "Domino-S",
+    "manufacturer": "Ayrton",
+    "category": "Moving Head Spot",
+    "wattage": 930,
+    "panRange": 540,
+    "tiltRange": 265,
+    "zoomMin": 5,
+    "zoomMax": 55,
+    "gobos": ["open", "gobo1", "gobo2", "gobo3", "gobo4"],
+    "photometricData": {
+      "lumens": 42000,
+      "beamAngle": 5,
+      "fieldAngle": 55,
+      "colorTemperature": 6000,
+      "cri": 85
+    }
+  },
+  {
+    "id": "ayrton_khamsin_profile",
+    "model": "Khamsin Profile",
+    "manufacturer": "Ayrton",
+    "category": "Moving Head Profile",
+    "wattage": 1000,
+    "panRange": 540,
+    "tiltRange": 270,
+    "zoomMin": 5,
+    "zoomMax": 65,
+    "gobos": ["open", "gobo1", "gobo2", "gobo3", "gobo4", "gobo5"],
+    "photometricData": {
+      "lumens": 48000,
+      "beamAngle": 5,
+      "fieldAngle": 65,
+      "colorTemperature": 6000,
+      "cri": 90
+    }
+  },
+  {
+    "id": "clay_paky_sharpy",
+    "model": "Sharpy",
+    "manufacturer": "Clay Paky",
+    "category": "Moving Head Beam",
+    "wattage": 189,
+    "panRange": 540,
+    "tiltRange": 265,
+    "zoomMin": 0,
+    "zoomMax": 3,
+    "gobos": ["open"],
+    "photometricData": {
+      "lumens": 8500,
+      "beamAngle": 0.7,
+      "fieldAngle": 3,
+      "colorTemperature": 8000,
+      "cri": 70
+    }
+  },
+  {
+    "id": "clay_paky_alpha_spot_qwo_800",
+    "model": "Alpha Spot QWO 800",
+    "manufacturer": "Clay Paky",
+    "category": "Moving Head Spot",
+    "wattage": 750,
+    "panRange": 540,
+    "tiltRange": 268,
+    "zoomMin": 8,
+    "zoomMax": 48,
+    "gobos": ["open", "gobo1", "gobo2", "gobo3", "gobo4"],
+    "photometricData": {
+      "lumens": 30000,
+      "beamAngle": 8,
+      "fieldAngle": 48,
+      "colorTemperature": 5600,
+      "cri": 80
+    }
+  },
+  {
+    "id": "glp_x4",
+    "model": "impression X4",
+    "manufacturer": "GLP",
+    "category": "Moving Head Wash",
+    "wattage": 350,
+    "panRange": 540,
+    "tiltRange": 270,
+    "zoomMin": 5,
+    "zoomMax": 60,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 14000,
+      "beamAngle": 5,
+      "fieldAngle": 60,
+      "colorTemperature": 6000,
+      "cri": 92
+    }
+  },
+  {
+    "id": "glp_x4_bar_20",
+    "model": "impression X4 Bar 20",
+    "manufacturer": "GLP",
+    "category": "Strobe",
+    "wattage": 500,
+    "panRange": 0,
+    "tiltRange": 200,
+    "zoomMin": 4,
+    "zoomMax": 60,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 20000,
+      "beamAngle": 4,
+      "fieldAngle": 60,
+      "colorTemperature": 6000,
+      "cri": 92
+    }
+  },
+  {
+    "id": "chauvet_strike_array_4",
+    "model": "Strike Array 4",
+    "manufacturer": "Chauvet",
+    "category": "Strobe",
+    "wattage": 2400,
+    "panRange": 0,
+    "tiltRange": 0,
+    "zoomMin": 0,
+    "zoomMax": 0,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 50000,
+      "beamAngle": 100,
+      "fieldAngle": 120,
+      "colorTemperature": 5600,
+      "cri": 70
+    }
+  },
+  {
+    "id": "chauvet_epix_bar_ilo",
+    "model": "Epix Bar ILO",
+    "manufacturer": "Chauvet Professional",
+    "category": "Strobe",
+    "wattage": 120,
+    "panRange": 0,
+    "tiltRange": 0,
+    "zoomMin": 0,
+    "zoomMax": 0,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 5000,
+      "beamAngle": 30,
+      "fieldAngle": 60,
+      "colorTemperature": 5600,
+      "cri": 80
+    }
+  },
+  {
+    "id": "sgm_p6",
+    "model": "P-6",
+    "manufacturer": "SGM",
+    "category": "Strobe",
+    "wattage": 2200,
+    "panRange": 0,
+    "tiltRange": 0,
+    "zoomMin": 0,
+    "zoomMax": 0,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 55000,
+      "beamAngle": 90,
+      "fieldAngle": 110,
+      "colorTemperature": 6000,
+      "cri": 70
+    }
+  },
+  {
+    "id": "robe_strobe_bmfl",
+    "model": "Spiider",
+    "manufacturer": "Robe",
+    "category": "Strobe",
+    "wattage": 940,
+    "panRange": 540,
+    "tiltRange": 270,
+    "zoomMin": 5,
+    "zoomMax": 60,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 25000,
+      "beamAngle": 5,
+      "fieldAngle": 60,
+      "colorTemperature": 6000,
+      "cri": 90
+    }
+  },
+  {
+    "id": "antari_hz_500",
+    "model": "HZ-500",
+    "manufacturer": "Antari",
+    "category": "Hazer",
+    "wattage": 600,
+    "panRange": 0,
+    "tiltRange": 0,
+    "zoomMin": 0,
+    "zoomMax": 0,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 0,
+      "beamAngle": 360,
+      "fieldAngle": 360,
+      "colorTemperature": 0,
+      "cri": 0
+    }
+  },
+  {
+    "id": "antari_f80z",
+    "model": "F-80Z",
+    "manufacturer": "Antari",
+    "category": "Fog Machine",
+    "wattage": 1500,
+    "panRange": 0,
+    "tiltRange": 0,
+    "zoomMin": 0,
+    "zoomMax": 0,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 0,
+      "beamAngle": 360,
+      "fieldAngle": 360,
+      "colorTemperature": 0,
+      "cri": 0
+    }
+  },
+  {
+    "id": "look_solutions_unique_2_1",
+    "model": "Unique 2.1",
+    "manufacturer": "Look Solutions",
+    "category": "Fog Machine",
+    "wattage": 1650,
+    "panRange": 0,
+    "tiltRange": 0,
+    "zoomMin": 0,
+    "zoomMax": 0,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 0,
+      "beamAngle": 360,
+      "fieldAngle": 360,
+      "colorTemperature": 0,
+      "cri": 0
+    }
+  },
+  {
+    "id": "look_solutions_viper_nt",
+    "model": "Viper NT",
+    "manufacturer": "Look Solutions",
+    "category": "Fog Machine",
+    "wattage": 3300,
+    "panRange": 0,
+    "tiltRange": 0,
+    "zoomMin": 0,
+    "zoomMax": 0,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 0,
+      "beamAngle": 360,
+      "fieldAngle": 360,
+      "colorTemperature": 0,
+      "cri": 0
+    }
+  },
+  {
+    "id": "antari_w530",
+    "model": "W-530",
+    "manufacturer": "Antari",
+    "category": "Fog Machine",
+    "wattage": 3000,
+    "panRange": 0,
+    "tiltRange": 0,
+    "zoomMin": 0,
+    "zoomMax": 0,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 0,
+      "beamAngle": 360,
+      "fieldAngle": 360,
+      "colorTemperature": 0,
+      "cri": 0
+    }
+  },
+  {
+    "id": "laserworld_cs_1000rgb",
+    "model": "CS-1000RGB MK3",
+    "manufacturer": "Laserworld",
+    "category": "Laser",
+    "wattage": 65,
+    "panRange": 0,
+    "tiltRange": 0,
+    "zoomMin": 0,
+    "zoomMax": 0,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 0,
+      "beamAngle": 0.08,
+      "fieldAngle": 0.1,
+      "colorTemperature": 0,
+      "cri": 0
+    }
+  },
+  {
+    "id": "laserworld_rl_2000rgb",
+    "model": "RL-2000RGB",
+    "manufacturer": "Laserworld",
+    "category": "Laser",
+    "wattage": 130,
+    "panRange": 0,
+    "tiltRange": 0,
+    "zoomMin": 0,
+    "zoomMax": 0,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 0,
+      "beamAngle": 0.08,
+      "fieldAngle": 0.1,
+      "colorTemperature": 0,
+      "cri": 0
+    }
+  },
+  {
+    "id": "laserworld_ph_4000rgb",
+    "model": "PH-4000RGB",
+    "manufacturer": "Laserworld",
+    "category": "Laser",
+    "wattage": 250,
+    "panRange": 0,
+    "tiltRange": 0,
+    "zoomMin": 0,
+    "zoomMax": 0,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 0,
+      "beamAngle": 0.06,
+      "fieldAngle": 0.08,
+      "colorTemperature": 0,
+      "cri": 0
+    }
+  },
+  {
+    "id": "martin_atomic_3000_led",
+    "model": "Atomic 3000 LED",
+    "manufacturer": "Martin",
+    "category": "Strobe",
+    "wattage": 640,
+    "panRange": 0,
+    "tiltRange": 0,
+    "zoomMin": 0,
+    "zoomMax": 0,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 32000,
+      "beamAngle": 70,
+      "fieldAngle": 90,
+      "colorTemperature": 5600,
+      "cri": 75
+    }
+  },
+  {
+    "id": "robe_patt_2013",
+    "model": "Patt 2013",
+    "manufacturer": "Robe",
+    "category": "Moving Head Profile",
+    "wattage": 1400,
+    "panRange": 360,
+    "tiltRange": 270,
+    "zoomMin": 8,
+    "zoomMax": 55,
+    "gobos": ["open", "gobo1", "gobo2", "gobo3"],
+    "photometricData": {
+      "lumens": 60000,
+      "beamAngle": 8,
+      "fieldAngle": 55,
+      "colorTemperature": 5600,
+      "cri": 92
+    }
+  },
+  {
+    "id": "ayrton_zonda_9",
+    "model": "Zonda 9",
+    "manufacturer": "Ayrton",
+    "category": "Moving Head Wash",
+    "wattage": 720,
+    "panRange": 540,
+    "tiltRange": 270,
+    "zoomMin": 4,
+    "zoomMax": 65,
+    "gobos": [],
+    "photometricData": {
+      "lumens": 35000,
+      "beamAngle": 4,
+      "fieldAngle": 65,
+      "colorTemperature": 5600,
+      "cri": 90
+    }
+  }
+]

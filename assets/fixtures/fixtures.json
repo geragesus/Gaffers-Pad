@@ -1,0 +1,170 @@
+[
+  {
+    "id": "arri-skypanel-s60",
+    "model": "SkyPanel S60-C",
+    "manufacturer": "ARRI",
+    "category": "LED Panel",
+    "wattage": 475,
+    "photometricData": {
+      "lumens": 12000,
+      "beamAngle": 115,
+      "fieldAngle": 130,
+      "colorTemperature": 5600,
+      "cri": 95
+    }
+  },
+  {
+    "id": "arri-skypanel-s30",
+    "model": "SkyPanel S30-C",
+    "manufacturer": "ARRI",
+    "category": "LED Panel",
+    "wattage": 230,
+    "photometricData": {
+      "lumens": 5500,
+      "beamAngle": 115,
+      "fieldAngle": 130,
+      "colorTemperature": 5600,
+      "cri": 95
+    }
+  },
+  {
+    "id": "kino-flo-celeb-450",
+    "model": "Celeb 450 DMX",
+    "manufacturer": "Kino Flo",
+    "category": "LED Panel",
+    "wattage": 100,
+    "photometricData": {
+      "lumens": 8000,
+      "beamAngle": 120,
+      "fieldAngle": 140,
+      "colorTemperature": 5600,
+      "cri": 95
+    }
+  },
+  {
+    "id": "kino-flo-celeb-250",
+    "model": "Celeb 250 DMX",
+    "manufacturer": "Kino Flo",
+    "category": "LED Panel",
+    "wattage": 55,
+    "photometricData": {
+      "lumens": 4000,
+      "beamAngle": 120,
+      "fieldAngle": 140,
+      "colorTemperature": 5600,
+      "cri": 95
+    }
+  },
+  {
+    "id": "aputure-ls-600d",
+    "model": "LS 600d Pro",
+    "manufacturer": "Aputure",
+    "category": "LED Fresnel",
+    "wattage": 600,
+    "photometricData": {
+      "lumens": 65000,
+      "beamAngle": 15,
+      "fieldAngle": 55,
+      "colorTemperature": 5600,
+      "cri": 96
+    }
+  },
+  {
+    "id": "aputure-ls-300x",
+    "model": "LS 300x",
+    "manufacturer": "Aputure",
+    "category": "LED Fresnel",
+    "wattage": 340,
+    "photometricData": {
+      "lumens": 30000,
+      "beamAngle": 15,
+      "fieldAngle": 55,
+      "colorTemperature": 5600,
+      "cri": 96
+    }
+  },
+  {
+    "id": "aputure-ls-120d-ii",
+    "model": "LS 120d II",
+    "manufacturer": "Aputure",
+    "category": "LED Point",
+    "wattage": 135,
+    "photometricData": {
+      "lumens": 18000,
+      "beamAngle": 55,
+      "fieldAngle": 90,
+      "colorTemperature": 5500,
+      "cri": 96
+    }
+  },
+  {
+    "id": "arri-fresnel-2k",
+    "model": "Fresnel 2 kW",
+    "manufacturer": "ARRI",
+    "category": "Tungsten Fresnel",
+    "wattage": 2000,
+    "photometricData": {
+      "lumens": 50000,
+      "beamAngle": 10,
+      "fieldAngle": 50,
+      "colorTemperature": 3200,
+      "cri": 99
+    }
+  },
+  {
+    "id": "arri-fresnel-1k",
+    "model": "Fresnel 1 kW",
+    "manufacturer": "ARRI",
+    "category": "Tungsten Fresnel",
+    "wattage": 1000,
+    "photometricData": {
+      "lumens": 22000,
+      "beamAngle": 10,
+      "fieldAngle": 50,
+      "colorTemperature": 3200,
+      "cri": 99
+    }
+  },
+  {
+    "id": "litepanels-gemini-2x1",
+    "model": "Gemini 2x1",
+    "manufacturer": "Litepanels",
+    "category": "LED Panel",
+    "wattage": 250,
+    "photometricData": {
+      "lumens": 14000,
+      "beamAngle": 110,
+      "fieldAngle": 130,
+      "colorTemperature": 5600,
+      "cri": 95
+    }
+  },
+  {
+    "id": "nanlite-forza-500b",
+    "model": "Forza 500B",
+    "manufacturer": "Nanlite",
+    "category": "LED Spot",
+    "wattage": 500,
+    "photometricData": {
+      "lumens": 55000,
+      "beamAngle": 12,
+      "fieldAngle": 45,
+      "colorTemperature": 5600,
+      "cri": 96
+    }
+  },
+  {
+    "id": "dedolight-dled4",
+    "model": "DLED4",
+    "manufacturer": "Dedolight",
+    "category": "LED Spot",
+    "wattage": 40,
+    "photometricData": {
+      "lumens": 3500,
+      "beamAngle": 8,
+      "fieldAngle": 25,
+      "colorTemperature": 5600,
+      "cri": 95
+    }
+  }
+]

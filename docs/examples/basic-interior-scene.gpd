@@ -1,0 +1,203 @@
+{
+  "version": "1.1",
+  "savedAt": "2025-01-15T10:00:00.000Z",
+  "scene": {
+    "walls": [
+      {
+        "id": "wall-north",
+        "start": { "x": -5.0, "y": 4.0 },
+        "end":   { "x":  5.0, "y": 4.0 },
+        "height": 2.7,
+        "thickness": 0.2,
+        "reflectance": 0.65,
+        "color": -8881736
+      },
+      {
+        "id": "wall-south",
+        "start": { "x": -5.0, "y": -4.0 },
+        "end":   { "x":  5.0, "y": -4.0 },
+        "height": 2.7,
+        "thickness": 0.2,
+        "reflectance": 0.65,
+        "color": -8881736
+      },
+      {
+        "id": "wall-west",
+        "start": { "x": -5.0, "y": -4.0 },
+        "end":   { "x": -5.0, "y":  4.0 },
+        "height": 2.7,
+        "thickness": 0.2,
+        "reflectance": 0.65,
+        "color": -8881736
+      },
+      {
+        "id": "wall-east",
+        "start": { "x": 5.0, "y": -4.0 },
+        "end":   { "x": 5.0, "y":  4.0 },
+        "height": 2.7,
+        "thickness": 0.2,
+        "reflectance": 0.65,
+        "color": -8881736
+      }
+    ],
+    "openings": [
+      {
+        "id": "door-south",
+        "wallId": "wall-south",
+        "position": 5.0,
+        "width": 0.9,
+        "height": 2.1,
+        "sillHeight": 0.0,
+        "type": "door"
+      },
+      {
+        "id": "window-east",
+        "wallId": "wall-east",
+        "position": 4.0,
+        "width": 1.5,
+        "height": 1.2,
+        "sillHeight": 0.9,
+        "type": "window"
+      }
+    ],
+    "actors": [
+      {
+        "id": "actor-subject",
+        "name": "Subject",
+        "position": { "x": 0.0, "y": 0.0 },
+        "rotation": 90.0,
+        "height": 1.75
+      }
+    ],
+    "cameras": [
+      {
+        "id": "camera-main",
+        "name": "Camera A",
+        "position": { "x": 0.0, "y": -3.0, "z": 1.2 },
+        "rotation": 90.0,
+        "focalLength": 35.0,
+        "aperture": 2.8,
+        "iso": 800,
+        "shutterAngle": 180.0,
+        "sensorSize": "fullFrame"
+      }
+    ],
+    "fixtures": [
+      {
+        "id": "fixture-key",
+        "model": "SkyPanel S30-C",
+        "manufacturer": "ARRI",
+        "position": { "x": -1.5, "y": 1.0, "z": 2.2 },
+        "rotation": 270.0,
+        "tilt": 45.0,
+        "power": 1.0,
+        "photometricData": {
+          "lumens": 5200,
+          "beamAngle": 120.0,
+          "fieldAngle": 140.0,
+          "colorTemperature": 5600,
+          "cri": 95.0
+        }
+      },
+      {
+        "id": "fixture-fill",
+        "model": "SkyPanel S30-C",
+        "manufacturer": "ARRI",
+        "position": { "x": 1.5, "y": 1.0, "z": 2.0 },
+        "rotation": 270.0,
+        "tilt": 30.0,
+        "power": 0.5,
+        "photometricData": {
+          "lumens": 5200,
+          "beamAngle": 120.0,
+          "fieldAngle": 140.0,
+          "colorTemperature": 5600,
+          "cri": 95.0
+        }
+      },
+      {
+        "id": "fixture-back",
+        "model": "Fresnel 1K",
+        "manufacturer": "Generic",
+        "position": { "x": 0.0, "y": 2.5, "z": 2.5 },
+        "rotation": 270.0,
+        "tilt": 60.0,
+        "power": 0.7,
+        "photometricData": {
+          "lumens": 12000,
+          "beamAngle": 20.0,
+          "fieldAngle": 30.0,
+          "colorTemperature": 3200,
+          "cri": 88.0
+        }
+      }
+    ],
+    "stands": [
+      {
+        "id": "stand-key",
+        "type": "c-stand",
+        "position": { "x": -1.5, "y": 1.0 },
+        "currentHeight": 2.2,
+        "maxHeight": 3.7,
+        "minHeight": 0.6,
+        "footprint": { "width": 0.6, "height": 0.6 }
+      },
+      {
+        "id": "stand-fill",
+        "type": "c-stand",
+        "position": { "x": 1.5, "y": 1.0 },
+        "currentHeight": 2.0,
+        "maxHeight": 3.7,
+        "minHeight": 0.6,
+        "footprint": { "width": 0.6, "height": 0.6 }
+      }
+    ],
+    "furniture": [],
+    "flags": [],
+    "measurementAnnotations": [],
+    "notes": [
+      {
+        "id": "note-1",
+        "position": { "x": -1.5, "y": 2.0 },
+        "text": "Key light — 3:1 ratio setup",
+        "number": 1,
+        "assignedRole": "none"
+      }
+    ],
+    "floors": [],
+    "backgroundImagePath": null,
+    "backgroundImageScale": 1.0,
+    "backgroundImageOffsetX": 0.0,
+    "backgroundImageOffsetY": 0.0,
+    "backgroundImageOpacity": 1.0
+  },
+  "projectStructure": {
+    "scenes": [
+      {
+        "id": "scene-1",
+        "name": "Scene 1",
+        "shots": [
+          {
+            "id": "shot-1",
+            "sceneId": "scene-1",
+            "number": "1A",
+            "description": "3-point lighting — medium shot on subject",
+            "duration": 8.0,
+            "type": "medium",
+            "metadata": {
+              "lightingSetup": "3-point",
+              "notes": "Key:Fill ratio 3:1. Backlight adds rim separation."
+            }
+          }
+        ]
+      }
+    ],
+    "currentSceneId": "scene-1",
+    "currentShotId": "shot-1"
+  },
+  "schedule": {
+    "projectName": "Example Project",
+    "days": [],
+    "currency": "USD"
+  }
+}

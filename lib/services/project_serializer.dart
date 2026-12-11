@@ -1,0 +1,321 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+
+import '../models/scene_state.dart';
+import '../models/animation/keyframe.dart';
+import '../models/project/bundle.dart';
+import 'animation_engine.dart';
+import 'bundle_service.dart';
+import 'production_schedule.dart';
+import 'scene_controller.dart';
+import 'shot_controller.dart';
+import 'undo_manager.dart';
+import 'version_manager.dart';
+
+/// Формат файла проекта.
+const _projectVersion = '1.1';
+const _projectExtension = '.gpd';
+
+/// Сериализатор проекта — сохраняет SceneState, ProjectStructure и
+/// ProductionSchedule в JSON-файл.
+///
+/// Реализует требования:
+/// - 12.1: Сериализация всех объектов сцены в JSON
+/// - 12.2: Сохранение пути к фоновому изображению
+/// - 61.1–61.5: Сохранение производственного расписания
+class ProjectSerializer {
+  /// Сохранить проект в файл [filePath].
+  ///
+  /// Включает текущую сцену, структуру проекта (сцены/шоты) и
+  /// производственное расписание.
+  Future<void> save(
+    SceneState scene,
+    String filePath, {
+    Map<String, dynamic>? projectStructure,
+    Map<String, dynamic>? schedule,
+    List<Map<String, dynamic>>? bundles,
+    List<Map<String, dynamic>>? versions,
+  }) async {
+    final data = {
+      'version': _projectVersion,
+      'savedAt': DateTime.now().toIso8601String(),
+      'scene': scene.toJson(),
+      if (projectStructure != null) 'projectStructure': projectStructure,
+      if (schedule != null) 'schedule': schedule,
+      if (bundles != null && bundles.isNotEmpty) 'bundles': bundles,
+      if (versions != null && versions.isNotEmpty) 'versions': versions,
+    };
+    final json = const JsonEncoder.withIndent('  ').convert(data);
+    await File(filePath).writeAsString(json, encoding: utf8);
+  }
+
+  /// Получить директорию документов для сохранения проектов.
+  Future<String> getDefaultSaveDirectory() async {
+    final dir = await getApplicationDocumentsDirectory();
+    final projectsDir = Directory('${dir.path}/GaffersPad');
+    if (!projectsDir.existsSync()) {
+      projectsDir.createSync(recursive: true);
+    }
+    return projectsDir.path;
+  }
+
+  /// Сформировать имя файла по умолчанию.
+  String defaultFileName() {
+    final now = DateTime.now();
+    return 'project_${now.year}${now.month.toString().padLeft(2, '0')}${now.day.toString().padLeft(2, '0')}_${now.hour.toString().padLeft(2, '0')}${now.minute.toString().padLeft(2, '0')}$_projectExtension';
+  }
+}
+
+/// Результат загрузки проекта.
+class ProjectLoadResult {
+  /// Состояние сцены.
+  final SceneState scene;
+
+  /// Структура проекта (сцены/шоты), если присутствует.
+  final Map<String, dynamic>? projectStructure;
+
+  /// Производственное расписание, если присутствует.
+  final Map<String, dynamic>? schedule;
+
+  /// Бандлы оборудования, если присутствуют.
+  final List<Map<String, dynamic>>? bundles;
+
+  /// Список версий проекта, если присутствуют (Req 49.1–49.5).
+  final List<dynamic>? versions;
+
+  /// Создать результат загрузки.
+  const ProjectLoadResult({
+    required this.scene,
+    this.projectStructure,
+    this.schedule,
+    this.bundles,
+    this.versions,
+  });
+}
+
+/// Десериализатор проекта — загружает SceneState из JSON-файла.
+///
+/// Реализует требования:
+/// - 12.4: Десериализация JSON в SceneState
+/// - 12.5: Валидация структуры JSON
+/// - 12.6: Обработка отсутствующего фонового изображения
+/// - 61.1: Загрузка производственного расписания
+class ProjectDeserializer {
+  /// Загрузить проект из файла [filePath].
+  ///
+  /// Возвращает [ProjectLoadResult] или бросает [ProjectLoadException].
+  Future<ProjectLoadResult> load(String filePath) async {
+    final file = File(filePath);
+    if (!file.existsSync()) {
+      throw ProjectLoadException('Файл не найден: $filePath');
+    }
+
+    final jsonStr = await file.readAsString(encoding: utf8);
+    late Map<String, dynamic> data;
+    try {
+      data = jsonDecode(jsonStr) as Map<String, dynamic>;
+    } catch (e) {
+      throw ProjectLoadException('Ошибка чтения JSON: $e');
+    }
+
+    // Валидация версии (Req 12.5)
+    final version = data['version'] as String?;
+    if (version == null) {
+      throw const ProjectLoadException(
+          'Неверный формат файла: отсутствует версия');
+    }
+
+    final sceneJson = data['scene'] as Map<String, dynamic>?;
+    if (sceneJson == null) {
+      throw const ProjectLoadException(
+          'Неверный формат файла: отсутствует сцена');
+    }
+
+    SceneState scene;
+    try {
+      scene = SceneState.fromJson(sceneJson);
+    } catch (e) {
+      throw ProjectLoadException('Ошибка загрузки сцены: $e');
+    }
+
+    // Проверяем фоновое изображение (Req 12.6)
+    if (scene.backgroundImagePath != null &&
+        !File(scene.backgroundImagePath!).existsSync()) {
+      // Изображение не найдено — убираем путь, но не падаем
+      scene = scene.removeBackgroundImage();
+    }
+
+    final projectStructure = data['projectStructure'] as Map<String, dynamic>?;
+    final schedule = data['schedule'] as Map<String, dynamic>?;
+    final bundlesRaw = data['bundles'] as List<dynamic>?;
+    final bundles = bundlesRaw?.map((e) => e as Map<String, dynamic>).toList();
+    final versions = data['versions'] as List<dynamic>?;
+
+    return ProjectLoadResult(
+      scene: scene,
+      projectStructure: projectStructure,
+      schedule: schedule,
+      bundles: bundles,
+      versions: versions,
+    );
+  }
+}
+
+/// Исключение при загрузке проекта.
+class ProjectLoadException implements Exception {
+  /// Сообщение об ошибке.
+  final String message;
+
+  /// Создать исключение с сообщением об ошибке.
+  const ProjectLoadException(this.message);
+
+  @override
+  String toString() => 'ProjectLoadException: $message';
+}
+
+/// Сервис сохранения/загрузки проекта.
+///
+/// Сохраняет SceneState, ProjectStructure и ProductionSchedule в одном файле.
+class ProjectService {
+  final Ref _ref;
+  final _serializer = ProjectSerializer();
+  final _deserializer = ProjectDeserializer();
+
+  /// Путь к последнему открытому файлу.
+  String? currentFilePath;
+
+  /// Создать сервис проекта.
+  ProjectService(this._ref);
+
+  /// Сохранить проект в [filePath] (или в текущий файл если null).
+  ///
+  /// Включает сцену, структуру проекта (сцены/шоты) и
+  /// производственное расписание.
+  Future<bool> save({String? filePath}) async {
+    final path = filePath ?? currentFilePath;
+    if (path == null) return false;
+
+    try {
+      final scene = _ref.read(sceneControllerProvider);
+      final structure = _ref.read(shotControllerProvider);
+      final schedule = _ref.read(productionScheduleProvider);
+      final bundleService = _ref.read(bundleServiceProvider);
+      final versionManager = _ref.read(versionManagerProvider.notifier);
+
+      // Сериализуем структуру проекта
+      final structureJson = {
+        'scenes': structure.scenes.map((s) => s.toJson()).toList(),
+        'currentSceneId': structure.currentSceneId,
+        'currentShotId': structure.currentShotId,
+      };
+
+      await _serializer.save(
+        scene,
+        path,
+        projectStructure: structureJson,
+        schedule: schedule.toJson(),
+        bundles:
+            bundleService.bundles.isEmpty ? null : bundleService.toJsonList(),
+        versions: versionManager.toJsonList(),
+      );
+      currentFilePath = path;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Загрузить проект из [filePath].
+  ///
+  /// Восстанавливает сцену, структуру проекта и производственное расписание.
+  Future<bool> load(String filePath) async {
+    try {
+      final result = await _deserializer.load(filePath);
+
+      // Записываем в историю undo
+      final current = _ref.read(sceneControllerProvider);
+      _ref.read(undoManagerProvider.notifier).recordAction(current);
+
+      // Восстанавливаем сцену
+      _ref.read(sceneControllerProvider.notifier).setState(result.scene);
+
+      // Восстанавливаем структуру проекта (сцены/шоты)
+      if (result.projectStructure != null) {
+        _loadProjectStructure(result.projectStructure!);
+      }
+
+      // Восстанавливаем производственное расписание
+      if (result.schedule != null) {
+        try {
+          final schedule = ProductionSchedule.fromJson(result.schedule!);
+          _ref.read(productionScheduleProvider.notifier).state = schedule;
+        } catch (_) {
+          // Если расписание не удалось загрузить — игнорируем
+        }
+      }
+
+      // Восстанавливаем бандлы (Req 69.2)
+      if (result.bundles != null) {
+        try {
+          final bundles =
+              result.bundles!.map((b) => Bundle.fromJson(b)).toList();
+          _ref.read(bundleServiceProvider).loadFromList(bundles);
+        } catch (_) {
+          // Если бандлы не удалось загрузить — игнорируем
+        }
+      }
+
+      // Восстанавливаем версии проекта (Req 49.1–49.5)
+      if (result.versions != null) {
+        try {
+          _ref
+              .read(versionManagerProvider.notifier)
+              .loadFromJson(result.versions!);
+        } catch (_) {
+          // Если версии не удалось загрузить — игнорируем
+        }
+      }
+
+      currentFilePath = filePath;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  void _loadProjectStructure(Map<String, dynamic> json) {
+    try {
+      final controller = _ref.read(shotControllerProvider.notifier);
+      controller.loadFromJson(json);
+    } catch (_) {
+      // Если структуру не удалось загрузить — игнорируем
+    }
+  }
+
+  /// Создать новый пустой проект.
+  void newProject() {
+    final current = _ref.read(sceneControllerProvider);
+    _ref.read(undoManagerProvider.notifier).recordAction(current);
+    _ref.read(sceneControllerProvider.notifier).setState(SceneState.empty());
+    _ref.read(shotControllerProvider.notifier).reset();
+    _ref.read(versionManagerProvider.notifier).reset();
+    // Reset animation timeline
+    _ref.read(sceneAnimationProvider.notifier).state = const SceneAnimation();
+    currentFilePath = null;
+  }
+
+  /// Директория для сохранения проектов по умолчанию.
+  Future<String> get defaultSaveDirectory =>
+      _serializer.getDefaultSaveDirectory();
+
+  /// Имя файла по умолчанию.
+  String get defaultFileName => _serializer.defaultFileName();
+}
+
+/// Провайдер сервиса проекта.
+final projectServiceProvider = Provider<ProjectService>(
+  (ref) => ProjectService(ref),
+);

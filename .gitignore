@@ -1,0 +1,83 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.buildlog/
+.history
+.svn/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# VS Code related
+.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/build/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Windows related
+windows/flutter/ephemeral/
+
+# Generated files
+*.g.dart
+*.freezed.dart
+*.mocks.dart
+
+# Coverage
+coverage/
+lcov.info
+
+# Test results
+test-results/
+
+# Assets (will be added later)
+# assets/fixtures/*.json
+# assets/stands/*.json
+
+# --- Added 2026-12-11 (Stage 0 insurance) ---
+# Vendored Flutter SDK and its distribution zip (local toolchain, not source)
+flutter/
+*.zip
+
+# Secrets / tokens / credentials (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials*.json
+*credentials*
+*secret*
+*token*.json
+secrets/
+
+# Local scratch
+.flutter_reload_trigger
+test_dxf_debug.dart

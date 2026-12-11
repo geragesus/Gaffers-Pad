@@ -1,0 +1,114 @@
+[
+  {
+    "id": "table-dining-6",
+    "name": "Обеденный стол 6 мест",
+    "category": "Столы",
+    "widthM": 1.8,
+    "heightM": 0.75,
+    "depthM": 0.9
+  },
+  {
+    "id": "table-coffee",
+    "name": "Журнальный столик",
+    "category": "Столы",
+    "widthM": 1.2,
+    "heightM": 0.45,
+    "depthM": 0.6
+  },
+  {
+    "id": "table-desk",
+    "name": "Письменный стол",
+    "category": "Столы",
+    "widthM": 1.4,
+    "heightM": 0.75,
+    "depthM": 0.7
+  },
+  {
+    "id": "chair-dining",
+    "name": "Обеденный стул",
+    "category": "Стулья",
+    "widthM": 0.45,
+    "heightM": 0.9,
+    "depthM": 0.45
+  },
+  {
+    "id": "chair-office",
+    "name": "Офисное кресло",
+    "category": "Стулья",
+    "widthM": 0.65,
+    "heightM": 1.2,
+    "depthM": 0.65
+  },
+  {
+    "id": "sofa-3seat",
+    "name": "Диван трёхместный",
+    "category": "Диваны",
+    "widthM": 2.2,
+    "heightM": 0.85,
+    "depthM": 0.9
+  },
+  {
+    "id": "sofa-2seat",
+    "name": "Диван двухместный",
+    "category": "Диваны",
+    "widthM": 1.6,
+    "heightM": 0.85,
+    "depthM": 0.9
+  },
+  {
+    "id": "bed-double",
+    "name": "Двуспальная кровать",
+    "category": "Кровати",
+    "widthM": 1.6,
+    "heightM": 0.5,
+    "depthM": 2.0
+  },
+  {
+    "id": "bed-single",
+    "name": "Односпальная кровать",
+    "category": "Кровати",
+    "widthM": 0.9,
+    "heightM": 0.5,
+    "depthM": 2.0
+  },
+  {
+    "id": "wardrobe",
+    "name": "Шкаф-купе",
+    "category": "Шкафы",
+    "widthM": 2.0,
+    "heightM": 2.2,
+    "depthM": 0.6
+  },
+  {
+    "id": "bookshelf",
+    "name": "Книжный шкаф",
+    "category": "Шкафы",
+    "widthM": 0.8,
+    "heightM": 2.0,
+    "depthM": 0.3
+  },
+  {
+    "id": "bathtub",
+    "name": "Ванна",
+    "category": "Ванная",
+    "widthM": 0.75,
+    "heightM": 0.6,
+    "depthM": 1.7
+  },
+  {
+    "id": "toilet",
+    "name": "Унитаз",
+    "category": "Ванная",
+    "widthM": 0.4,
+    "heightM": 0.8,
+    "depthM": 0.7
+  },
+  {
+    "id": "kitchen-counter",
+    "name": "Кухонная стойка",
+    "category": "Кухня",
+    "widthM": 2.4,
+    "heightM": 0.9,
+    "depthM": 0.6
+  }
+]

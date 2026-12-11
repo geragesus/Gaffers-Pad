@@ -1,0 +1,665 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../controllers/canvas_controller.dart';
+import '../../models/scene_state.dart';
+import '../../services/auto_keyframe_service.dart';
+import '../../services/plan_exporter.dart';
+import '../../services/scene_controller.dart';
+import '../../services/selection_controller.dart';
+import '../../services/tools/actor_tool.dart';
+import '../../services/tools/camera_tool.dart';
+import '../../services/tools/fixture_tool.dart';
+import '../../services/tools/measurement_tool.dart';
+import '../../services/tools/note_tool.dart';
+import '../../services/tools/opening_tool.dart';
+import '../../services/tools/sketch_tool.dart';
+import '../../services/tools/tool.dart';
+import '../../services/tools/wall_tool.dart';
+import '../../services/undo_manager.dart';
+import '../../models/scene_objects/opening.dart';
+import '../../models/scene_objects/wall.dart';
+import '../../models/geometry/point.dart';
+import 'canvas_painter.dart';
+import 'canvas_state.dart';
+
+/// Перечисление доступных инструментов редактора.
+enum ActiveTool {
+  select,
+  wall,
+  door,
+  window,
+  fixture,
+  actor,
+  camera,
+}
+
+/// Провайдер активного инструмента редактора.
+///
+/// По умолчанию — инструмент выбора (select).
+final activeToolProvider =
+    StateProvider<ActiveTool>((ref) => ActiveTool.select);
+
+/// Провайдер активного инструмента измерения.
+///
+/// Инструмент создаётся при активации и удаляется при деактивации.
+/// Callback [onAnnotationPlaced] добавляет аннотацию в сцену.
+final measurementToolProvider = StateProvider<MeasurementTool?>((ref) => null);
+
+/// Провайдер активности инструмента быстрого наброска (Quick Sketch Mode).
+///
+/// true = инструмент активен (Req 74.1).
+final sketchToolActiveProvider = StateProvider<bool>((ref) => false);
+
+/// Провайдер активности инструмента заметок (Req 34.1).
+///
+/// true = инструмент заметок активен. Клик по холсту создаёт заметку.
+final noteToolActiveProvider = StateProvider<bool>((ref) => false);
+
+/// Провайдер текущей позиции курсора в мировых координатах (метры).
+///
+/// Обновляется при движении мыши по холсту; null если курсор вне холста.
+/// Используется в [_StatusBar] для отображения координат.
+final cursorWorldPositionProvider = StateProvider<Offset?>((ref) => null);
+
+/// Синглтоны инструментов.
+const _sketchTool = SketchTool();
+const _noteTool = NoteTool();
+const _wallTool = WallTool();
+const _doorTool = OpeningTool(openingType: OpeningType.door);
+const _windowTool = OpeningTool(openingType: OpeningType.window);
+const _fixtureTool = FixtureTool();
+const _actorTool = ActorTool();
+const _cameraTool = CameraTool();
+
+/// Создаёт и активирует инструмент измерения, используя [ref] для
+/// записи аннотаций в SceneState с поддержкой undo.
+MeasurementTool createMeasurementTool(WidgetRef ref) {
+  return MeasurementTool(
+    onAnnotationPlaced: (annotation) {
+      final current = ref.read(sceneControllerProvider);
+      ref.read(undoManagerProvider.notifier).recordAction(current);
+      ref
+          .read(sceneControllerProvider.notifier)
+          .update((s) => s.addMeasurementAnnotation(annotation));
+    },
+  );
+}
+
+/// Основной виджет холста с поддержкой пана, зума и рендеринга сцены.
+///
+/// Реализует требования:
+/// - 1.1–1.3: Сетка, зум, пан
+/// - 2.7: Рендеринг стен
+/// - 3.6: Рендеринг проёмов
+/// - 4.6: Фоновое изображение ниже всех объектов
+/// - 7.6, 8.1–8.5: Рендеринг приборов
+/// - 5.2, 6.2: Рендеринг актёров и камер
+class CanvasView extends ConsumerStatefulWidget {
+  const CanvasView({super.key});
+
+  @override
+  ConsumerState<CanvasView> createState() => _CanvasViewState();
+}
+
+class _CanvasViewState extends ConsumerState<CanvasView> {
+  Offset? _cursorWorldPosition;
+  Offset? _lastPanPosition;
+
+  // Drag state for moving objects
+  bool _isDraggingObject = false;
+  Offset? _dragStartWorld;
+
+  /// Кэш загруженного фонового изображения
+  ui.Image? _bgImage;
+  String? _bgImagePath;
+
+  @override
+  Widget build(BuildContext context) {
+    final viewport = ref.watch(canvasControllerProvider);
+    final scene = ref.watch(sceneControllerProvider);
+    final selection = ref.watch(selectionControllerProvider);
+    final activeTool = ref.watch(activeToolProvider);
+    final measurementTool = ref.watch(measurementToolProvider);
+    final sketchActive = ref.watch(sketchToolActiveProvider);
+    final noteActive = ref.watch(noteToolActiveProvider);
+
+    // Загружаем фоновое изображение при изменении пути
+    _loadBackgroundImageIfNeeded(scene.backgroundImagePath);
+
+    // Курсор зависит от активного инструмента
+    MouseCursor cursor;
+    if (measurementTool != null) {
+      cursor = SystemMouseCursors.precise;
+    } else if (sketchActive) {
+      cursor = SystemMouseCursors.precise;
+    } else if (noteActive) {
+      cursor = SystemMouseCursors.precise;
+    } else {
+      switch (activeTool) {
+        case ActiveTool.select:
+          cursor = SystemMouseCursors.basic;
+        case ActiveTool.wall:
+          cursor = SystemMouseCursors.precise;
+        case ActiveTool.door:
+        case ActiveTool.window:
+          cursor = SystemMouseCursors.click;
+        case ActiveTool.fixture:
+        case ActiveTool.actor:
+        case ActiveTool.camera:
+          cursor = SystemMouseCursors.click;
+      }
+    }
+
+    return MouseRegion(
+      cursor: cursor,
+      onHover: (event) => _onMouseHover(event, viewport),
+      onExit: (_) {
+        setState(() => _cursorWorldPosition = null);
+        ref.read(cursorWorldPositionProvider.notifier).state = null;
+      },
+      child: Listener(
+        onPointerSignal: (event) {
+          if (event is PointerScrollEvent) {
+            final currentTool = ref.read(activeToolProvider);
+            final selection = ref.read(selectionControllerProvider);
+
+            // Прокрутка колёсиком на выбранном приборе/камере — поворот
+            if (currentTool == ActiveTool.select && selection.isSingle) {
+              final sel = selection.single!;
+              if (sel.type == SelectionType.fixture ||
+                  sel.type == SelectionType.camera ||
+                  sel.type == SelectionType.actor) {
+                final delta =
+                    event.scrollDelta.dy > 0 ? -5.0 : 5.0; // 5° на клик
+                final sc = ref.read(sceneControllerProvider);
+                final autoKeyframe = ref.read(autoKeyframeServiceProvider);
+
+                if (sel.type == SelectionType.fixture &&
+                    sel.index < sc.fixtures.length) {
+                  final f = sc.fixtures[sel.index];
+                  final newRotation = (f.rotation + delta) % 360;
+                  ref
+                      .read(sceneControllerProvider.notifier)
+                      .update((s) => s.updateFixtureAt(
+                            sel.index,
+                            f.copyWith(rotation: newRotation),
+                          ));
+                  autoKeyframe.onPropertyChanged(f.id, 'rotation', newRotation);
+                } else if (sel.type == SelectionType.camera &&
+                    sel.index < sc.cameras.length) {
+                  final c = sc.cameras[sel.index];
+                  final newRotation = (c.rotation + delta) % 360;
+                  ref
+                      .read(sceneControllerProvider.notifier)
+                      .update((s) => s.updateCameraAt(
+                            sel.index,
+                            c.copyWith(rotation: newRotation),
+                          ));
+                  autoKeyframe.onPropertyChanged(c.id, 'rotation', newRotation);
+                } else if (sel.type == SelectionType.actor &&
+                    sel.index < sc.actors.length) {
+                  final a = sc.actors[sel.index];
+                  final newRotation = (a.rotation + delta) % 360;
+                  ref
+                      .read(sceneControllerProvider.notifier)
+                      .update((s) => s.updateActorAt(
+                            sel.index,
+                            a.copyWith(rotation: newRotation),
+                          ));
+                  autoKeyframe.onPropertyChanged(a.id, 'rotation', newRotation);
+                }
+                return; // не передаём в zoom
+              }
+            }
+
+            // Иначе — зум холста
+            ref.read(canvasControllerProvider.notifier).zoomAtPoint(
+                  event.scrollDelta.dy,
+                  event.localPosition,
+                );
+          }
+        },
+        onPointerDown: (event) {
+          final measTool = ref.read(measurementToolProvider);
+          if (measTool != null) {
+            _dispatchToMeasurementTool(
+              () => measTool.onPointerDown(
+                  event, _buildToolContext(viewport, scene)),
+              measTool,
+            );
+            return;
+          }
+          if (ref.read(noteToolActiveProvider)) {
+            final ctx = _buildToolContext(viewport, scene);
+            final before = ref.read(sceneControllerProvider);
+            ref.read(undoManagerProvider.notifier).recordAction(before);
+            _noteTool.onPointerDown(event, ctx);
+            return;
+          }
+          if (ref.read(sketchToolActiveProvider)) {
+            _sketchTool.onPointerDown(
+                event, _buildToolContext(viewport, scene));
+            setState(() {});
+            return;
+          }
+          // Диспатч к активному инструменту
+          final currentTool = ref.read(activeToolProvider);
+          if (currentTool == ActiveTool.select) {
+            _hitTestAndSelect(event, viewport, scene);
+            return;
+          }
+          _dispatchActiveTool(
+            currentTool,
+            (tool) =>
+                tool.onPointerDown(event, _buildToolContext(viewport, scene)),
+          );
+        },
+        onPointerMove: (event) {
+          final measTool = ref.read(measurementToolProvider);
+          if (measTool != null) {
+            _dispatchToMeasurementTool(
+              () => measTool.onPointerMove(
+                  event, _buildToolContext(viewport, scene)),
+              measTool,
+            );
+            return;
+          }
+          if (ref.read(sketchToolActiveProvider)) {
+            _sketchTool.onPointerMove(
+                event, _buildToolContext(viewport, scene));
+            setState(() {});
+            return;
+          }
+          // Drag объекта в режиме select
+          if (ref.read(activeToolProvider) == ActiveTool.select &&
+              _isDraggingObject &&
+              _dragStartWorld != null) {
+            final size = context.size ?? const Size(800, 600);
+            final world = viewport.screenToWorld(event.localPosition, size);
+            final delta = world - _dragStartWorld!;
+            _dragStartWorld = world;
+            _moveSelectedObjects(delta, ref.read(sceneControllerProvider));
+            return;
+          }
+          _dispatchActiveTool(
+            ref.read(activeToolProvider),
+            (tool) =>
+                tool.onPointerMove(event, _buildToolContext(viewport, scene)),
+          );
+        },
+        onPointerUp: (event) {
+          _isDraggingObject = false;
+          _dragStartWorld = null;
+          if (ref.read(sketchToolActiveProvider)) {
+            _sketchTool.onPointerUp(event, _buildToolContext(viewport, scene));
+            setState(() {});
+            return;
+          }
+          _dispatchActiveTool(
+            ref.read(activeToolProvider),
+            (tool) =>
+                tool.onPointerUp(event, _buildToolContext(viewport, scene)),
+          );
+        },
+        child: GestureDetector(
+          onPanStart: (details) {
+            // Pan только если нет активного объект-drag и нет спец-инструментов
+            final tool = ref.read(activeToolProvider);
+            if (ref.read(measurementToolProvider) == null &&
+                !ref.read(sketchToolActiveProvider) &&
+                !ref.read(noteToolActiveProvider) &&
+                tool == ActiveTool.select &&
+                !_isDraggingObject) {
+              _lastPanPosition = details.localPosition;
+            }
+          },
+          onPanUpdate: (details) {
+            final tool = ref.read(activeToolProvider);
+            if (_isDraggingObject) return; // drag объекта — не двигаем viewport
+            if (_lastPanPosition != null &&
+                ref.read(measurementToolProvider) == null &&
+                !ref.read(sketchToolActiveProvider) &&
+                !ref.read(noteToolActiveProvider) &&
+                tool == ActiveTool.select) {
+              final delta = details.localPosition - _lastPanPosition!;
+              ref.read(canvasControllerProvider.notifier).pan(delta);
+              _lastPanPosition = details.localPosition;
+            }
+          },
+          onPanEnd: (_) => _lastPanPosition = null,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final size = Size(constraints.maxWidth, constraints.maxHeight);
+              return RepaintBoundary(
+                key: canvasRepaintKey,
+                child: CustomPaint(
+                  size: size,
+                  painter: CanvasPainter(
+                    viewport: viewport,
+                    scene: scene,
+                    selectedIds: selection.selectedIds,
+                    backgroundImage: _bgImage,
+                    cursorWorldPosition: _cursorWorldPosition,
+                    activeFloorId: scene.activeFloorId,
+                    activeMeasurementTool: measurementTool,
+                    sketchPath:
+                        sketchActive ? SketchTool.currentSketchPath : const [],
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── Hit-test & drag ────────────────────────────────────────────────────────
+
+  /// Выполняет hit-test по сцене и выделяет объект под курсором.
+  void _hitTestAndSelect(
+      PointerDownEvent event, CanvasViewport viewport, SceneState scene) {
+    final size = context.size ?? const Size(800, 600);
+    final world = viewport.screenToWorld(event.localPosition, size);
+    final isCtrl = HardwareKeyboard.instance.isControlPressed;
+    _isDraggingObject = false;
+    _dragStartWorld = world;
+
+    // Проверяем приборы (радиус 0.4 м)
+    for (var i = 0; i < scene.fixtures.length; i++) {
+      final f = scene.fixtures[i];
+      if (_dist2D(Offset(f.position.x, f.position.y), world) < 0.4) {
+        _selectObject(
+            SelectedObject(id: f.id, type: SelectionType.fixture, index: i),
+            isCtrl);
+        _isDraggingObject = true;
+        return;
+      }
+    }
+    // Камеры (радиус 0.35 м)
+    for (var i = 0; i < scene.cameras.length; i++) {
+      final c = scene.cameras[i];
+      if (_dist2D(Offset(c.position.x, c.position.y), world) < 0.35) {
+        _selectObject(
+            SelectedObject(id: c.id, type: SelectionType.camera, index: i),
+            isCtrl);
+        _isDraggingObject = true;
+        return;
+      }
+    }
+    // Актёры (радиус 0.35 м)
+    for (var i = 0; i < scene.actors.length; i++) {
+      final a = scene.actors[i];
+      if (_dist2D(Offset(a.position.x, a.position.y), world) < 0.35) {
+        _selectObject(
+            SelectedObject(id: a.id, type: SelectionType.actor, index: i),
+            isCtrl);
+        _isDraggingObject = true;
+        return;
+      }
+    }
+    // Стойки (радиус 0.3 м)
+    for (var i = 0; i < scene.stands.length; i++) {
+      final s = scene.stands[i];
+      if (_dist2D(Offset(s.position.x, s.position.y), world) < 0.3) {
+        _selectObject(
+            SelectedObject(id: s.id, type: SelectionType.stand, index: i),
+            isCtrl);
+        _isDraggingObject = true;
+        return;
+      }
+    }
+    // Заметки (радиус 0.3 м)
+    for (var i = 0; i < scene.notes.length; i++) {
+      final n = scene.notes[i];
+      if (_dist2D(Offset(n.position.x, n.position.y), world) < 0.3) {
+        _selectObject(
+            SelectedObject(id: n.id, type: SelectionType.note, index: i),
+            isCtrl);
+        return;
+      }
+    }
+    // Стены (дистанция до отрезка < 0.15 м)
+    for (var i = 0; i < scene.walls.length; i++) {
+      final w = scene.walls[i];
+      if (w.id == '__preview__') continue;
+      if (_distToSegment(
+              world, Offset(w.start.x, w.start.y), Offset(w.end.x, w.end.y)) <
+          0.15) {
+        _selectObject(
+            SelectedObject(id: w.id, type: SelectionType.wall, index: i),
+            isCtrl);
+        return;
+      }
+    }
+    // Проёмы (дистанция до точки на стене < 0.2 м)
+    for (var i = 0; i < scene.openings.length; i++) {
+      final o = scene.openings[i];
+      Wall? wall;
+      for (final w in scene.walls) {
+        if (w.id == o.wallId) {
+          wall = w;
+          break;
+        }
+      }
+      if (wall == null) continue;
+      final len = wall.length;
+      if (len < 1e-6) continue;
+      final t = o.position / len;
+      final ox = wall.start.x + t * (wall.end.x - wall.start.x);
+      final oy = wall.start.y + t * (wall.end.y - wall.start.y);
+      if (_dist2D(Offset(ox, oy), world) < 0.25) {
+        _selectObject(
+            SelectedObject(id: o.id, type: SelectionType.opening, index: i),
+            isCtrl);
+        return;
+      }
+    }
+    // Ничего не нажали — снимаем выделение
+    if (!isCtrl)
+      ref.read(selectionControllerProvider.notifier).clearSelection();
+  }
+
+  void _selectObject(SelectedObject obj, bool isCtrl) {
+    if (isCtrl) {
+      ref.read(selectionControllerProvider.notifier).toggleSelection(obj);
+    } else {
+      ref.read(selectionControllerProvider.notifier).selectOne(obj);
+    }
+    setState(() {});
+  }
+
+  double _dist2D(Offset a, Offset b) => (a - b).distance;
+
+  double _distToSegment(Offset p, Offset a, Offset b) {
+    final dx = b.dx - a.dx;
+    final dy = b.dy - a.dy;
+    final lenSq = dx * dx + dy * dy;
+    if (lenSq < 1e-10) return (p - a).distance;
+    final t = ((p.dx - a.dx) * dx + (p.dy - a.dy) * dy) / lenSq;
+    final tc = t.clamp(0.0, 1.0);
+    return (p - Offset(a.dx + tc * dx, a.dy + tc * dy)).distance;
+  }
+
+  /// Перемещает все выбранные объекты на [delta] (мировые координаты).
+  void _moveSelectedObjects(Offset delta, SceneState scene) {
+    final selected = ref.read(selectionControllerProvider).selected;
+    if (selected.isEmpty) return;
+    ref.read(sceneControllerProvider.notifier).update((s) {
+      var updated = s;
+      for (final sel in selected) {
+        switch (sel.type) {
+          case SelectionType.fixture:
+            if (sel.index < s.fixtures.length) {
+              final f = s.fixtures[sel.index];
+              updated = updated.updateFixtureAt(
+                  sel.index,
+                  f.copyWith(
+                      position: f.position.copyWith(
+                          x: f.position.x + delta.dx,
+                          y: f.position.y + delta.dy)));
+            }
+          case SelectionType.camera:
+            if (sel.index < s.cameras.length) {
+              final c = s.cameras[sel.index];
+              updated = updated.updateCameraAt(
+                  sel.index,
+                  c.copyWith(
+                      position: c.position.copyWith(
+                          x: c.position.x + delta.dx,
+                          y: c.position.y + delta.dy)));
+            }
+          case SelectionType.actor:
+            if (sel.index < s.actors.length) {
+              final a = s.actors[sel.index];
+              updated = updated.updateActorAt(
+                  sel.index,
+                  a.copyWith(
+                      position: Point(
+                          a.position.x + delta.dx, a.position.y + delta.dy)));
+            }
+          case SelectionType.stand:
+            if (sel.index < s.stands.length) {
+              final st = s.stands[sel.index];
+              updated = updated.updateStandAt(
+                  sel.index,
+                  st.copyWith(
+                      position: Point(
+                          st.position.x + delta.dx, st.position.y + delta.dy)));
+            }
+          default:
+            break;
+        }
+      }
+      return updated;
+    });
+
+    // Auto-keyframe: record position for each moved object
+    final autoKf = ref.read(autoKeyframeServiceProvider);
+    final updatedScene = ref.read(sceneControllerProvider);
+    for (final sel in selected) {
+      switch (sel.type) {
+        case SelectionType.fixture:
+          if (sel.index < updatedScene.fixtures.length) {
+            final f = updatedScene.fixtures[sel.index];
+            autoKf.onPropertyChanged(f.id, 'position.x', f.position.x);
+            autoKf.onPropertyChanged(f.id, 'position.y', f.position.y);
+          }
+        case SelectionType.camera:
+          if (sel.index < updatedScene.cameras.length) {
+            final c = updatedScene.cameras[sel.index];
+            autoKf.onPropertyChanged(c.id, 'position.x', c.position.x);
+            autoKf.onPropertyChanged(c.id, 'position.y', c.position.y);
+          }
+        case SelectionType.actor:
+          if (sel.index < updatedScene.actors.length) {
+            final a = updatedScene.actors[sel.index];
+            autoKf.onPropertyChanged(a.id, 'position.x', a.position.x);
+            autoKf.onPropertyChanged(a.id, 'position.y', a.position.y);
+          }
+        default:
+          break;
+      }
+    }
+
+    setState(() {});
+  }
+
+  /// Диспатчит событие к активному инструменту.
+  void _dispatchActiveTool(
+      ActiveTool activeTool, void Function(Tool tool) action) {
+    Tool? tool;
+    switch (activeTool) {
+      case ActiveTool.select:
+        return; // select обрабатывается через GestureDetector pan
+      case ActiveTool.wall:
+        tool = _wallTool;
+      case ActiveTool.door:
+        tool = _doorTool;
+      case ActiveTool.window:
+        tool = _windowTool;
+      case ActiveTool.fixture:
+        tool = _fixtureTool;
+      case ActiveTool.actor:
+        tool = _actorTool;
+      case ActiveTool.camera:
+        tool = _cameraTool;
+    }
+    action(tool);
+    setState(() {});
+  }
+
+  /// Создаёт ToolContext для инструмента измерения.
+  ToolContext _buildToolContext(CanvasViewport viewport, SceneState scene) {
+    final size = context.size ?? const Size(800, 600);
+    return ToolContext(
+      scene: scene,
+      updateScene: (newScene) {
+        if (newScene != scene) {
+          ref.read(undoManagerProvider.notifier).recordAction(scene);
+          ref.read(sceneControllerProvider.notifier).setState(newScene);
+        }
+        setState(() {});
+      },
+      canvasSize: size,
+      screenToWorld: (p) => viewport.screenToWorld(p, size),
+      worldToScreen: (p) => viewport.worldToScreen(p, size),
+      onObjectPlaced: (objectId, objectType) {
+        ref
+            .read(autoKeyframeServiceProvider)
+            .onObjectPlaced(objectId, objectType);
+      },
+    );
+  }
+
+  /// Диспатчит событие к инструменту и перерисовывает холст.
+  void _dispatchToMeasurementTool(VoidCallback action, MeasurementTool tool) {
+    action();
+    // Проверяем, была ли добавлена аннотация через onAnnotationPlaced callback —
+    // это обрабатывается внутри инструмента через updateScene.
+    setState(() {});
+  }
+
+  void _onMouseHover(PointerHoverEvent event, CanvasViewport viewport) {
+    final size = context.size;
+    if (size != null) {
+      final worldPos = viewport.screenToWorld(event.localPosition, size);
+      setState(() => _cursorWorldPosition = worldPos);
+      // Share cursor position with status bar via provider
+      ref.read(cursorWorldPositionProvider.notifier).state = worldPos;
+    }
+  }
+
+  /// Загружает фоновое изображение из файла если путь изменился.
+  void _loadBackgroundImageIfNeeded(String? path) {
+    if (path == _bgImagePath) return;
+    _bgImagePath = path;
+
+    if (path == null) {
+      if (_bgImage != null) setState(() => _bgImage = null);
+      return;
+    }
+
+    _loadImage(path);
+  }
+
+  Future<void> _loadImage(String path) async {
+    try {
+      final bytes = await File(path).readAsBytes();
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      if (mounted) {
+        setState(() => _bgImage = frame.image);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _bgImage = null);
+    }
+  }
+}

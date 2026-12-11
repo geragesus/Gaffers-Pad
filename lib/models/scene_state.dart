@@ -1,0 +1,558 @@
+import 'package:flutter/foundation.dart';
+
+import 'project/floor.dart';
+import 'scene_objects/actor.dart';
+import 'scene_objects/camera.dart';
+import 'scene_objects/fixture.dart';
+import 'scene_objects/flag.dart';
+import 'scene_objects/furniture.dart';
+import 'scene_objects/measurement_annotation.dart';
+import 'scene_objects/note.dart';
+import 'scene_objects/opening.dart';
+import 'scene_objects/stand.dart';
+import 'scene_objects/wall.dart';
+
+/// Состояние сцены, содержащее все объекты.
+///
+/// Immutable — все изменения возвращают новый экземпляр через [copyWith].
+@immutable
+class SceneState {
+  /// Список стен
+  final List<Wall> walls;
+
+  /// Список проёмов (двери, окна)
+  final List<Opening> openings;
+
+  /// Список актёров
+  final List<Actor> actors;
+
+  /// Список камер
+  final List<Camera> cameras;
+
+  /// Список осветительных приборов
+  final List<Fixture> fixtures;
+
+  /// Список стоек
+  final List<Stand> stands;
+
+  /// Список мебели
+  final List<Furniture> furniture;
+
+  /// Список флагов и сеток
+  final List<Flag> flags;
+
+  /// Список аннотаций измерений (Requirement 58.4)
+  final List<MeasurementAnnotation> measurementAnnotations;
+
+  /// Список заметок (Requirement 34.1–34.5, 50.1–50.4)
+  final List<Note> notes;
+
+  /// Фоновое изображение (путь к файлу)
+  final String? backgroundImagePath;
+
+  /// Масштаб фонового изображения (ширина в метрах)
+  final double backgroundImageScale;
+
+  /// Позиция фонового изображения (смещение X в метрах)
+  final double backgroundImageOffsetX;
+
+  /// Позиция фонового изображения (смещение Y в метрах)
+  final double backgroundImageOffsetY;
+
+  /// Прозрачность фонового изображения (0.0–1.0)
+  final double backgroundImageOpacity;
+
+  /// Список этажей (Requirement 55.1, 55.2)
+  final List<Floor> floors;
+
+  /// ID активного этажа; null = показывать все этажи (Requirement 55.3)
+  final String? activeFloorId;
+
+  const SceneState({
+    this.walls = const [],
+    this.openings = const [],
+    this.actors = const [],
+    this.cameras = const [],
+    this.fixtures = const [],
+    this.stands = const [],
+    this.furniture = const [],
+    this.flags = const [],
+    this.measurementAnnotations = const [],
+    this.notes = const [],
+    this.backgroundImagePath,
+    this.backgroundImageScale = 1.0,
+    this.backgroundImageOffsetX = 0.0,
+    this.backgroundImageOffsetY = 0.0,
+    this.backgroundImageOpacity = 1.0,
+    this.floors = const [],
+    this.activeFloorId,
+  });
+
+  /// Создать пустую сцену
+  factory SceneState.empty() => const SceneState();
+
+  /// Создать из JSON
+  factory SceneState.fromJson(Map<String, dynamic> json) => SceneState(
+        walls: (json['walls'] as List<dynamic>? ?? [])
+            .map((e) => Wall.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        openings: (json['openings'] as List<dynamic>? ?? [])
+            .map((e) => Opening.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        actors: (json['actors'] as List<dynamic>? ?? [])
+            .map((e) => Actor.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        cameras: (json['cameras'] as List<dynamic>? ?? [])
+            .map((e) => Camera.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        fixtures: (json['fixtures'] as List<dynamic>? ?? [])
+            .map((e) => Fixture.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        stands: (json['stands'] as List<dynamic>? ?? [])
+            .map((e) => Stand.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        furniture: (json['furniture'] as List<dynamic>? ?? [])
+            .map((e) => Furniture.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        flags: (json['flags'] as List<dynamic>? ?? [])
+            .map((e) => Flag.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        measurementAnnotations:
+            (json['measurementAnnotations'] as List<dynamic>? ?? [])
+                .map((e) =>
+                    MeasurementAnnotation.fromJson(e as Map<String, dynamic>))
+                .toList(),
+        notes: (json['notes'] as List<dynamic>? ?? [])
+            .map((e) => Note.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        backgroundImagePath: json['backgroundImagePath'] as String?,
+        backgroundImageScale:
+            (json['backgroundImageScale'] as num? ?? 1.0).toDouble(),
+        backgroundImageOffsetX:
+            (json['backgroundImageOffsetX'] as num? ?? 0.0).toDouble(),
+        backgroundImageOffsetY:
+            (json['backgroundImageOffsetY'] as num? ?? 0.0).toDouble(),
+        backgroundImageOpacity:
+            (json['backgroundImageOpacity'] as num? ?? 1.0).toDouble(),
+        floors: (json['floors'] as List<dynamic>? ?? [])
+            .map((e) => Floor.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        activeFloorId: json['activeFloorId'] as String?,
+      );
+
+  /// Сериализовать в JSON
+  Map<String, dynamic> toJson() => {
+        'walls': walls.map((e) => e.toJson()).toList(),
+        'openings': openings.map((e) => e.toJson()).toList(),
+        'actors': actors.map((e) => e.toJson()).toList(),
+        'cameras': cameras.map((e) => e.toJson()).toList(),
+        'fixtures': fixtures.map((e) => e.toJson()).toList(),
+        'stands': stands.map((e) => e.toJson()).toList(),
+        'furniture': furniture.map((e) => e.toJson()).toList(),
+        'flags': flags.map((e) => e.toJson()).toList(),
+        'measurementAnnotations':
+            measurementAnnotations.map((e) => e.toJson()).toList(),
+        'notes': notes.map((e) => e.toJson()).toList(),
+        'backgroundImagePath': backgroundImagePath,
+        'backgroundImageScale': backgroundImageScale,
+        'backgroundImageOffsetX': backgroundImageOffsetX,
+        'backgroundImageOffsetY': backgroundImageOffsetY,
+        'backgroundImageOpacity': backgroundImageOpacity,
+        'floors': floors.map((f) => f.toJson()).toList(),
+        if (activeFloorId != null) 'activeFloorId': activeFloorId,
+      };
+
+  /// Вернуть копию с изменёнными полями
+  SceneState copyWith({
+    List<Wall>? walls,
+    List<Opening>? openings,
+    List<Actor>? actors,
+    List<Camera>? cameras,
+    List<Fixture>? fixtures,
+    List<Stand>? stands,
+    List<Furniture>? furniture,
+    List<Flag>? flags,
+    List<MeasurementAnnotation>? measurementAnnotations,
+    List<Note>? notes,
+    String? backgroundImagePath,
+    double? backgroundImageScale,
+    double? backgroundImageOffsetX,
+    double? backgroundImageOffsetY,
+    double? backgroundImageOpacity,
+    bool clearBackgroundImage = false,
+    List<Floor>? floors,
+    String? activeFloorId,
+    bool clearActiveFloorId = false,
+  }) =>
+      SceneState(
+        walls: walls ?? this.walls,
+        openings: openings ?? this.openings,
+        actors: actors ?? this.actors,
+        cameras: cameras ?? this.cameras,
+        fixtures: fixtures ?? this.fixtures,
+        stands: stands ?? this.stands,
+        furniture: furniture ?? this.furniture,
+        flags: flags ?? this.flags,
+        measurementAnnotations:
+            measurementAnnotations ?? this.measurementAnnotations,
+        notes: notes ?? this.notes,
+        backgroundImagePath: clearBackgroundImage
+            ? null
+            : backgroundImagePath ?? this.backgroundImagePath,
+        backgroundImageScale: backgroundImageScale ?? this.backgroundImageScale,
+        backgroundImageOffsetX:
+            backgroundImageOffsetX ?? this.backgroundImageOffsetX,
+        backgroundImageOffsetY:
+            backgroundImageOffsetY ?? this.backgroundImageOffsetY,
+        backgroundImageOpacity:
+            backgroundImageOpacity ?? this.backgroundImageOpacity,
+        floors: floors ?? this.floors,
+        activeFloorId:
+            clearActiveFloorId ? null : activeFloorId ?? this.activeFloorId,
+      );
+
+  // ── Удобные методы для работы с объектами ─────────────────────────────────
+
+  /// Добавить стену
+  SceneState addWall(Wall wall) => copyWith(walls: [...walls, wall]);
+
+  /// Удалить стену по индексу
+  SceneState removeWallAt(int index) {
+    if (index < 0 || index >= walls.length) return this;
+    return copyWith(walls: [...walls]..removeAt(index));
+  }
+
+  /// Обновить стену по индексу
+  SceneState updateWallAt(int index, Wall wall) {
+    if (index < 0 || index >= walls.length) return this;
+    return copyWith(walls: [...walls]..[index] = wall);
+  }
+
+  /// Добавить проём
+  SceneState addOpening(Opening opening) =>
+      copyWith(openings: [...openings, opening]);
+
+  /// Удалить проём по индексу
+  SceneState removeOpeningAt(int index) {
+    if (index < 0 || index >= openings.length) return this;
+    return copyWith(openings: [...openings]..removeAt(index));
+  }
+
+  /// Обновить проём по индексу
+  SceneState updateOpeningAt(int index, Opening opening) {
+    if (index < 0 || index >= openings.length) return this;
+    return copyWith(openings: [...openings]..[index] = opening);
+  }
+
+  /// Добавить актёра
+  SceneState addActor(Actor actor) => copyWith(actors: [...actors, actor]);
+
+  /// Удалить актёра по индексу
+  SceneState removeActorAt(int index) {
+    if (index < 0 || index >= actors.length) return this;
+    return copyWith(actors: [...actors]..removeAt(index));
+  }
+
+  /// Обновить актёра по индексу
+  SceneState updateActorAt(int index, Actor actor) {
+    if (index < 0 || index >= actors.length) return this;
+    return copyWith(actors: [...actors]..[index] = actor);
+  }
+
+  /// Добавить камеру
+  SceneState addCamera(Camera camera) =>
+      copyWith(cameras: [...cameras, camera]);
+
+  /// Удалить камеру по индексу
+  SceneState removeCameraAt(int index) {
+    if (index < 0 || index >= cameras.length) return this;
+    return copyWith(cameras: [...cameras]..removeAt(index));
+  }
+
+  /// Обновить камеру по индексу
+  SceneState updateCameraAt(int index, Camera camera) {
+    if (index < 0 || index >= cameras.length) return this;
+    return copyWith(cameras: [...cameras]..[index] = camera);
+  }
+
+  /// Добавить осветительный прибор
+  SceneState addFixture(Fixture fixture) =>
+      copyWith(fixtures: [...fixtures, fixture]);
+
+  /// Удалить осветительный прибор по индексу
+  SceneState removeFixtureAt(int index) {
+    if (index < 0 || index >= fixtures.length) return this;
+    return copyWith(fixtures: [...fixtures]..removeAt(index));
+  }
+
+  /// Обновить осветительный прибор по индексу
+  SceneState updateFixtureAt(int index, Fixture fixture) {
+    if (index < 0 || index >= fixtures.length) return this;
+    return copyWith(fixtures: [...fixtures]..[index] = fixture);
+  }
+
+  /// Добавить стойку
+  SceneState addStand(Stand stand) => copyWith(stands: [...stands, stand]);
+
+  /// Удалить стойку по индексу
+  SceneState removeStandAt(int index) {
+    if (index < 0 || index >= stands.length) return this;
+    return copyWith(stands: [...stands]..removeAt(index));
+  }
+
+  /// Обновить стойку по индексу
+  SceneState updateStandAt(int index, Stand stand) {
+    if (index < 0 || index >= stands.length) return this;
+    return copyWith(stands: [...stands]..[index] = stand);
+  }
+
+  /// Добавить мебель
+  SceneState addFurniture(Furniture item) =>
+      copyWith(furniture: [...furniture, item]);
+
+  /// Удалить мебель по индексу
+  SceneState removeFurnitureAt(int index) {
+    if (index < 0 || index >= furniture.length) return this;
+    return copyWith(furniture: [...furniture]..removeAt(index));
+  }
+
+  /// Обновить мебель по индексу
+  SceneState updateFurnitureAt(int index, Furniture item) {
+    if (index < 0 || index >= furniture.length) return this;
+    return copyWith(furniture: [...furniture]..[index] = item);
+  }
+
+  /// Добавить флаг или сетку
+  SceneState addFlag(Flag flag) => copyWith(flags: [...flags, flag]);
+
+  /// Удалить флаг по индексу
+  SceneState removeFlagAt(int index) {
+    if (index < 0 || index >= flags.length) return this;
+    return copyWith(flags: [...flags]..removeAt(index));
+  }
+
+  /// Обновить флаг по индексу
+  SceneState updateFlagAt(int index, Flag flag) {
+    if (index < 0 || index >= flags.length) return this;
+    return copyWith(flags: [...flags]..[index] = flag);
+  }
+
+  /// Удалить флаг по ID
+  SceneState removeFlag(String flagId) {
+    final idx = flags.indexWhere((f) => f.id == flagId);
+    if (idx < 0) return this;
+    return removeFlagAt(idx);
+  }
+
+  /// Обновить флаг по ID
+  SceneState updateFlag(Flag updated) {
+    final idx = flags.indexWhere((f) => f.id == updated.id);
+    if (idx < 0) return this;
+    return updateFlagAt(idx, updated);
+  }
+
+  // ── Методы для работы с заметками (Requirement 34.1–34.5, 50.1–50.4) ────
+
+  /// Добавить заметку.
+  SceneState addNote(Note note) => copyWith(notes: [...notes, note]);
+
+  /// Удалить заметку по индексу.
+  SceneState removeNoteAt(int index) {
+    if (index < 0 || index >= notes.length) return this;
+    return copyWith(notes: [...notes]..removeAt(index));
+  }
+
+  /// Обновить заметку по индексу.
+  SceneState updateNoteAt(int index, Note note) {
+    if (index < 0 || index >= notes.length) return this;
+    return copyWith(notes: [...notes]..[index] = note);
+  }
+
+  /// Удалить заметку по ID.
+  SceneState removeNote(String noteId) {
+    final idx = notes.indexWhere((n) => n.id == noteId);
+    if (idx < 0) return this;
+    return removeNoteAt(idx);
+  }
+
+  /// Обновить заметку по ID.
+  SceneState updateNote(Note updated) {
+    final idx = notes.indexWhere((n) => n.id == updated.id);
+    if (idx < 0) return this;
+    return updateNoteAt(idx, updated);
+  }
+
+  /// Следующий порядковый номер для новой заметки.
+  int get nextNoteNumber => notes.isEmpty
+      ? 1
+      : notes.map((n) => n.number).reduce((a, b) => a > b ? a : b) + 1;
+
+  // ── Методы для работы с аннотациями измерений (Requirement 58.4) ─────────
+
+  /// Добавить аннотацию измерения.
+  SceneState addMeasurementAnnotation(MeasurementAnnotation annotation) =>
+      copyWith(measurementAnnotations: [
+        ...measurementAnnotations,
+        annotation,
+      ]);
+
+  /// Удалить аннотацию измерения по ID.
+  SceneState removeMeasurementAnnotation(String annotationId) {
+    final updated =
+        measurementAnnotations.where((a) => a.id != annotationId).toList();
+    return copyWith(measurementAnnotations: updated);
+  }
+
+  /// Обновить аннотацию измерения по ID.
+  SceneState updateMeasurementAnnotation(MeasurementAnnotation updated) {
+    final idx = measurementAnnotations.indexWhere((a) => a.id == updated.id);
+    if (idx < 0) return this;
+    return copyWith(
+        measurementAnnotations: [...measurementAnnotations]..[idx] = updated);
+  }
+
+  /// Установить фоновое изображение
+  SceneState setBackgroundImage({
+    required String path,
+    double scale = 1.0,
+    double offsetX = 0.0,
+    double offsetY = 0.0,
+    double opacity = 1.0,
+  }) =>
+      copyWith(
+        backgroundImagePath: path,
+        backgroundImageScale: scale,
+        backgroundImageOffsetX: offsetX,
+        backgroundImageOffsetY: offsetY,
+        backgroundImageOpacity: opacity,
+      );
+
+  /// Удалить фоновое изображение
+  SceneState removeBackgroundImage() => copyWith(clearBackgroundImage: true);
+
+  // ── Методы для работы с этажами (Requirement 55.1–55.3) ──────────────────
+
+  /// Добавить этаж
+  SceneState addFloor(Floor floor) => copyWith(floors: [...floors, floor]);
+
+  /// Удалить этаж по ID и снять выбор если он был активным
+  SceneState removeFloor(String floorId) {
+    final updated = floors.where((f) => f.id != floorId).toList();
+    return copyWith(
+      floors: updated,
+      clearActiveFloorId: activeFloorId == floorId,
+    );
+  }
+
+  /// Обновить этаж по ID
+  SceneState updateFloor(Floor updated) {
+    final idx = floors.indexWhere((f) => f.id == updated.id);
+    if (idx < 0) return this;
+    return copyWith(floors: [...floors]..[idx] = updated);
+  }
+
+  /// Установить активный этаж (null = все этажи)
+  SceneState setActiveFloor(String? floorId) {
+    if (floorId == null) return copyWith(clearActiveFloorId: true);
+    return copyWith(activeFloorId: floorId);
+  }
+
+  // ── Вспомогательные методы фильтрации по этажу (Requirement 55.4) ────────
+
+  /// Возвращает стены, видимые на активном этаже.
+  ///
+  /// Объекты без [floorId] видны на всех этажах.
+  List<Wall> visibleWalls() {
+    if (activeFloorId == null) return walls;
+    return walls
+        .where((w) => w.floorId == null || w.floorId == activeFloorId)
+        .toList();
+  }
+
+  /// Возвращает флаги, видимые на активном этаже.
+  List<Flag> visibleFlags() {
+    if (activeFloorId == null) return flags;
+    return flags
+        .where((f) => f.floorId == null || f.floorId == activeFloorId)
+        .toList();
+  }
+
+  /// Возвращает приборы, видимые на активном этаже.
+  List<Fixture> visibleFixtures() {
+    if (activeFloorId == null) return fixtures;
+    return fixtures
+        .where((f) => f.floorId == null || f.floorId == activeFloorId)
+        .toList();
+  }
+
+  /// Возвращает актёров, видимых на активном этаже.
+  List<Actor> visibleActors() {
+    if (activeFloorId == null) return actors;
+    return actors
+        .where((a) => a.floorId == null || a.floorId == activeFloorId)
+        .toList();
+  }
+
+  /// Возвращает камеры, видимые на активном этаже.
+  List<Camera> visibleCameras() {
+    if (activeFloorId == null) return cameras;
+    return cameras
+        .where((c) => c.floorId == null || c.floorId == activeFloorId)
+        .toList();
+  }
+
+  /// Общее количество объектов в сцене
+  int get totalObjects =>
+      walls.length +
+      openings.length +
+      actors.length +
+      cameras.length +
+      fixtures.length +
+      stands.length +
+      furniture.length +
+      flags.length +
+      measurementAnnotations.length +
+      notes.length;
+
+  /// Проверить, пуста ли сцена
+  bool get isEmpty => totalObjects == 0 && backgroundImagePath == null;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SceneState &&
+          runtimeType == other.runtimeType &&
+          walls == other.walls &&
+          openings == other.openings &&
+          actors == other.actors &&
+          cameras == other.cameras &&
+          fixtures == other.fixtures &&
+          stands == other.stands &&
+          furniture == other.furniture &&
+          flags == other.flags &&
+          measurementAnnotations == other.measurementAnnotations &&
+          notes == other.notes &&
+          backgroundImagePath == other.backgroundImagePath &&
+          floors == other.floors &&
+          activeFloorId == other.activeFloorId;
+
+  @override
+  int get hashCode => Object.hash(
+        walls,
+        openings,
+        actors,
+        cameras,
+        fixtures,
+        stands,
+        furniture,
+        flags,
+        measurementAnnotations,
+        notes,
+        backgroundImagePath,
+        floors,
+        activeFloorId,
+      );
+
+  @override
+  String toString() => 'SceneState($totalObjects objects)';
+}

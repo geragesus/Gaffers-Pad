@@ -1,0 +1,112 @@
+[
+  {
+    "id": "lee-201",
+    "code": "201",
+    "name": "Full C.T. Blue",
+    "manufacturer": "Lee",
+    "colorHex": "#4169E1",
+    "cieCoordinates": { "x": 0.1787, "y": 0.1721 },
+    "transmission": 0.18,
+    "stopLoss": 2.5,
+    "colorTemperatureShift": 3200
+  },
+  {
+    "id": "lee-204",
+    "code": "204",
+    "name": "Full C.T. Orange",
+    "manufacturer": "Lee",
+    "colorHex": "#FF8C00",
+    "cieCoordinates": { "x": 0.5300, "y": 0.4100 },
+    "transmission": 0.45,
+    "stopLoss": 1.2,
+    "colorTemperatureShift": -3200
+  },
+  {
+    "id": "lee-216",
+    "code": "216",
+    "name": "White Diffusion",
+    "manufacturer": "Lee",
+    "colorHex": "#F5F5F5",
+    "cieCoordinates": { "x": 0.3127, "y": 0.3290 },
+    "transmission": 0.55,
+    "stopLoss": 0.85,
+    "colorTemperatureShift": 0
+  },
+  {
+    "id": "lee-250",
+    "code": "250",
+    "name": "Half White Diffusion",
+    "manufacturer": "Lee",
+    "colorHex": "#FAFAFA",
+    "cieCoordinates": { "x": 0.3127, "y": 0.3290 },
+    "transmission": 0.72,
+    "stopLoss": 0.47,
+    "colorTemperatureShift": 0
+  },
+  {
+    "id": "lee-025",
+    "code": "025",
+    "name": "Sunset Red",
+    "manufacturer": "Lee",
+    "colorHex": "#FF4500",
+    "cieCoordinates": { "x": 0.6200, "y": 0.3500 },
+    "transmission": 0.12,
+    "stopLoss": 3.1,
+    "colorTemperatureShift": -2000
+  },
+  {
+    "id": "rosco-3114",
+    "code": "3114",
+    "name": "Tough Silk",
+    "manufacturer": "Rosco",
+    "colorHex": "#FFFAF0",
+    "cieCoordinates": { "x": 0.3127, "y": 0.3290 },
+    "transmission": 0.65,
+    "stopLoss": 0.62,
+    "colorTemperatureShift": 0
+  },
+  {
+    "id": "rosco-3010",
+    "code": "3010",
+    "name": "Tough Frost",
+    "manufacturer": "Rosco",
+    "colorHex": "#F8F8FF",
+    "cieCoordinates": { "x": 0.3127, "y": 0.3290 },
+    "transmission": 0.50,
+    "stopLoss": 1.0,
+    "colorTemperatureShift": 0
+  },
+  {
+    "id": "rosco-4430",
+    "code": "4430",
+    "name": "CalColor 30 Blue",
+    "manufacturer": "Rosco",
+    "colorHex": "#6495ED",
+    "cieCoordinates": { "x": 0.2200, "y": 0.2300 },
+    "transmission": 0.60,
+    "stopLoss": 0.74,
+    "colorTemperatureShift": 800
+  },
+  {
+    "id": "lee-442",
+    "code": "442",
+    "name": "Quarter C.T. Blue",
+    "manufacturer": "Lee",
+    "colorHex": "#87CEEB",
+    "cieCoordinates": { "x": 0.2600, "y": 0.2800 },
+    "transmission": 0.75,
+    "stopLoss": 0.41,
+    "colorTemperatureShift": 800
+  },
+  {
+    "id": "lee-443",
+    "code": "443",
+    "name": "Quarter C.T. Orange",
+    "manufacturer": "Lee",
+    "colorHex": "#FFD700",
+    "cieCoordinates": { "x": 0.4300, "y": 0.4400 },
+    "transmission": 0.82,
+    "stopLoss": 0.28,
+    "colorTemperatureShift": -800
+  }
+]

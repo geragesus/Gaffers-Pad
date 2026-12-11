@@ -1,0 +1,59 @@
+name: gaffers_pad
+description: Professional lighting design application for film and television production
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  # State Management
+  flutter_riverpod: ^2.4.0
+  riverpod_annotation: ^2.3.0
+  
+  # Data Persistence
+  path_provider: ^2.1.0
+  shared_preferences: ^2.2.0
+  
+  # JSON Serialization
+  json_annotation: ^4.8.1
+  
+  # UUID Generation
+  uuid: ^4.0.0
+  
+  # File Handling
+  file_picker: ^6.0.0
+  
+  # Export
+  pdf: ^3.10.0
+  printing: ^5.13.1
+  excel: ^4.0.0
+  
+  # Math & Geometry
+  vector_math: ^2.1.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  
+  # Code Generation
+  build_runner: ^2.4.0
+  riverpod_generator: ^2.3.0
+  json_serializable: ^6.8.0
+  
+  # Testing
+  mockito: ^5.4.0
+
+flutter:
+  uses-material-design: true
+  
+  assets:
+    - assets/fixtures/
+    - assets/stands/
+    - assets/gels/
+    - assets/lenses/
+    - assets/furniture/

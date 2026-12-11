@@ -1,0 +1,74 @@
+[
+  {
+    "id": "c-stand-40",
+    "name": "C-Stand 40\"",
+    "type": "c_stand",
+    "minHeight": 0.6,
+    "maxHeight": 3.0,
+    "baseWidth": 0.9,
+    "weightKg": 5.4
+  },
+  {
+    "id": "c-stand-20",
+    "name": "C-Stand 20\"",
+    "type": "c_stand",
+    "minHeight": 0.4,
+    "maxHeight": 1.8,
+    "baseWidth": 0.7,
+    "weightKg": 3.6
+  },
+  {
+    "id": "combo-stand",
+    "name": "Combo Stand",
+    "type": "combo",
+    "minHeight": 0.5,
+    "maxHeight": 4.0,
+    "baseWidth": 1.0,
+    "weightKg": 7.2
+  },
+  {
+    "id": "baby-stand",
+    "name": "Baby Stand",
+    "type": "baby",
+    "minHeight": 0.3,
+    "maxHeight": 1.2,
+    "baseWidth": 0.5,
+    "weightKg": 2.0
+  },
+  {
+    "id": "junior-stand",
+    "name": "Junior Stand",
+    "type": "junior",
+    "minHeight": 0.6,
+    "maxHeight": 2.4,
+    "baseWidth": 0.8,
+    "weightKg": 4.5
+  },
+  {
+    "id": "hi-roller",
+    "name": "Hi-Roller Stand",
+    "type": "hi_roller",
+    "minHeight": 1.0,
+    "maxHeight": 5.5,
+    "baseWidth": 1.2,
+    "weightKg": 12.0
+  },
+  {
+    "id": "low-boy",
+    "name": "Low Boy Stand",
+    "type": "low_boy",
+    "minHeight": 0.1,
+    "maxHeight": 0.6,
+    "baseWidth": 0.5,
+    "weightKg": 2.5
+  },
+  {
+    "id": "overhead-stand",
+    "name": "Overhead Stand",
+    "type": "overhead",
+    "minHeight": 2.0,
+    "maxHeight": 6.0,
+    "baseWidth": 1.5,
+    "weightKg": 18.0
+  }
+]

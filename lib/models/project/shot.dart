@@ -1,0 +1,157 @@
+import 'package:flutter/foundation.dart';
+
+import '../scene_state.dart';
+import '../animation/keyframe.dart';
+
+/// Тип шота.
+enum ShotType {
+  wide, // Общий план
+  medium, // Средний план
+  closeUp, // Крупный план
+  insert, // Вставка
+  cutaway, // Отрезок
+  establishing, // Установочный
+}
+
+/// Шот — одна съёмочная единица.
+///
+/// Реализует требования 35.1–35.6, 36.1–36.2.
+@immutable
+class Shot {
+  final String id;
+  final String number; // Номер шота (например "1A", "2B")
+  final String description;
+  final double durationSeconds;
+  final ShotType type;
+  final SceneState sceneState;
+  final SceneAnimation animation;
+
+  const Shot({
+    required this.id,
+    required this.number,
+    this.description = '',
+    this.durationSeconds = 5.0,
+    this.type = ShotType.medium,
+    required this.sceneState,
+    this.animation = const SceneAnimation(),
+  });
+
+  Shot copyWith({
+    String? id,
+    String? number,
+    String? description,
+    double? durationSeconds,
+    ShotType? type,
+    SceneState? sceneState,
+    SceneAnimation? animation,
+  }) =>
+      Shot(
+        id: id ?? this.id,
+        number: number ?? this.number,
+        description: description ?? this.description,
+        durationSeconds: durationSeconds ?? this.durationSeconds,
+        type: type ?? this.type,
+        sceneState: sceneState ?? this.sceneState,
+        animation: animation ?? this.animation,
+      );
+
+  factory Shot.fromJson(Map<String, dynamic> json) => Shot(
+        id: json['id'] as String,
+        number: json['number'] as String,
+        description: json['description'] as String? ?? '',
+        durationSeconds: (json['durationSeconds'] as num? ?? 5.0).toDouble(),
+        type: ShotType.values.firstWhere(
+          (e) => e.name == json['type'],
+          orElse: () => ShotType.medium,
+        ),
+        sceneState:
+            SceneState.fromJson(json['sceneState'] as Map<String, dynamic>),
+        animation: json['animation'] != null
+            ? SceneAnimation.fromJson(json['animation'] as Map<String, dynamic>)
+            : const SceneAnimation(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'number': number,
+        'description': description,
+        'durationSeconds': durationSeconds,
+        'type': type.name,
+        'sceneState': sceneState.toJson(),
+        'animation': animation.toJson(),
+      };
+
+  @override
+  bool operator ==(Object other) => other is Shot && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() => 'Shot($number, $type)';
+}
+
+/// Сцена — группа шотов.
+///
+/// Реализует требования 33.1–33.5.
+@immutable
+class SceneItem {
+  final String id;
+  final String name;
+  final String description;
+  final List<Shot> shots;
+
+  const SceneItem({
+    required this.id,
+    required this.name,
+    this.description = '',
+    this.shots = const [],
+  });
+
+  SceneItem copyWith({
+    String? id,
+    String? name,
+    String? description,
+    List<Shot>? shots,
+  }) =>
+      SceneItem(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        description: description ?? this.description,
+        shots: shots ?? this.shots,
+      );
+
+  SceneItem addShot(Shot shot) => copyWith(shots: [...shots, shot]);
+
+  SceneItem removeShotAt(int index) {
+    final list = [...shots]..removeAt(index);
+    return copyWith(shots: list);
+  }
+
+  SceneItem updateShotAt(int index, Shot shot) {
+    final list = [...shots]..[index] = shot;
+    return copyWith(shots: list);
+  }
+
+  factory SceneItem.fromJson(Map<String, dynamic> json) => SceneItem(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        description: json['description'] as String? ?? '',
+        shots: (json['shots'] as List<dynamic>)
+            .map((e) => Shot.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'description': description,
+        'shots': shots.map((s) => s.toJson()).toList(),
+      };
+
+  @override
+  bool operator ==(Object other) => other is SceneItem && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+}
