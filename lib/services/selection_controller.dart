@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/scene_state.dart';
+
 /// Тип выбранного объекта.
 enum SelectionType {
   wall,
@@ -107,3 +109,85 @@ final selectionControllerProvider =
     StateNotifierProvider<SelectionController, SelectionState>(
   (ref) => SelectionController(),
 );
+
+// ── Разрешение selection по id (AUDIT C1/C2) ────────────────────────────────
+//
+// SelectedObject хранит и id, и index. Индекс устаревает при любом
+// удалении/смене сцены, поэтому авторитетен именно id: все потребители
+// обязаны получать актуальный индекс через эти функции, а не доверять
+// сохранённому index. Кандидат с отсутствующим id отбрасывается.
+
+int? _indexOfId(List<dynamic> items, String id) {
+  final i = items.indexWhere((o) => (o as dynamic).id == id);
+  return i < 0 ? null : i;
+}
+
+/// Актуальный индекс выбранного объекта в сцене — по id, не по сохранённому
+/// index. Null, если объекта с таким id в сцене больше нет.
+int? resolveSelectionIndex(SceneState scene, SelectedObject sel) {
+  switch (sel.type) {
+    case SelectionType.wall:
+      return _indexOfId(scene.walls, sel.id);
+    case SelectionType.opening:
+      return _indexOfId(scene.openings, sel.id);
+    case SelectionType.fixture:
+      return _indexOfId(scene.fixtures, sel.id);
+    case SelectionType.actor:
+      return _indexOfId(scene.actors, sel.id);
+    case SelectionType.camera:
+      return _indexOfId(scene.cameras, sel.id);
+    case SelectionType.stand:
+      return _indexOfId(scene.stands, sel.id);
+    case SelectionType.furniture:
+      return _indexOfId(scene.furniture, sel.id);
+    case SelectionType.note:
+      return _indexOfId(scene.notes, sel.id);
+  }
+}
+
+/// Перезаполнить индексы выбранных объектов по их id в текущей сцене,
+/// отсутствующие — отбросить.
+List<SelectedObject> resolveSelection(
+    SceneState scene, List<SelectedObject> selected) {
+  final resolved = <SelectedObject>[];
+  for (final sel in selected) {
+    final index = resolveSelectionIndex(scene, sel);
+    if (index != null) {
+      resolved.add(
+          SelectedObject(id: sel.id, type: sel.type, index: index));
+    }
+  }
+  return resolved;
+}
+
+/// Удалить все выбранные объекты из сцены.
+///
+/// Индексы разрешаются по id, затем объекты каждого типа удаляются по
+/// убыванию индекса — иначе удаление пары соседних объектов одного типа
+/// сдвигало индексы и удаляло не те объекты (AUDIT C1).
+SceneState deleteSelectedObjects(
+    SceneState scene, List<SelectedObject> selected) {
+  var result = scene;
+  for (final type in SelectionType.values) {
+    // Все индексы этого типа разрешаем ДО любых удалений типа.
+    final indices = selected
+        .where((s) => s.type == type)
+        .map((s) => resolveSelectionIndex(result, s))
+        .whereType<int>()
+        .toList()
+      ..sort((a, b) => b.compareTo(a));
+    for (final index in indices) {
+      result = switch (type) {
+        SelectionType.wall => result.removeWallAt(index),
+        SelectionType.opening => result.removeOpeningAt(index),
+        SelectionType.fixture => result.removeFixtureAt(index),
+        SelectionType.actor => result.removeActorAt(index),
+        SelectionType.camera => result.removeCameraAt(index),
+        SelectionType.stand => result.removeStandAt(index),
+        SelectionType.furniture => result.removeFurnitureAt(index),
+        SelectionType.note => result.removeNoteAt(index),
+      };
+    }
+  }
+  return result;
+}

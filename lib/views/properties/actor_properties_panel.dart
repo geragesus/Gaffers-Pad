@@ -5,6 +5,7 @@ import '../../models/geometry/point.dart';
 import '../../models/scene_objects/actor.dart';
 import '../../services/auto_keyframe_service.dart';
 import '../../services/scene_controller.dart';
+import '../../services/selection_controller.dart';
 import '../../services/undo_manager.dart';
 
 /// Панель свойств актёра.
@@ -127,6 +128,9 @@ class _ActorPropertiesPanelState extends ConsumerState<ActorPropertiesPanel> {
               ref
                   .read(sceneControllerProvider.notifier)
                   .update((s) => s.removeActorAt(widget.actorIndex));
+              ref
+                  .read(selectionControllerProvider.notifier)
+                  .clearSelection();
             },
             icon: const Icon(Icons.delete_outline, size: 14),
             label: const Text('Удалить актёра', style: TextStyle(fontSize: 11)),

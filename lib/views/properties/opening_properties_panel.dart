@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/scene_objects/opening.dart';
 import '../../services/scene_controller.dart';
+import '../../services/selection_controller.dart';
 
 /// Панель свойств проёма (двери или окна).
 ///
@@ -193,6 +194,9 @@ class _OpeningPropertiesPanelState
               ref
                   .read(sceneControllerProvider.notifier)
                   .update((s) => s.removeOpeningAt(widget.openingIndex));
+              ref
+                  .read(selectionControllerProvider.notifier)
+                  .clearSelection();
             },
             icon: const Icon(Icons.delete_outline, size: 16),
             label: Text(isWindow ? 'Удалить окно' : 'Удалить дверь'),

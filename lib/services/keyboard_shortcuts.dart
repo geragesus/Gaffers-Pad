@@ -198,30 +198,9 @@ class AppKeyboardShortcuts extends ConsumerWidget {
     final current = ref.read(sceneControllerProvider);
     ref.read(undoManagerProvider.notifier).recordAction(current);
 
-    ref.read(sceneControllerProvider.notifier).update((scene) {
-      var s = scene;
-      for (final obj in selection.selected) {
-        switch (obj.type) {
-          case SelectionType.wall:
-            s = s.removeWallAt(obj.index);
-          case SelectionType.opening:
-            s = s.removeOpeningAt(obj.index);
-          case SelectionType.fixture:
-            s = s.removeFixtureAt(obj.index);
-          case SelectionType.actor:
-            s = s.removeActorAt(obj.index);
-          case SelectionType.camera:
-            s = s.removeCameraAt(obj.index);
-          case SelectionType.stand:
-            s = s.removeStandAt(obj.index);
-          case SelectionType.furniture:
-            s = s.removeFurnitureAt(obj.index);
-          case SelectionType.note:
-            s = s.removeNoteAt(obj.index);
-        }
-      }
-      return s;
-    });
+    ref.read(sceneControllerProvider.notifier).update(
+          (scene) => deleteSelectedObjects(scene, selection.selected),
+        );
 
     ref.read(selectionControllerProvider.notifier).clearSelection();
   }

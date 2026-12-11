@@ -9,6 +9,7 @@ import '../../services/electrical_service.dart';
 import '../../services/gel_service.dart';
 import '../../services/auto_keyframe_service.dart';
 import '../../services/scene_controller.dart';
+import '../../services/selection_controller.dart';
 import '../../services/undo_manager.dart';
 import '../widgets/color_profile_selector.dart';
 
@@ -354,6 +355,9 @@ class _FixturePropertiesPanelState
               ref
                   .read(sceneControllerProvider.notifier)
                   .update((s) => s.removeFixtureAt(widget.fixtureIndex));
+              ref
+                  .read(selectionControllerProvider.notifier)
+                  .clearSelection();
             },
             icon: const Icon(Icons.delete_outline, size: 14),
             label: const Text('Удалить прибор', style: TextStyle(fontSize: 11)),

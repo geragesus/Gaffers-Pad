@@ -1381,34 +1381,27 @@ class _PropertiesPanel extends ConsumerWidget {
     Widget? panel;
 
     if (selection.isSingle) {
-      final obj = selection.single!;
-      switch (obj.type) {
-        case SelectionType.wall:
-          if (obj.index < scene.walls.length) {
+      // Индекс мог устареть — разрешаем объект по id (AUDIT C2). Если
+      // объекта с этим id в сцене больше нет, панель не показываем.
+      final resolved = resolveSelection(scene, selection.selected);
+      final obj = resolved.isSingle ? resolved.single : null;
+      if (obj != null) {
+        switch (obj.type) {
+          case SelectionType.wall:
             panel = WallPropertiesPanel(wallIndex: obj.index);
-          }
-        case SelectionType.opening:
-          if (obj.index < scene.openings.length) {
+          case SelectionType.opening:
             panel = OpeningPropertiesPanel(openingIndex: obj.index);
-          }
-        case SelectionType.fixture:
-          if (obj.index < scene.fixtures.length) {
+          case SelectionType.fixture:
             panel = FixturePropertiesPanel(fixtureIndex: obj.index);
-          }
-        case SelectionType.actor:
-          if (obj.index < scene.actors.length) {
+          case SelectionType.actor:
             panel = ActorPropertiesPanel(actorIndex: obj.index);
-          }
-        case SelectionType.camera:
-          if (obj.index < scene.cameras.length) {
+          case SelectionType.camera:
             panel = CameraPropertiesPanel(cameraIndex: obj.index);
-          }
-        case SelectionType.note:
-          if (obj.index < scene.notes.length) {
+          case SelectionType.note:
             panel = NotePropertiesPanel(noteIndex: obj.index);
-          }
-        default:
-          break;
+          default:
+            break;
+        }
       }
     }
 

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/scene_objects/wall.dart';
 import '../../services/scene_controller.dart';
+import '../../services/selection_controller.dart';
 import '../../theme/app_theme.dart';
 
 /// Панель свойств стены.
@@ -347,6 +348,9 @@ class _WallPropertiesPanelState extends ConsumerState<WallPropertiesPanel> {
               ref
                   .read(sceneControllerProvider.notifier)
                   .update((s) => s.removeWallAt(widget.wallIndex));
+              ref
+                  .read(selectionControllerProvider.notifier)
+                  .clearSelection();
             },
             icon: const Icon(Icons.delete_outline, size: 16),
             label: const Text('Удалить стену'),

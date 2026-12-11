@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/scene_objects/note.dart';
 import '../../services/scene_controller.dart';
+import '../../services/selection_controller.dart';
 
 /// Панель свойств заметки.
 ///
@@ -151,6 +152,9 @@ class _NotePropertiesPanelState extends ConsumerState<NotePropertiesPanel> {
               ref
                   .read(sceneControllerProvider.notifier)
                   .update((s) => s.removeNoteAt(widget.noteIndex));
+              ref
+                  .read(selectionControllerProvider.notifier)
+                  .clearSelection();
             },
             icon: const Icon(Icons.delete_outline, size: 16),
             label: const Text('Удалить заметку'),

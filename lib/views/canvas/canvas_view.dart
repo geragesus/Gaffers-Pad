@@ -179,42 +179,45 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                     event.scrollDelta.dy > 0 ? -5.0 : 5.0; // 5° на клик
                 final sc = ref.read(sceneControllerProvider);
                 final autoKeyframe = ref.read(autoKeyframeServiceProvider);
+                // Индекс мог устареть — разрешаем по id (AUDIT C2).
+                final resolvedIndex = resolveSelectionIndex(sc, sel);
 
                 if (sel.type == SelectionType.fixture &&
-                    sel.index < sc.fixtures.length) {
-                  final f = sc.fixtures[sel.index];
+                    resolvedIndex != null) {
+                  final f = sc.fixtures[resolvedIndex];
                   final newRotation = (f.rotation + delta) % 360;
                   ref
                       .read(sceneControllerProvider.notifier)
                       .update((s) => s.updateFixtureAt(
-                            sel.index,
+                            resolvedIndex,
                             f.copyWith(rotation: newRotation),
                           ));
                   autoKeyframe.onPropertyChanged(f.id, 'rotation', newRotation);
                 } else if (sel.type == SelectionType.camera &&
-                    sel.index < sc.cameras.length) {
-                  final c = sc.cameras[sel.index];
+                    resolvedIndex != null) {
+                  final c = sc.cameras[resolvedIndex];
                   final newRotation = (c.rotation + delta) % 360;
                   ref
                       .read(sceneControllerProvider.notifier)
                       .update((s) => s.updateCameraAt(
-                            sel.index,
+                            resolvedIndex,
                             c.copyWith(rotation: newRotation),
                           ));
                   autoKeyframe.onPropertyChanged(c.id, 'rotation', newRotation);
                 } else if (sel.type == SelectionType.actor &&
-                    sel.index < sc.actors.length) {
-                  final a = sc.actors[sel.index];
+                    resolvedIndex != null) {
+                  final a = sc.actors[resolvedIndex];
                   final newRotation = (a.rotation + delta) % 360;
                   ref
                       .read(sceneControllerProvider.notifier)
                       .update((s) => s.updateActorAt(
-                            sel.index,
+                            resolvedIndex,
                             a.copyWith(rotation: newRotation),
                           ));
                   autoKeyframe.onPropertyChanged(a.id, 'rotation', newRotation);
                 }
-                return; // не передаём в zoom
+                // Повернули только если объект нашёлся по id; иначе — зум.
+                if (resolvedIndex != null) return;
               }
             }
 
@@ -495,45 +498,41 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
     ref.read(sceneControllerProvider.notifier).update((s) {
       var updated = s;
       for (final sel in selected) {
+        // Разрешаем индекс по id в актуальном состоянии (AUDIT C2):
+        // сохранённый sel.index мог устареть после удалений.
+        final idx = resolveSelectionIndex(updated, sel);
+        if (idx == null) continue;
         switch (sel.type) {
           case SelectionType.fixture:
-            if (sel.index < s.fixtures.length) {
-              final f = s.fixtures[sel.index];
-              updated = updated.updateFixtureAt(
-                  sel.index,
-                  f.copyWith(
-                      position: f.position.copyWith(
-                          x: f.position.x + delta.dx,
-                          y: f.position.y + delta.dy)));
-            }
+            final f = updated.fixtures[idx];
+            updated = updated.updateFixtureAt(
+                idx,
+                f.copyWith(
+                    position: f.position.copyWith(
+                        x: f.position.x + delta.dx,
+                        y: f.position.y + delta.dy)));
           case SelectionType.camera:
-            if (sel.index < s.cameras.length) {
-              final c = s.cameras[sel.index];
-              updated = updated.updateCameraAt(
-                  sel.index,
-                  c.copyWith(
-                      position: c.position.copyWith(
-                          x: c.position.x + delta.dx,
-                          y: c.position.y + delta.dy)));
-            }
+            final c = updated.cameras[idx];
+            updated = updated.updateCameraAt(
+                idx,
+                c.copyWith(
+                    position: c.position.copyWith(
+                        x: c.position.x + delta.dx,
+                        y: c.position.y + delta.dy)));
           case SelectionType.actor:
-            if (sel.index < s.actors.length) {
-              final a = s.actors[sel.index];
-              updated = updated.updateActorAt(
-                  sel.index,
-                  a.copyWith(
-                      position: Point(
-                          a.position.x + delta.dx, a.position.y + delta.dy)));
-            }
+            final a = updated.actors[idx];
+            updated = updated.updateActorAt(
+                idx,
+                a.copyWith(
+                    position: Point(
+                        a.position.x + delta.dx, a.position.y + delta.dy)));
           case SelectionType.stand:
-            if (sel.index < s.stands.length) {
-              final st = s.stands[sel.index];
-              updated = updated.updateStandAt(
-                  sel.index,
-                  st.copyWith(
-                      position: Point(
-                          st.position.x + delta.dx, st.position.y + delta.dy)));
-            }
+            final st = updated.stands[idx];
+            updated = updated.updateStandAt(
+                idx,
+                st.copyWith(
+                    position: Point(
+                        st.position.x + delta.dx, st.position.y + delta.dy)));
           default:
             break;
         }
@@ -545,25 +544,21 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
     final autoKf = ref.read(autoKeyframeServiceProvider);
     final updatedScene = ref.read(sceneControllerProvider);
     for (final sel in selected) {
+      final idx = resolveSelectionIndex(updatedScene, sel);
+      if (idx == null) continue;
       switch (sel.type) {
         case SelectionType.fixture:
-          if (sel.index < updatedScene.fixtures.length) {
-            final f = updatedScene.fixtures[sel.index];
-            autoKf.onPropertyChanged(f.id, 'position.x', f.position.x);
-            autoKf.onPropertyChanged(f.id, 'position.y', f.position.y);
-          }
+          final f = updatedScene.fixtures[idx];
+          autoKf.onPropertyChanged(f.id, 'position.x', f.position.x);
+          autoKf.onPropertyChanged(f.id, 'position.y', f.position.y);
         case SelectionType.camera:
-          if (sel.index < updatedScene.cameras.length) {
-            final c = updatedScene.cameras[sel.index];
-            autoKf.onPropertyChanged(c.id, 'position.x', c.position.x);
-            autoKf.onPropertyChanged(c.id, 'position.y', c.position.y);
-          }
+          final c = updatedScene.cameras[idx];
+          autoKf.onPropertyChanged(c.id, 'position.x', c.position.x);
+          autoKf.onPropertyChanged(c.id, 'position.y', c.position.y);
         case SelectionType.actor:
-          if (sel.index < updatedScene.actors.length) {
-            final a = updatedScene.actors[sel.index];
-            autoKf.onPropertyChanged(a.id, 'position.x', a.position.x);
-            autoKf.onPropertyChanged(a.id, 'position.y', a.position.y);
-          }
+          final a = updatedScene.actors[idx];
+          autoKf.onPropertyChanged(a.id, 'position.x', a.position.x);
+          autoKf.onPropertyChanged(a.id, 'position.y', a.position.y);
         default:
           break;
       }

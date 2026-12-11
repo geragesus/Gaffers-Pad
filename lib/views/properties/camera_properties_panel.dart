@@ -6,6 +6,7 @@ import '../../models/scene_objects/lens.dart';
 import '../../services/auto_keyframe_service.dart';
 import '../../services/lens_service.dart';
 import '../../services/scene_controller.dart';
+import '../../services/selection_controller.dart';
 import '../../services/undo_manager.dart';
 
 /// Панель свойств камеры с выбором объектива, поворотом и параметрами съёмки.
@@ -356,6 +357,9 @@ class _CameraPropertiesPanelState extends ConsumerState<CameraPropertiesPanel> {
                 ref
                     .read(sceneControllerProvider.notifier)
                     .update((s) => s.removeCameraAt(widget.cameraIndex));
+                ref
+                    .read(selectionControllerProvider.notifier)
+                    .clearSelection();
               },
               icon: const Icon(Icons.delete_outline, size: 14),
               label:
