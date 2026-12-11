@@ -164,6 +164,11 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
         ref.read(cursorWorldPositionProvider.notifier).state = null;
       },
       child: Listener(
+        onPointerCancel: (_) {
+          ref.read(undoManagerProvider.notifier).endGesture();
+          _isDraggingObject = false;
+          _dragStartWorld = null;
+        },
         onPointerSignal: (event) {
           if (event is PointerScrollEvent) {
             final currentTool = ref.read(activeToolProvider);
@@ -229,6 +234,8 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
           }
         },
         onPointerDown: (event) {
+          // Один undo-снимок на жест, а не на каждое pointer-move (AUDIT C6).
+          ref.read(undoManagerProvider.notifier).beginGesture();
           final measTool = ref.read(measurementToolProvider);
           if (measTool != null) {
             _dispatchToMeasurementTool(
@@ -241,7 +248,9 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
           if (ref.read(noteToolActiveProvider)) {
             final ctx = _buildToolContext(viewport, scene);
             final before = ref.read(sceneControllerProvider);
-            ref.read(undoManagerProvider.notifier).recordAction(before);
+            ref
+                .read(undoManagerProvider.notifier)
+                .recordActionOncePerGesture(before);
             _noteTool.onPointerDown(event, ctx);
             return;
           }
@@ -297,6 +306,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
           );
         },
         onPointerUp: (event) {
+          ref.read(undoManagerProvider.notifier).endGesture();
           _isDraggingObject = false;
           _dragStartWorld = null;
           if (ref.read(sketchToolActiveProvider)) {
@@ -495,6 +505,10 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
   void _moveSelectedObjects(Offset delta, SceneState scene) {
     final selected = ref.read(selectionControllerProvider).selected;
     if (selected.isEmpty) return;
+    // Один снимок на всё перетаскивание, до первого движения.
+    ref
+        .read(undoManagerProvider.notifier)
+        .recordActionOncePerGesture(ref.read(sceneControllerProvider));
     ref.read(sceneControllerProvider.notifier).update((s) {
       var updated = s;
       for (final sel in selected) {
@@ -598,7 +612,9 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
       scene: scene,
       updateScene: (newScene) {
         if (newScene != scene) {
-          ref.read(undoManagerProvider.notifier).recordAction(scene);
+          ref
+              .read(undoManagerProvider.notifier)
+              .recordActionOncePerGesture(scene);
           ref.read(sceneControllerProvider.notifier).setState(newScene);
         }
         setState(() {});

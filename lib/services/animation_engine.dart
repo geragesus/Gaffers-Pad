@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/animation/keyframe.dart';
 import '../models/scene_state.dart';
 import 'scene_controller.dart';
+import 'undo_manager.dart';
 
 /// Состояние воспроизведения анимации.
 class PlaybackState {
@@ -130,6 +131,9 @@ class AnimationEngine extends StateNotifier<PlaybackState> {
       updatedScene = _applyTrackValue(updatedScene, track, value);
     }
 
+    // Preview не должен попадать в историю undo: запоминаем сцену до
+    // применения позы как baseline, пока она ещё не применена.
+    _ref.read(undoManagerProvider.notifier).notePreviewScene(scene);
     _ref.read(sceneControllerProvider.notifier).setState(updatedScene);
   }
 

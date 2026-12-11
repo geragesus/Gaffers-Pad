@@ -286,9 +286,9 @@ class ProjectService {
     try {
       final result = await _deserializer.load(filePath);
 
-      // Записываем в историю undo
-      final current = _ref.read(sceneControllerProvider);
-      _ref.read(undoManagerProvider.notifier).recordAction(current);
+      // История undo от прежнего проекта не должна переноситься в новый:
+      // Ctrl+Z после открытия не должен воскрешать чужую сцену.
+      _ref.read(undoManagerProvider.notifier).clear();
 
       // Восстанавливаем сцену
       _ref.read(sceneControllerProvider.notifier).setState(result.scene);
@@ -349,8 +349,7 @@ class ProjectService {
 
   /// Создать новый пустой проект.
   void newProject() {
-    final current = _ref.read(sceneControllerProvider);
-    _ref.read(undoManagerProvider.notifier).recordAction(current);
+    _ref.read(undoManagerProvider.notifier).clear();
     _ref.read(sceneControllerProvider.notifier).setState(SceneState.empty());
     _ref.read(shotControllerProvider.notifier).reset();
     _ref.read(versionManagerProvider.notifier).reset();

@@ -47,13 +47,43 @@ class UndoManager extends StateNotifier<UndoState> {
 
   final Ref _ref;
 
+  /// Уже записана ли история для текущего pointer-жеста (drag/рисование).
+  bool _gestureRecorded = false;
+
+  /// Сцена до начала анимационного preview (воспроизведение/scrub пишет
+  /// интерполированные позы в живую сцену). Пока preview активен, записи
+  /// в историю обязаны снапшотить именно её, а не интерполированную позу.
+  SceneState? _previewBaseline;
+
   UndoManager(this._ref) : super(const UndoState());
+
+  /// Начало pointer-жеста: разрешить одну запись в историю на весь жест.
+  void beginGesture() => _gestureRecorded = false;
+
+  /// Конец pointer-жеста.
+  void endGesture() => _gestureRecorded = false;
+
+  /// Записать предыдущее состояние только один раз за жест — повторные
+  /// pointer-move того же drag/рисования историю не засоряют.
+  void recordActionOncePerGesture(SceneState previousState) {
+    if (_gestureRecorded) return;
+    _gestureRecorded = true;
+    recordAction(previousState);
+  }
+
+  /// Отметить начало анимационного preview: [sceneBeforePreview] — сцена
+  /// до применения первой интерполированной позы.
+  void notePreviewScene(SceneState sceneBeforePreview) {
+    _previewBaseline ??= sceneBeforePreview;
+  }
 
   /// Зафиксировать текущее состояние сцены перед изменением.
   ///
   /// Вызывать ПЕРЕД применением изменения к сцене.
   void recordAction(SceneState previousState) {
-    final undoStack = [...state.undoStack, previousState];
+    final snapshot = _previewBaseline ?? previousState;
+    _previewBaseline = null;
+    final undoStack = [...state.undoStack, snapshot];
 
     // Ограничиваем размер стека (Req 16.1)
     final trimmed = undoStack.length > _maxHistory
@@ -71,7 +101,9 @@ class UndoManager extends StateNotifier<UndoState> {
   void undo() {
     if (!state.canUndo) return;
 
-    final currentScene = _ref.read(sceneControllerProvider);
+    final SceneState currentScene =
+        _previewBaseline ?? _ref.read(sceneControllerProvider);
+    _previewBaseline = null;
     final undoStack = [...state.undoStack];
     final previousScene = undoStack.removeLast();
 
@@ -87,7 +119,9 @@ class UndoManager extends StateNotifier<UndoState> {
   void redo() {
     if (!state.canRedo) return;
 
-    final currentScene = _ref.read(sceneControllerProvider);
+    final SceneState currentScene =
+        _previewBaseline ?? _ref.read(sceneControllerProvider);
+    _previewBaseline = null;
     final redoStack = [...state.redoStack];
     final nextScene = redoStack.removeLast();
 
@@ -101,6 +135,8 @@ class UndoManager extends StateNotifier<UndoState> {
 
   /// Очистить всю историю.
   void clear() {
+    _previewBaseline = null;
+    _gestureRecorded = false;
     state = const UndoState();
   }
 }
