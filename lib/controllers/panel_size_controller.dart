@@ -13,7 +13,7 @@ class PanelSizeState {
 
   const PanelSizeState({
     this.leftPanelWidth = 260.0,
-    this.rightPanelWidth = 280.0,
+    this.rightPanelWidth = 300.0,
     this.timelineHeight = 200.0,
   });
 

@@ -81,11 +81,11 @@ class MonitorCalibrationService {
   String statusMessage(CalibrationStatus status) {
     switch (status) {
       case CalibrationStatus.calibrated:
-        return 'Monitor calibrated';
+          return 'Монитор откалиброван';
       case CalibrationStatus.uncalibrated:
-        return 'Monitor not calibrated';
+          return 'Монитор не откалиброван';
       case CalibrationStatus.unknown:
-        return 'Calibration unknown';
+          return 'Калибровка неизвестна';
     }
   }
 

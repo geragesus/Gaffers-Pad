@@ -1537,15 +1537,8 @@ class CanvasPainter extends CustomPainter {
   void _paintHUD(Canvas canvas, Size size) {
     const margin = 8.0;
 
-    // Уровень зума
-    final zoomText = '${(viewport.zoom * 100).toStringAsFixed(0)}%';
-    _drawLabel(
-      canvas,
-      zoomText,
-      Offset(size.width - 50, margin),
-      color: _zoomTextColor,
-      fontSize: _zoomFontSize,
-    );
+    // Масштаб на холсте не дублируем: единственный индикатор — в статус-строке.
+    // Координаты курсора оставляем рядом с ним.
 
     // Координаты курсора
     if (cursorWorldPosition != null) {

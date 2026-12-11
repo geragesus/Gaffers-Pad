@@ -6,7 +6,9 @@ import 'package:uuid/uuid.dart';
 import '../controllers/canvas_controller.dart';
 import '../controllers/cloud_sync_provider.dart';
 import '../controllers/panel_size_controller.dart';
+import '../models/geometry/point.dart';
 import '../models/geometry/point3d.dart';
+import '../models/scene_objects/wall.dart';
 import '../models/scene_objects/fixture.dart';
 import '../services/calendar_exporter.dart';
 import '../services/dmx_patch_exporter.dart';
@@ -40,6 +42,7 @@ import 'widgets/onboarding_overlay.dart';
 import 'widgets/split_view_panel.dart';
 import 'widgets/timeline_widget.dart';
 import 'widgets/resize_handle.dart';
+import 'app_section.dart';
 import 'panels/floor_selector_panel.dart';
 import '../services/split_view_controller.dart';
 
@@ -69,6 +72,16 @@ class _HomeViewState extends ConsumerState<HomeView> {
     final selection = ref.watch(selectionControllerProvider);
     final timelineExpanded = ref.watch(_timelineExpandedProvider);
     final panelSizes = ref.watch(panelSizeControllerProvider);
+    final section = ref.watch(appSectionProvider);
+    final layoutScene = ref.watch(sceneControllerProvider);
+    final showRightPanel = selection.isSingle &&
+        (section == AppSection.location ||
+            section == AppSection.mise ||
+            section == AppSection.board ||
+            section == AppSection.light);
+    final locationIsEmpty = layoutScene.walls.isEmpty &&
+        layoutScene.openings.isEmpty &&
+        layoutScene.furniture.isEmpty;
 
     return AppKeyboardShortcuts(
       onSave: () => _saveProject(context),
@@ -108,6 +121,9 @@ class _HomeViewState extends ConsumerState<HomeView> {
                   showOnboardingIfNeeded(context, forceShow: true);
                 },
               ),
+              // Вкладки этапов препродакшна (Этап 1 редизайна)
+              const _SectionTabs(),
+              const _HintBar(),
               // Toolbar
               const _Toolbar(),
               // Main body - with resizable panels
@@ -115,67 +131,131 @@ class _HomeViewState extends ConsumerState<HomeView> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Left panel - resizable
-                    SizedBox(
-                      width: panelSizes.leftPanelWidth,
-                      child: const _LeftPanel(),
-                    ),
-                    // Horizontal resize handle (left panel ↔ canvas)
-                    HorizontalResizeHandle(
-                      onResize: (delta) {
-                        ref
-                            .read(panelSizeControllerProvider.notifier)
-                            .setLeftPanelWidth(
-                                panelSizes.leftPanelWidth + delta);
-                      },
-                    ),
-                    // Center: canvas + statusbar + timeline
+                    // Left panel — содержимое зависит от раздела
+                    if (section != AppSection.export) ...[
+                      SizedBox(
+                        width: panelSizes.leftPanelWidth,
+                        child: _SectionLeftPanel(
+                          section: section,
+                          onImportDxf: () => _importDxf(context),
+                          onRoomBySize: () => _showRoomBySizeDialog(context),
+                        ),
+                      ),
+                      HorizontalResizeHandle(
+                        onResize: (delta) {
+                          ref
+                              .read(panelSizeControllerProvider.notifier)
+                              .setLeftPanelWidth(
+                                  panelSizes.leftPanelWidth + delta);
+                        },
+                      ),
+                    ],
+                    // Center: содержимое зависит от раздела
                     Expanded(
-                      child: Column(
-                        children: [
-                          const FloorSelectorPanel(),
-                          Expanded(
-                            child: splitState.isActive
-                                ? const SplitViewPanel()
-                                : const _CanvasDropTarget(child: CanvasView()),
-                          ),
-                          const _StatusBar(),
-                          // Vertical resize handle (canvas ↔ timeline)
-                          VerticalResizeHandle(
-                            onResize: (delta) {
-                              ref
-                                  .read(panelSizeControllerProvider.notifier)
-                                  .setTimelineHeight(
-                                      panelSizes.timelineHeight - delta);
-                            },
-                          ),
-                          // Timeline - resizable
-                          SizedBox(
-                            height: panelSizes.timelineHeight,
-                            child: _TimelinePanel(
-                              expanded: timelineExpanded,
-                              onToggle: () => ref
-                                  .read(_timelineExpandedProvider.notifier)
-                                  .state = !timelineExpanded,
+                      child: section == AppSection.script
+                          ? const _ScriptSectionView()
+                          : section == AppSection.export
+                              ? _ExportSectionView(
+                                  onExportPlan: () => _printPlan(context),
+                                  onExportTiled: () =>
+                                      _printTiledPlan(context),
+                                  onExportDmx: () =>
+                                      _exportDmxPatch(context),
+                                  onExportShots: () =>
+                                      _exportShotList(context),
+                                  onExportCalendar: () =>
+                                      _exportCalendar(context),
+                                  onExportAnimation: () =>
+                                      _exportAnimation(context),
+                                )
+                              : Column(
+                                  children: [
+                                    if (section == AppSection.location)
+                                      const FloorSelectorPanel(),
+                                    Expanded(
+                                      child: Stack(
+                                        children: [
+                                          Positioned.fill(
+                                            child: splitState.isActive
+                                                ? const SplitViewPanel()
+                                                : const _CanvasDropTarget(
+                                                    child: CanvasView()),
+                                          ),
+                                          if (section ==
+                                                  AppSection.location &&
+                                              locationIsEmpty)
+                                            _LocationEmptyState(
+                                              onRoomBySize: () =>
+                                                  _showRoomBySizeDialog(
+                                                      context),
+                                              onWallTool: () => ref
+                                                  .read(activeToolProvider
+                                                      .notifier)
+                                                  .state = ActiveTool.wall,
+                                              onImportDxf: () =>
+                                                  _importDxf(context),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    const _StatusBar(),
+                                    // Timeline виден только в «Мизансцене»
+                                    if (section == AppSection.mise) ...[
+                                      VerticalResizeHandle(
+                                        onResize: (delta) {
+                                          ref
+                                              .read(panelSizeControllerProvider
+                                                  .notifier)
+                                              .setTimelineHeight(
+                                                  panelSizes.timelineHeight -
+                                                      delta);
+                                        },
+                                      ),
+                                      SizedBox(
+                                        height: panelSizes.timelineHeight,
+                                        child: _TimelinePanel(
+                                          expanded: timelineExpanded,
+                                          onToggle: () => ref
+                                              .read(_timelineExpandedProvider
+                                                  .notifier)
+                                              .state = !timelineExpanded,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                    ),
+                    // Right panel: inspector (только в разделах с холстом)
+                    if (showRightPanel) ...[
+                      HorizontalResizeHandle(
+                        onResize: (delta) {
+                          ref
+                              .read(panelSizeControllerProvider.notifier)
+                              .setRightPanelWidth(
+                                  panelSizes.rightPanelWidth - delta);
+                        },
+                      ),
+                      SizedBox(
+                        width: panelSizes.rightPanelWidth,
+                        child: ClipRect(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                  minWidth: panelSizes.rightPanelWidth),
+                              child: SizedBox(
+                                width: panelSizes.rightPanelWidth,
+                                height: MediaQuery.of(context).size.height,
+                                child: SingleChildScrollView(
+                                  child: _PropertiesPanel(
+                                      selection: selection),
+                                ),
+                              ),
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                    // Horizontal resize handle (canvas ↔ right panel)
-                    HorizontalResizeHandle(
-                      onResize: (delta) {
-                        ref
-                            .read(panelSizeControllerProvider.notifier)
-                            .setRightPanelWidth(
-                                panelSizes.rightPanelWidth - delta);
-                      },
-                    ),
-                    // Right panel: inspector - resizable
-                    SizedBox(
-                      width: panelSizes.rightPanelWidth,
-                      child: _PropertiesPanel(selection: selection),
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -194,7 +274,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
       if (service.currentFilePath == null) {
         final dir = await service.defaultSaveDirectory;
         final result = await FilePicker.platform.saveFile(
-          dialogTitle: 'Save Project',
+          dialogTitle: 'Сохранить проект',
           fileName: service.defaultFileName,
           initialDirectory: dir,
           type: FileType.custom,
@@ -206,20 +286,20 @@ class _HomeViewState extends ConsumerState<HomeView> {
         await service.save();
       }
     } catch (e) {
-      if (context.mounted) _showError(context, 'Save error: $e');
+      if (context.mounted) _showError(context, 'Ошибка сохранения: $e');
       return;
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('Project saved'), duration: Duration(seconds: 2)),
+            content: Text('Проект сохранён'), duration: Duration(seconds: 2)),
       );
     }
   }
 
   Future<void> _openProject(BuildContext context) async {
     final result = await FilePicker.platform.pickFiles(
-      dialogTitle: 'Open Project',
+      dialogTitle: 'Открыть проект',
       type: FileType.custom,
       allowedExtensions: ['gpd'],
     );
@@ -229,13 +309,13 @@ class _HomeViewState extends ConsumerState<HomeView> {
     try {
       await ref.read(projectServiceProvider).load(path);
     } catch (e) {
-      if (context.mounted) _showError(context, 'Load error: $e');
+      if (context.mounted) _showError(context, 'Ошибка загрузки: $e');
       return;
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('Project loaded'), duration: Duration(seconds: 2)),
+            content: Text('Проект загружен'), duration: Duration(seconds: 2)),
       );
     }
   }
@@ -244,16 +324,16 @@ class _HomeViewState extends ConsumerState<HomeView> {
     showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('New Project'),
+        title: const Text('Новый проект'),
         content:
-            const Text('Create a new project? Unsaved changes will be lost.'),
+            const Text('Создать новый проект? Несохранённые изменения будут потеряны.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel')),
+              child: const Text('Отмена')),
           ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Create')),
+              child: const Text('Создать')),
         ],
       ),
     ).then((confirmed) {
@@ -273,7 +353,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
           .read(planExporterProvider)
           .printPlan(canvasRepaintKey, title: "Gaffer's Pad — Lighting Plan");
     } catch (e) {
-      if (context.mounted) _showError(context, 'Print error: $e');
+      if (context.mounted) _showError(context, 'Ошибка печати: $e');
     }
   }
 
@@ -291,7 +371,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
             overlapFraction: result.overlapFraction,
           );
     } catch (e) {
-      if (context.mounted) _showError(context, 'Tiled print error: $e');
+      if (context.mounted) _showError(context, 'Ошибка тайловой печати: $e');
     }
   }
 
@@ -303,25 +383,25 @@ class _HomeViewState extends ConsumerState<HomeView> {
     switch (config.format) {
       case DmxExportFormat.csv:
         path = await FilePicker.platform.saveFile(
-            dialogTitle: 'DMX Patch (CSV)',
+            dialogTitle: 'Патч DMX (CSV)',
             fileName: 'dmx_patch.csv',
             type: FileType.custom,
             allowedExtensions: ['csv']);
       case DmxExportFormat.grandMa2Xml:
         path = await FilePicker.platform.saveFile(
-            dialogTitle: 'DMX Patch (grandMA2)',
+            dialogTitle: 'Патч DMX (grandMA2)',
             fileName: 'dmx_patch_ma2.xml',
             type: FileType.custom,
             allowedExtensions: ['xml']);
       case DmxExportFormat.grandMa3Xml:
         path = await FilePicker.platform.saveFile(
-            dialogTitle: 'DMX Patch (grandMA3)',
+            dialogTitle: 'Патч DMX (grandMA3)',
             fileName: 'dmx_patch_ma3.xml',
             type: FileType.custom,
             allowedExtensions: ['xml']);
       case DmxExportFormat.excel:
         path = await FilePicker.platform.saveFile(
-            dialogTitle: 'DMX Patch (Excel)',
+            dialogTitle: 'Патч DMX (Excel)',
             fileName: 'dmx_patch.xlsx',
             type: FileType.custom,
             allowedExtensions: ['xlsx']);
@@ -331,11 +411,11 @@ class _HomeViewState extends ConsumerState<HomeView> {
       await ref.read(dmxPatchExporterProvider).export(path, config.format);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('DMX patch exported'),
+            content: Text('Патч DMX экспортирован'),
             duration: Duration(seconds: 2)));
       }
     } catch (e) {
-      if (context.mounted) _showError(context, 'DMX error: $e');
+      if (context.mounted) _showError(context, 'Ошибка DMX: $e');
     }
   }
 
@@ -357,7 +437,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
       switch (config.format) {
         case ShotListExportFormat.excel:
           final path = await FilePicker.platform.saveFile(
-              dialogTitle: 'Shot List (Excel)',
+              dialogTitle: 'Список кадров (Excel)',
               fileName: 'shot_list.xlsx',
               type: FileType.custom,
               allowedExtensions: ['xlsx']);
@@ -365,7 +445,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
           await exporter.exportToExcel(document, path);
         case ShotListExportFormat.pdf:
           final path = await FilePicker.platform.saveFile(
-              dialogTitle: 'Shot List (PDF)',
+              dialogTitle: 'Список кадров (PDF)',
               fileName: 'shot_list.pdf',
               type: FileType.custom,
               allowedExtensions: ['pdf']);
@@ -373,7 +453,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
           await exporter.exportToPdf(document, path);
         case ShotListExportFormat.batchPdf:
           final path = await FilePicker.platform.saveFile(
-              dialogTitle: 'PDF Album',
+              dialogTitle: 'PDF-альбом кадров',
               fileName: 'shot_album.pdf',
               type: FileType.custom,
               allowedExtensions: ['pdf']);
@@ -382,11 +462,11 @@ class _HomeViewState extends ConsumerState<HomeView> {
       }
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Shot list exported'),
+            content: Text('Список кадров экспортирован'),
             duration: Duration(seconds: 2)));
       }
     } catch (e) {
-      if (context.mounted) _showError(context, 'Export error: $e');
+      if (context.mounted) _showError(context, 'Ошибка экспорта: $e');
     }
   }
 
@@ -397,9 +477,78 @@ class _HomeViewState extends ConsumerState<HomeView> {
     ref.read(dxfImportApplierProvider).apply(result.walls);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Imported ${result.walls.length} walls'),
+          content: Text('Импортировано стен: ${result.walls.length}'),
           duration: const Duration(seconds: 3)));
     }
+  }
+
+  /// Диалог «Комната по размерам» (Этап 1): создаёт прямоугольную комнату
+  /// из четырёх стен одним undo-действием. Полная настройка — Этап 2.
+  Future<void> _showRoomBySizeDialog(BuildContext context) async {
+    final lengthCtrl = TextEditingController(text: '6.0');
+    final widthCtrl = TextEditingController(text: '4.0');
+    final heightCtrl = TextEditingController(text: '2.7');
+    final thicknessCtrl = TextEditingController(text: '0.1');
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Комната по размерам'),
+        content: SizedBox(
+          width: 300,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _roomField('Длина, м', lengthCtrl),
+              _roomField('Ширина, м', widthCtrl),
+              _roomField('Высота стен, м', heightCtrl),
+              _roomField('Толщина стен, м', thicknessCtrl),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Отмена')),
+          ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Создать комнату')),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    double parse(TextEditingController c, double fallback) =>
+        double.tryParse(c.text.trim().replaceAll(',', '.')) ?? fallback;
+    final length = parse(lengthCtrl, 6).clamp(0.5, 100).toDouble();
+    final width = parse(widthCtrl, 4).clamp(0.5, 100).toDouble();
+    final height = parse(heightCtrl, 2.7).clamp(0.5, 20).toDouble();
+    final thickness = parse(thicknessCtrl, 0.1).clamp(0.02, 2).toDouble();
+
+    final uuid = const Uuid();
+    Wall wall(Point a, Point b) => Wall(
+          id: uuid.v4(),
+          start: a,
+          end: b,
+          height: height,
+          thickness: thickness,
+        );
+    final walls = [
+      wall(const Point(0, 0), Point(length, 0)),
+      wall(Point(length, 0), Point(length, width)),
+      wall(Point(length, width), Point(0, width)),
+      wall(Point(0, width), const Point(0, 0)),
+    ];
+
+    final before = ref.read(sceneControllerProvider);
+    ref.read(undoManagerProvider.notifier).recordAction(before);
+    ref.read(sceneControllerProvider.notifier).update((s) {
+      var updated = s;
+      for (final w in walls) {
+        updated = updated.addWall(w);
+      }
+      return updated;
+    });
   }
 
   Future<void> _exportAnimation(BuildContext context) async {
@@ -411,7 +560,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
 
   Future<void> _exportCalendar(BuildContext context) async {
     final path = await FilePicker.platform.saveFile(
-        dialogTitle: 'Schedule (.ics)',
+        dialogTitle: 'Расписание (.ics)',
         fileName: 'schedule.ics',
         type: FileType.custom,
         allowedExtensions: ['ics']);
@@ -421,11 +570,11 @@ class _HomeViewState extends ConsumerState<HomeView> {
       await ref.read(calendarExporterProvider).saveICSFile(schedule, path);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Schedule exported'),
+            content: Text('Расписание экспортировано'),
             duration: Duration(seconds: 2)));
       }
     } catch (e) {
-      if (context.mounted) _showError(context, 'Error: $e');
+      if (context.mounted) _showError(context, 'Ошибка: $e');
     }
   }
 
@@ -560,25 +709,25 @@ class _MenuBar extends ConsumerWidget {
                   color: Color(0xFF4FC3F7))),
           const SizedBox(width: 16),
           // File menu
-          menuBtn('File', [
-            const PopupMenuItem(value: 'new', child: Text('New  Ctrl+N')),
-            const PopupMenuItem(value: 'open', child: Text('Open…  Ctrl+O')),
-            const PopupMenuItem(value: 'save', child: Text('Save  Ctrl+S')),
+          menuBtn('Файл', [
+            const PopupMenuItem(value: 'new', child: Text('Новый  Ctrl+N')),
+            const PopupMenuItem(value: 'open', child: Text('Открыть…  Ctrl+O')),
+            const PopupMenuItem(value: 'save', child: Text('Сохранить  Ctrl+S')),
             const PopupMenuDivider(),
             const PopupMenuItem(
-                value: 'import_dxf', child: Text('Import DXF…')),
+                value: 'import_dxf', child: Text('Импорт DXF…')),
             const PopupMenuDivider(),
             const PopupMenuItem(
-                value: 'export_plan', child: Text('Export Plan (PNG/PDF)…')),
+                value: 'export_plan', child: Text('План (PNG/PDF)…')),
             const PopupMenuItem(
-                value: 'export_tiled', child: Text('Tiled Print…')),
-            const PopupMenuItem(value: 'export_dmx', child: Text('DMX Patch…')),
+                value: 'export_tiled', child: Text('Тайловый план…')),
+            const PopupMenuItem(value: 'export_dmx', child: Text('Патч DMX…')),
             const PopupMenuItem(
-                value: 'export_shots', child: Text('Shot List…')),
+                value: 'export_shots', child: Text('Список кадров…')),
             const PopupMenuItem(
-                value: 'export_calendar', child: Text('Schedule (.ics)…')),
+                value: 'export_calendar', child: Text('Расписание (.ics)…')),
             const PopupMenuItem(
-                value: 'export_animation', child: Text('Animation (MP4)…')),
+                value: 'export_animation', child: Text('Анимация (MP4)…')),
           ], (v) {
             switch (v) {
               case 'new':
@@ -604,19 +753,19 @@ class _MenuBar extends ConsumerWidget {
             }
           }),
           // Edit menu
-          menuBtn('Edit', [
+          menuBtn('Правка', [
             PopupMenuItem(
                 value: 'undo',
                 enabled: ref.watch(undoManagerProvider).canUndo,
-                child: const Text('Undo  Ctrl+Z')),
+                child: const Text('Отменить  Ctrl+Z')),
             PopupMenuItem(
                 value: 'redo',
                 enabled: ref.watch(undoManagerProvider).canRedo,
-                child: const Text('Redo  Ctrl+Y')),
+                child: const Text('Повторить  Ctrl+Y')),
             const PopupMenuDivider(),
-            const PopupMenuItem(value: 'deselect', child: Text('Deselect All')),
+            const PopupMenuItem(value: 'deselect', child: Text('Снять выделение')),
             const PopupMenuDivider(),
-            const PopupMenuItem(value: 'delete', child: Text('Delete  Delete')),
+            const PopupMenuItem(value: 'delete', child: Text('Удалить  Delete')),
           ], (v) {
             switch (v) {
               case 'undo':
@@ -628,13 +777,13 @@ class _MenuBar extends ConsumerWidget {
             }
           }),
           // View menu
-          menuBtn('View', [
+          menuBtn('Вид', [
             const PopupMenuItem(
-                value: 'zoom_reset', child: Text('Reset Zoom  0')),
-            const PopupMenuItem(value: 'zoom_in', child: Text('Zoom In  +')),
-            const PopupMenuItem(value: 'zoom_out', child: Text('Zoom Out  -')),
+                value: 'zoom_reset', child: Text('Сбросить масштаб  0')),
+            const PopupMenuItem(value: 'zoom_in', child: Text('Увеличить  +')),
+            const PopupMenuItem(value: 'zoom_out', child: Text('Уменьшить  -')),
             const PopupMenuDivider(),
-            const PopupMenuItem(value: 'split', child: Text('Compare Scenes')),
+            const PopupMenuItem(value: 'split', child: Text('Сравнить сцены')),
           ], (v) {
             switch (v) {
               case 'zoom_reset':
@@ -652,19 +801,19 @@ class _MenuBar extends ConsumerWidget {
             }
           }),
           // Tools menu
-          menuBtn('Tools', [
-            const PopupMenuItem(value: 'select', child: Text('Select  V')),
-            const PopupMenuItem(value: 'wall', child: Text('Wall  W')),
-            const PopupMenuItem(value: 'door', child: Text('Door  D')),
-            const PopupMenuItem(value: 'window', child: Text('Window')),
-            const PopupMenuItem(value: 'fixture', child: Text('Fixture  F')),
-            const PopupMenuItem(value: 'actor', child: Text('Actor  A')),
-            const PopupMenuItem(value: 'camera', child: Text('Camera  C')),
+          menuBtn('Инструменты', [
+            const PopupMenuItem(value: 'select', child: Text('Выделение  V')),
+            const PopupMenuItem(value: 'wall', child: Text('Стена  W')),
+            const PopupMenuItem(value: 'door', child: Text('Дверь  D')),
+            const PopupMenuItem(value: 'window', child: Text('Окно  O')),
+            const PopupMenuItem(value: 'fixture', child: Text('Прибор  F')),
+            const PopupMenuItem(value: 'actor', child: Text('Актёр  A')),
+            const PopupMenuItem(value: 'camera', child: Text('Камера  C')),
             const PopupMenuDivider(),
             const PopupMenuItem(
-                value: 'measure', child: Text('Measurement  M')),
-            const PopupMenuItem(value: 'sketch', child: Text('Sketch  S')),
-            const PopupMenuItem(value: 'note', child: Text('Note  N')),
+                value: 'measure', child: Text('Измерение  M')),
+            const PopupMenuItem(value: 'sketch', child: Text('Эскиз  S')),
+            const PopupMenuItem(value: 'note', child: Text('Заметка  N')),
           ], (v) {
             switch (v) {
               case 'select':
@@ -695,11 +844,11 @@ class _MenuBar extends ConsumerWidget {
             }
           }),
           // Help menu
-          menuBtn('Help', [
-            const PopupMenuItem(value: 'onboarding', child: Text('Tutorial…')),
+          menuBtn('Справка', [
+            const PopupMenuItem(value: 'onboarding', child: Text('Обучение…')),
             const PopupMenuDivider(),
             const PopupMenuItem(
-                value: 'about', child: Text("About Gaffer's Pad")),
+                value: 'about', child: Text("О программе Gaffer's Pad")),
           ], (v) {
             switch (v) {
               case 'onboarding':
@@ -709,12 +858,10 @@ class _MenuBar extends ConsumerWidget {
                     context: context,
                     applicationName: "Gaffer's Pad",
                     applicationVersion: '1.0.0',
-                    applicationLegalese: 'Professional Lighting Layout Editor');
+                    applicationLegalese: 'Редактор схем освещения для кино и ТВ');
             }
           }),
           const Spacer(),
-          const CloudSyncStatusIndicator(),
-          const SizedBox(width: 8),
         ],
       ),
     );
@@ -728,9 +875,9 @@ class _Toolbar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final section = ref.watch(appSectionProvider);
     final activeTool = ref.watch(activeToolProvider);
     final undoState = ref.watch(undoManagerProvider);
-    final viewport = ref.watch(canvasControllerProvider);
     final isMeasuring = ref.watch(measurementToolProvider) != null;
     final isSketchActive = ref.watch(sketchToolActiveProvider);
     final isNoteActive = ref.watch(noteToolActiveProvider);
@@ -751,13 +898,15 @@ class _Toolbar extends ConsumerWidget {
           !isMeasuring &&
           !isSketchActive &&
           !isNoteActive;
+      final color =
+          isActive ? primary : const Color(0xFFC9C9C9);
       return Tooltip(
         message: label,
         child: InkWell(
           onTap: () => setTool(tool),
           child: Container(
-            width: 32,
             height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 9),
             decoration: BoxDecoration(
               color: isActive
                   ? primary.withValues(alpha: 0.2)
@@ -768,8 +917,15 @@ class _Toolbar extends ConsumerWidget {
               ),
             ),
             alignment: Alignment.center,
-            child: Icon(icon,
-                size: 18, color: isActive ? primary : const Color(0xFF9E9E9E)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16, color: color),
+                const SizedBox(width: 6),
+                Text(label,
+                    style: TextStyle(fontSize: 12.5, color: color)),
+              ],
+            ),
           ),
         ),
       );
@@ -777,18 +933,26 @@ class _Toolbar extends ConsumerWidget {
 
     Widget toggleBtn(
         IconData icon, String label, bool isActive, VoidCallback onTap) {
-      final color = isActive ? secondary : const Color(0xFF9E9E9E);
+      final color = isActive ? secondary : const Color(0xFFC9C9C9);
       return Tooltip(
         message: label,
         child: InkWell(
           onTap: onTap,
           child: Container(
-            width: 32,
             height: 40,
+            padding: const EdgeInsets.symmetric(horizontal: 9),
             color:
                 isActive ? color.withValues(alpha: 0.15) : Colors.transparent,
             alignment: Alignment.center,
-            child: Icon(icon, size: 18, color: color),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16, color: color),
+                const SizedBox(width: 6),
+                Text(label,
+                    style: TextStyle(fontSize: 12.5, color: color)),
+              ],
+            ),
           ),
         ),
       );
@@ -800,57 +964,78 @@ class _Toolbar extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
         children: [
-          toolBtn(Icons.open_with, 'Select (V)', ActiveTool.select),
-          toolBtn(Icons.straighten, 'Wall (W)', ActiveTool.wall),
-          toolBtn(Icons.door_front_door_outlined, 'Door (D)', ActiveTool.door),
-          toolBtn(Icons.window_outlined, 'Window (O)', ActiveTool.window),
-          toolBtn(Icons.lightbulb_outline, 'Fixture (F)', ActiveTool.fixture),
-          toolBtn(Icons.person_outline, 'Actor (A)', ActiveTool.actor),
-          toolBtn(Icons.camera_alt_outlined, 'Camera (C)', ActiveTool.camera),
-          Container(
-              width: 1,
-              height: 24,
-              color: Colors.white12,
-              margin: const EdgeInsets.symmetric(horizontal: 6)),
-          toggleBtn(Icons.square_foot_outlined, 'Measure (M)', isMeasuring, () {
-            if (isMeasuring) {
-              ref.read(measurementToolProvider.notifier).state = null;
-            } else {
-              ref.read(measurementToolProvider.notifier).state =
-                  createMeasurementTool(ref);
-            }
-          }),
-          toggleBtn(Icons.edit_outlined, 'Sketch (S)', isSketchActive, () {
-            ref.read(sketchToolActiveProvider.notifier).state = !isSketchActive;
-          }),
-          toggleBtn(Icons.sticky_note_2_outlined, 'Note (N)', isNoteActive, () {
-            ref.read(noteToolActiveProvider.notifier).state = !isNoteActive;
-          }),
+          if (section != AppSection.script &&
+              section != AppSection.export)
+            toolBtn(Icons.open_with, 'Выделение (V)', ActiveTool.select),
+          if (section == AppSection.location)
+            toolBtn(Icons.straighten, 'Стена (W)', ActiveTool.wall),
+          if (section == AppSection.location)
+            toolBtn(
+                Icons.door_front_door_outlined, 'Дверь (D)', ActiveTool.door),
+          if (section == AppSection.location)
+            toolBtn(
+                Icons.window_outlined, 'Окно (O)', ActiveTool.window),
+          if (section == AppSection.light)
+            toolBtn(
+                Icons.lightbulb_outline, 'Прибор (F)', ActiveTool.fixture),
+          if (section == AppSection.mise)
+            toolBtn(Icons.person_outline, 'Актёр (A)', ActiveTool.actor),
+          if (section == AppSection.board)
+            toolBtn(
+                Icons.camera_alt_outlined, 'Камера (C)', ActiveTool.camera),
+          if (section == AppSection.location)
+            Container(
+                width: 1,
+                height: 24,
+                color: Colors.white12,
+                margin: const EdgeInsets.symmetric(horizontal: 6)),
+          if (section == AppSection.location)
+            toggleBtn(Icons.square_foot_outlined, 'Измерение (M)', isMeasuring,
+                () {
+              if (isMeasuring) {
+                ref.read(measurementToolProvider.notifier).state = null;
+              } else {
+                ref.read(measurementToolProvider.notifier).state =
+                    createMeasurementTool(ref);
+              }
+            }),
+          if (section == AppSection.location)
+            toggleBtn(Icons.edit_outlined, 'Эскиз (S)', isSketchActive, () {
+              ref.read(sketchToolActiveProvider.notifier).state =
+                  !isSketchActive;
+            }),
+          if (section == AppSection.location)
+            toggleBtn(Icons.sticky_note_2_outlined, 'Заметка (N)',
+                isNoteActive, () {
+              ref.read(noteToolActiveProvider.notifier).state = !isNoteActive;
+            }),
           Container(
               width: 1,
               height: 24,
               color: Colors.white12,
               margin: const EdgeInsets.symmetric(horizontal: 6)),
           Tooltip(
-            message: 'Undo  Ctrl+Z',
-            child: IconButton(
-              icon: const Icon(Icons.undo, size: 18),
+            message: 'Отменить  Ctrl+Z',
+            child: TextButton.icon(
               onPressed: undoState.canUndo
                   ? () => ref.read(undoManagerProvider.notifier).undo()
                   : null,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              padding: EdgeInsets.zero,
+              icon: const Icon(Icons.undo, size: 16),
+              label: const Text('Отменить', style: TextStyle(fontSize: 12.5)),
+              style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8)),
             ),
           ),
           Tooltip(
-            message: 'Redo  Ctrl+Y',
-            child: IconButton(
-              icon: const Icon(Icons.redo, size: 18),
+            message: 'Повторить  Ctrl+Y',
+            child: TextButton.icon(
               onPressed: undoState.canRedo
                   ? () => ref.read(undoManagerProvider.notifier).redo()
                   : null,
-              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-              padding: EdgeInsets.zero,
+              icon: const Icon(Icons.redo, size: 16),
+              label: const Text('Повторить', style: TextStyle(fontSize: 12.5)),
+              style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 8)),
             ),
           ),
           const Spacer(),
@@ -859,25 +1044,9 @@ class _Toolbar extends ConsumerWidget {
               height: 24,
               color: Colors.white12,
               margin: const EdgeInsets.symmetric(horizontal: 6)),
+          // Масштаб НЕ дублируем здесь: единственный индикатор — в статус-строке.
           Tooltip(
-            message: 'Reset zoom  0',
-            child: InkWell(
-              onTap: () =>
-                  ref.read(canvasControllerProvider.notifier).resetZoom(),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text(
-                  '${(viewport.zoom * 100).round()}%',
-                  style: const TextStyle(
-                      fontSize: 11,
-                      color: Color(0xFF9E9E9E),
-                      fontFamily: 'monospace'),
-                ),
-              ),
-            ),
-          ),
-          Tooltip(
-            message: 'Fit view',
+            message: 'Вписать вид (0)',
             child: IconButton(
               icon: const Icon(Icons.fit_screen, size: 16),
               onPressed: () =>
@@ -886,51 +1055,27 @@ class _Toolbar extends ConsumerWidget {
               padding: EdgeInsets.zero,
             ),
           ),
-          Container(
-              width: 1,
-              height: 24,
-              color: Colors.white12,
-              margin: const EdgeInsets.symmetric(horizontal: 6)),
-          Tooltip(
-            message: 'Compare Scenes',
-            child: IconButton(
-              icon: Icon(Icons.compare,
-                  size: 18, color: splitState.isActive ? primary : null),
-              onPressed: () =>
-                  ref.read(splitViewControllerProvider.notifier).toggle(),
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-              padding: EdgeInsets.zero,
+          if (section == AppSection.board || section == AppSection.light) ...[
+            Container(
+                width: 1,
+                height: 24,
+                color: Colors.white12,
+                margin: const EdgeInsets.symmetric(horizontal: 6)),
+            Tooltip(
+              message: 'Сравнить сцены',
+              child: TextButton.icon(
+                onPressed: () =>
+                    ref.read(splitViewControllerProvider.notifier).toggle(),
+                icon: Icon(Icons.compare,
+                    size: 16,
+                    color: splitState.isActive ? primary : null),
+                label: const Text('Сравнить сцены',
+                    style: TextStyle(fontSize: 12.5)),
+                style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8)),
+              ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LeftPanel extends StatefulWidget {
-  const _LeftPanel();
-
-  @override
-  State<_LeftPanel> createState() => _LeftPanelState();
-}
-
-class _LeftPanelState extends State<_LeftPanel> {
-  static const double _navHeight = 200.0;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 220,
-      decoration: const BoxDecoration(
-        color: Color(0xFF222222),
-        border: Border(right: BorderSide(color: Colors.white10)),
-      ),
-      child: const Column(
-        children: [
-          Expanded(child: _LibraryPanel()),
-          Divider(height: 1, color: Colors.white12),
-          SizedBox(height: _navHeight, child: _SceneNavigator()),
+          ],
         ],
       ),
     );
@@ -969,7 +1114,7 @@ class _LibraryPanelState extends ConsumerState<_LibraryPanel> {
             controller: _searchCtrl,
             style: const TextStyle(fontSize: 12),
             decoration: InputDecoration(
-              hintText: 'Search fixtures…',
+              hintText: 'Поиск приборов…',
               isDense: true,
               prefixIcon: const Icon(Icons.search, size: 16),
               suffixIcon: _query.isNotEmpty
@@ -989,7 +1134,7 @@ class _LibraryPanelState extends ConsumerState<_LibraryPanel> {
           child: library.when(
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (e, _) => Center(
-                child: Text('Error: $e', style: const TextStyle(fontSize: 11))),
+                child: Text('Ошибка: $e', style: const TextStyle(fontSize: 11))),
             data: (entries) {
               final filtered = _query.isEmpty
                   ? entries
@@ -1149,7 +1294,7 @@ class _SceneNavigator extends ConsumerWidget {
               const Icon(Icons.movie_filter_outlined,
                   size: 12, color: Colors.white38),
               const SizedBox(width: 4),
-              const Text('Scenes',
+              const Text('Сцены',
                   style: TextStyle(
                       fontSize: 10,
                       color: Colors.white38,
@@ -1159,7 +1304,7 @@ class _SceneNavigator extends ConsumerWidget {
               InkWell(
                 onTap: () => ref
                     .read(shotControllerProvider.notifier)
-                    .addScene('Scene ${project.scenes.length + 1}'),
+                    .addScene('Сцена ${project.scenes.length + 1}'),
                 child: const Icon(Icons.add, size: 14, color: Colors.white38),
               ),
             ],
@@ -1231,11 +1376,11 @@ class _SceneRow extends ConsumerWidget {
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Rename Scene'),
+        title: const Text('Переименовать сцену'),
         content: TextField(controller: ctrl, autofocus: true),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(ctx), child: const Text('Отмена')),
           ElevatedButton(
             onPressed: () {
               Navigator.pop(ctx);
@@ -1245,7 +1390,7 @@ class _SceneRow extends ConsumerWidget {
                     .renameScene(scene.id, ctrl.text.trim());
               }
             },
-            child: const Text('Rename'),
+            child: const Text('Переименовать'),
           ),
         ],
       ),
@@ -1349,7 +1494,7 @@ class _StatusBar extends ConsumerWidget {
           ],
           const Spacer(),
           Text(
-            'Zoom: ${(viewport.zoom * 100).round()}%',
+            'Масштаб: ${(viewport.zoom * 100).round()}%',
             style: const TextStyle(fontSize: 10, color: Color(0xFF666666)),
           ),
           const SizedBox(width: 10),
@@ -1402,7 +1547,7 @@ class _PropertiesPanel extends ConsumerWidget {
 
     if (panel == null) return const SizedBox.shrink();
 
-    return SizedBox(width: 260, child: panel);
+    return SizedBox(width: double.infinity, child: panel);
   }
 }
 
@@ -1468,7 +1613,7 @@ class _TiledPrintDialogState extends State<_TiledPrintDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Tiled Print'),
+      title: const Text('Тайловый план'),
       content: SizedBox(
         width: 320,
         child: Column(
@@ -1480,7 +1625,7 @@ class _TiledPrintDialogState extends State<_TiledPrintDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Columns', style: TextStyle(fontSize: 12)),
+                      const Text('Столбцы', style: TextStyle(fontSize: 12)),
                       Slider(
                         value: _tilesX.toDouble(),
                         min: 1,
@@ -1497,7 +1642,7 @@ class _TiledPrintDialogState extends State<_TiledPrintDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Rows', style: TextStyle(fontSize: 12)),
+                      const Text('Строки', style: TextStyle(fontSize: 12)),
                       Slider(
                         value: _tilesY.toDouble(),
                         min: 1,
@@ -1548,7 +1693,7 @@ class _TiledPrintDialogState extends State<_TiledPrintDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel')),
+            child: const Text('Отмена')),
         ElevatedButton(
           onPressed: () => Navigator.pop(
             context,
@@ -1604,7 +1749,7 @@ class _DmxExportDialogState extends State<_DmxExportDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel')),
+            child: const Text('Отмена')),
         ElevatedButton(
           onPressed: () => Navigator.pop(context, _DmxExportConfig(_format)),
           child: const Text('Export'),
@@ -1634,7 +1779,7 @@ class _ShotListExportDialogState extends State<_ShotListExportDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Export Shot List'),
+      title: const Text('Экспорт списка кадров'),
       content: DropdownButtonFormField<ShotListExportFormat>(
         initialValue: _format,
         decoration: const InputDecoration(labelText: 'Format'),
@@ -1644,7 +1789,7 @@ class _ShotListExportDialogState extends State<_ShotListExportDialog> {
           DropdownMenuItem(value: ShotListExportFormat.pdf, child: Text('PDF')),
           DropdownMenuItem(
               value: ShotListExportFormat.batchPdf,
-              child: Text('PDF Album (all shots)')),
+              child: Text('PDF-альбом (все кадры)')),
         ],
         onChanged: (v) {
           if (v != null) setState(() => _format = v);
@@ -1653,13 +1798,544 @@ class _ShotListExportDialogState extends State<_ShotListExportDialog> {
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel')),
+            child: const Text('Отмена')),
         ElevatedButton(
           onPressed: () =>
               Navigator.pop(context, _ShotListExportConfig(_format)),
-          child: const Text('Export'),
+          child: const Text('Экспорт'),
         ),
       ],
+    );
+  }
+}
+
+// ── Этап 1 редизайна: вкладки разделов и их панели ─────────────────────────
+
+Widget _roomField(String label, TextEditingController controller) {
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: InputDecoration(
+          labelText: label, border: const OutlineInputBorder(), isDense: true),
+    ),
+  );
+}
+
+/// Вкладки этапов препродакшна: Сценарий → Локация → Мизансцена →
+/// Раскадровка → Свет → Экспорт.
+class _SectionTabs extends ConsumerWidget {
+  const _SectionTabs();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final section = ref.watch(appSectionProvider);
+
+    void selectSection(AppSection s) {
+      ref.read(appSectionProvider.notifier).state = s;
+      // Инструмент чужого раздела не должен остаться активным.
+      ref.read(activeToolProvider.notifier).state = ActiveTool.select;
+      ref.read(measurementToolProvider.notifier).state = null;
+      ref.read(noteToolActiveProvider.notifier).state = false;
+      ref.read(sketchToolActiveProvider.notifier).state = false;
+    }
+
+    return Container(
+      color: const Color(0xFF212329),
+      padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
+      child: Row(
+        children: [
+          for (final s in AppSection.values) ...[
+            InkWell(
+              onTap: () => selectSection(s),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                decoration: BoxDecoration(
+                  color: s == section
+                      ? const Color(0xFF2A2A2A)
+                      : Colors.transparent,
+                  border: Border(
+                    top: BorderSide(
+                        color: s == section
+                            ? const Color(0xFF4FC3F7)
+                            : Colors.transparent,
+                        width: 2),
+                    left: const BorderSide(color: Colors.white10),
+                    right: const BorderSide(color: Colors.white10),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 18,
+                      height: 18,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: s == section
+                            ? const Color(0xFF2B7BBB)
+                            : const Color(0xFF151515),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Text('${s.number}',
+                          style: const TextStyle(
+                              fontSize: 11, color: Colors.white)),
+                    ),
+                    const SizedBox(width: 7),
+                    Text(s.label,
+                        style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: s == section
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: s == section
+                                ? Colors.white
+                                : const Color(0xFF9E9E9E))),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(width: 2),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Строка «Сейчас: …» — одно предложение-подсказка текущего шага.
+class _HintBar extends ConsumerWidget {
+  const _HintBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final section = ref.watch(appSectionProvider);
+    final scene = ref.watch(sceneControllerProvider);
+    final locationEmpty = scene.walls.isEmpty &&
+        scene.openings.isEmpty &&
+        scene.furniture.isEmpty;
+    final text = section == AppSection.location && locationEmpty
+        ? 'создайте комнату по размерам или нарисуйте стену (W).'
+        : section.hint;
+
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFF1B2A38),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      child: Text.rich(
+        TextSpan(children: [
+          const TextSpan(
+              text: 'Сейчас: ',
+              style: TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
+          TextSpan(text: text, style: const TextStyle(color: Color(0xFFBFE3F7))),
+        ]),
+        style: const TextStyle(fontSize: 12.5),
+      ),
+    );
+  }
+}
+
+/// Левая панель активного раздела.
+class _SectionLeftPanel extends StatelessWidget {
+  final AppSection section;
+  final VoidCallback onImportDxf;
+  final VoidCallback onRoomBySize;
+
+  const _SectionLeftPanel({
+    required this.section,
+    required this.onImportDxf,
+    required this.onRoomBySize,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget child = switch (section) {
+      AppSection.script => const _SceneNavigator(),
+      AppSection.location =>
+        _LocationLeftPanel(onImportDxf: onImportDxf, onRoomBySize: onRoomBySize),
+      AppSection.mise => const _ActorsPanel(),
+      AppSection.board => const _ShotsPanel(),
+      AppSection.light => const _LibraryPanel(),
+      AppSection.export => const SizedBox.shrink(),
+    };
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: Color(0xFF222222),
+        border: Border(right: BorderSide(color: Colors.white10)),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Левая панель «Локации»: этажи и быстрые действия. Каталога приборов здесь нет.
+class _LocationLeftPanel extends ConsumerWidget {
+  final VoidCallback onImportDxf;
+  final VoidCallback onRoomBySize;
+  const _LocationLeftPanel(
+      {required this.onImportDxf, required this.onRoomBySize});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scene = ref.watch(sceneControllerProvider);
+    return Padding(
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('ЭТАЖИ',
+              style: TextStyle(
+                  fontSize: 11, color: Color(0xFF9E9E9E), letterSpacing: 0.8)),
+          const SizedBox(height: 6),
+          if (scene.floors.isEmpty)
+            const Text('Этажи не заведены (все объекты на одном уровне).',
+                style: TextStyle(fontSize: 12, color: Color(0xFF9E9E9E))),
+          for (final floor in scene.floors)
+            InkWell(
+              onTap: () => ref
+                  .read(sceneControllerProvider.notifier)
+                  .update((s) => s.setActiveFloor(floor.id)),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: scene.activeFloorId == floor.id
+                      ? const Color(0xFF2B7BBB).withValues(alpha: 0.35)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text('${floor.name} · ${floor.elevationM.toStringAsFixed(1)} м',
+                    style: const TextStyle(fontSize: 13)),
+              ),
+            ),
+          const SizedBox(height: 14),
+          OutlinedButton(
+              onPressed: onRoomBySize,
+              child: const Text('Комната по размерам…')),
+          const SizedBox(height: 6),
+          OutlinedButton(
+              onPressed: onImportDxf, child: const Text('Импорт DXF…')),
+          const SizedBox(height: 14),
+          const Text(
+              'План-подложка с калибровкой масштаба — Этап 2. Геометрия редактируется только здесь; в других разделах она заблокирована.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF9E9E9E))),
+        ],
+      ),
+    );
+  }
+}
+
+/// Левая панель «Мизансцены»: актёры текущей сцены.
+class _ActorsPanel extends ConsumerWidget {
+  const _ActorsPanel();
+
+  static const _palette = [
+    Color(0xFFE5534B),
+    Color(0xFF4FC3F7),
+    Color(0xFF57AB5A),
+    Color(0xFFD29922),
+    Color(0xFFB07FE8),
+    Color(0xFFE88BB0),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scene = ref.watch(sceneControllerProvider);
+    if (scene.actors.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(12),
+        child: Text(
+            'Актёров нет. Нажмите «Актёр (A)» и кликните по плану, чтобы поставить первого.',
+            style: TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E))),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(6),
+      children: [
+        for (var i = 0; i < scene.actors.length; i++)
+          InkWell(
+            onTap: () => ref
+                .read(selectionControllerProvider.notifier)
+                .selectOne(SelectedObject(
+                    id: scene.actors[i].id,
+                    type: SelectionType.actor,
+                    index: i)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5, horizontal: 6),
+              child: Row(
+                children: [
+                  Icon(Icons.circle,
+                      size: 12,
+                      color: _palette[i % _palette.length]),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: Text(scene.actors[i].name,
+                          style: const TextStyle(fontSize: 13))),
+                  Text('рост ${scene.actors[i].height.toStringAsFixed(2)} м',
+                      style: const TextStyle(
+                          fontSize: 11, color: Color(0xFF9E9E9E))),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Левая панель «Раскадровки»: сцены и кадры.
+class _ShotsPanel extends ConsumerWidget {
+  const _ShotsPanel();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final project = ref.watch(shotControllerProvider);
+    if (project.scenes.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(12),
+        child: Text('Кадров нет. Добавьте кадр кнопкой «+ Кадр» на панели инструментов.',
+            style: TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E))),
+      );
+    }
+    return ListView(
+      padding: const EdgeInsets.all(6),
+      children: [
+        for (final scene in project.scenes) ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
+            child: Text(scene.name,
+                style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFFCCCCCC))),
+          ),
+          if (scene.shots.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: Text('кадров нет',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF9E9E9E))),
+            ),
+          for (final shot in scene.shots)
+            InkWell(
+              onTap: () => ref
+                  .read(shotControllerProvider.notifier)
+                  .switchToShot(shot.id),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: shot.id == project.currentShotId
+                      ? const Color(0xFF2B7BBB).withValues(alpha: 0.35)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text('${shot.number} · ${shot.description}',
+                    style: const TextStyle(fontSize: 13), maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Центр раздела «Сценарий»: выбранная сцена; импорт — Этап 7.
+class _ScriptSectionView extends ConsumerWidget {
+  const _ScriptSectionView();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final project = ref.watch(shotControllerProvider);
+    if (project.scenes.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Сценария пока нет',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 8),
+              const Text(
+                  'Импорт TXT/DOCX/FDX появится на Этапе 7. Сейчас можно создать сцену вручную.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFF9E9E9E))),
+              const SizedBox(height: 14),
+              ElevatedButton(
+                onPressed: () => ref
+                    .read(shotControllerProvider.notifier)
+                    .addScene('Сцена ${project.scenes.length + 1}'),
+                child: const Text('＋ Сцена вручную'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final current = project.scenes.firstWhere(
+      (s) => s.id == project.currentSceneId,
+      orElse: () => project.scenes.first,
+    );
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Text(current.name,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Text(current.description.isEmpty ? '(без описания)' : current.description,
+            style: const TextStyle(color: Color(0xFFCCCCCC))),
+        const SizedBox(height: 16),
+        Text('Кадров в сцене: ${current.shots.length}',
+            style: const TextStyle(color: Color(0xFF9E9E9E))),
+        const SizedBox(height: 6),
+        for (final shot in current.shots)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
+            child: Text('Кадр ${shot.number} — ${shot.description}',
+                style: const TextStyle(fontSize: 13)),
+          ),
+        const SizedBox(height: 18),
+        const Text(
+            'Разбор сценария на действия и реплики с ручной правкой — Этап 7. Пока сцены задаются вручную во вкладке слева.',
+            style: TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E))),
+      ],
+    );
+  }
+}
+
+/// Центр раздела «Экспорт»: существующие действия экспорта, без изменений логики.
+class _ExportSectionView extends StatelessWidget {
+  final VoidCallback onExportPlan;
+  final VoidCallback onExportTiled;
+  final VoidCallback onExportDmx;
+  final VoidCallback onExportShots;
+  final VoidCallback onExportCalendar;
+  final VoidCallback onExportAnimation;
+
+  const _ExportSectionView({
+    required this.onExportPlan,
+    required this.onExportTiled,
+    required this.onExportDmx,
+    required this.onExportShots,
+    required this.onExportCalendar,
+    required this.onExportAnimation,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget row(String title, String subtitle, VoidCallback onTap,
+        {bool enabled = true}) {
+      return Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFF26282E),
+          border: Border.all(color: Colors.white10),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title,
+                      style: const TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(subtitle,
+                      style: const TextStyle(
+                          fontSize: 12.5, color: Color(0xFF9E9E9E))),
+                ],
+              ),
+            ),
+            ElevatedButton(
+                onPressed: enabled ? onTap : null,
+                child: const Text('Создать…')),
+          ],
+        ),
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.all(18),
+      children: [
+        row('Режиссёрский PDF', 'По кадрам: номер, миниатюра, план, крупность, камера, движение, реплики. Появится на Этапе 7.', () {}, enabled: false),
+        row('Планы и печать', 'PNG/PDF по текущей сцене.', onExportPlan),
+        row('Тайловый план', 'Многостраничная печать на A4/A3.', onExportTiled),
+        row('Патч DMX', 'CSV / grandMA2 / grandMA3 XML / Excel.', onExportDmx),
+        row('Список кадров (shot list)', 'Excel или PDF/album.', onExportShots),
+        row('Расписание съёмок (.ics)', 'Календарный файл.', onExportCalendar),
+        row('Анимация (MP4)', 'Видеоролик через ffmpeg.', onExportAnimation),
+        const SizedBox(height: 8),
+        const Text(
+            'Если данных для документа не хватает, приложение покажет ошибку вместо пустого файла.',
+            style: TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E))),
+      ],
+    );
+  }
+}
+
+/// Пустое состояние «Локации»: первое действие вместо голой сетки.
+class _LocationEmptyState extends StatelessWidget {
+  final VoidCallback onRoomBySize;
+  final VoidCallback onWallTool;
+  final VoidCallback onImportDxf;
+
+  const _LocationEmptyState({
+    required this.onRoomBySize,
+    required this.onWallTool,
+    required this.onImportDxf,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 460),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: const Color(0xFF26282E).withValues(alpha: 0.95),
+            border: Border.all(color: const Color(0xFF4FC3F7)),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Локации ещё нет',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              const Text(
+                  'Создайте комнату по размерам или нарисуйте первую стену. Точную длину стены можно будет задать в свойствах.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFFCCCCCC))),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                alignment: WrapAlignment.center,
+                children: [
+                  ElevatedButton(
+                      onPressed: onRoomBySize,
+                      child: const Text('Комната по размерам…')),
+                  OutlinedButton(
+                      onPressed: onWallTool,
+                      child: const Text('Стена (W)')),
+                  OutlinedButton(
+                      onPressed: onImportDxf,
+                      child: const Text('Импорт DXF…')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

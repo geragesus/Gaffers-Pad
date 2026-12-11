@@ -11,7 +11,12 @@ import 'animation_engine.dart';
 // но для использования здесь импортируем через отдельный провайдер.
 // Используем late import чтобы избежать циклических зависимостей.
 import '../views/canvas/canvas_view.dart'
-    show activeToolProvider, ActiveTool, noteToolActiveProvider;
+    show
+        activeToolProvider,
+        ActiveTool,
+        noteToolActiveProvider,
+        measurementToolProvider,
+        sketchToolActiveProvider;
 
 /// Обработчик горячих клавиш приложения.
 ///
@@ -63,6 +68,15 @@ class AppKeyboardShortcuts extends ConsumerWidget {
     final ctrl = HardwareKeyboard.instance.isControlPressed;
     final shift = HardwareKeyboard.instance.isShiftPressed;
     final key = event.logicalKey;
+
+    // ── Escape: всегда возвращаемся к инструменту «Выделение» ──────────
+    if (key == LogicalKeyboardKey.escape) {
+      ref.read(activeToolProvider.notifier).state = ActiveTool.select;
+      ref.read(measurementToolProvider.notifier).state = null;
+      ref.read(noteToolActiveProvider.notifier).state = false;
+      ref.read(sketchToolActiveProvider.notifier).state = false;
+      return KeyEventResult.handled;
+    }
 
     // ── Ctrl+Z: Undo ──────────────────────────────────────────────────────
     if (ctrl && !shift && key == LogicalKeyboardKey.keyZ) {

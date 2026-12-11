@@ -408,7 +408,7 @@ class _ExpandedTimelineState extends ConsumerState<_ExpandedTimeline> {
         color: const Color(0xFF2A2A2A),
         alignment: Alignment.centerLeft,
         padding: const EdgeInsets.only(left: 8),
-        child: const Text('Object / Property',
+        child: const Text('Объект / свойство',
             style: TextStyle(
                 fontSize: 9, color: AppTheme.textDisabled, letterSpacing: 0.8)),
       ),
