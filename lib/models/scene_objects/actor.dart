@@ -9,6 +9,8 @@ class Actor {
   final Point position; // метры
   final double rotation; // градусы (0-360), направление взгляда
   final double height; // метры, по умолчанию 1.75
+  /// Вариант 3D-модели: 'm' (мужчина) или 'f' (женщина); старые файлы — 'm'.
+  final String modelVariant;
   /// ID этажа, к которому принадлежит объект (null = виден на всех этажах)
   final String? floorId;
 
@@ -18,6 +20,7 @@ class Actor {
     required this.position,
     this.rotation = 0.0,
     this.height = 1.75,
+    this.modelVariant = 'm',
     this.floorId,
   });
 
@@ -27,6 +30,7 @@ class Actor {
     Point? position,
     double? rotation,
     double? height,
+    String? modelVariant,
     String? floorId,
     bool clearFloorId = false,
   }) =>
@@ -36,6 +40,7 @@ class Actor {
         position: position ?? this.position,
         rotation: rotation ?? this.rotation,
         height: height ?? this.height,
+        modelVariant: modelVariant ?? this.modelVariant,
         floorId: clearFloorId ? null : floorId ?? this.floorId,
       );
 
@@ -45,6 +50,7 @@ class Actor {
         position: Point.fromJson(json['position'] as Map<String, dynamic>),
         rotation: (json['rotation'] as num).toDouble(),
         height: (json['height'] as num).toDouble(),
+        modelVariant: json['model'] as String? ?? 'm',
         floorId: json['floorId'] as String?,
       );
 
@@ -54,6 +60,7 @@ class Actor {
         'position': position.toJson(),
         'rotation': rotation,
         'height': height,
+        if (modelVariant != 'm') 'model': modelVariant,
         if (floorId != null) 'floorId': floorId,
       };
 

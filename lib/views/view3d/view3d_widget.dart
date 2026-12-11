@@ -38,6 +38,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   String? _error;
   int? _fps;
   String _counts = '';
+  String _gizmoMode = 'move'; // 'move' | 'rotate' | 'off'
 
   @override
   void initState() {
@@ -81,6 +82,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       case 'ready':
         _ready = true;
         _sendScene();
+        _sendTransformMode();
         if (ref.read(heavy3DProvider)) _sendHeavy();
       case 'heavyKey':
         ref.read(heavy3DProvider.notifier).state =
@@ -105,6 +107,11 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
           decoded['id'] as String?,
           (decoded['x'] as num?)?.toDouble(),
           (decoded['y'] as num?)?.toDouble(),
+        );
+      case 'rotate':
+        _applyRotate(
+          decoded['id'] as String?,
+          (decoded['rotation'] as num?)?.toDouble(),
         );
     }
   }
@@ -187,6 +194,42 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     ref.read(sceneControllerProvider.notifier).setState(next);
   }
 
+  void _applyRotate(String? id, double? rotation) {
+    if (id == null || rotation == null) return;
+    final scene = ref.read(sceneControllerProvider);
+    SceneState? next;
+    final fui = scene.furniture.indexWhere((f) => f.id == id);
+    if (fui >= 0 && !scene.furniture[fui].locked) {
+      next = scene.updateFurnitureAt(
+          fui, scene.furniture[fui].copyWith(rotation: rotation));
+    }
+    final fi = scene.fixtures.indexWhere((f) => f.id == id);
+    if (next == null && fi >= 0) {
+      next = scene.updateFixtureAt(
+          fi, scene.fixtures[fi].copyWith(rotation: rotation));
+    }
+    final ai = scene.actors.indexWhere((a) => a.id == id);
+    if (next == null && ai >= 0) {
+      next = scene.updateActorAt(
+          ai, scene.actors[ai].copyWith(rotation: rotation));
+    }
+    final ci = scene.cameras.indexWhere((c) => c.id == id);
+    if (next == null && ci >= 0) {
+      next = scene.updateCameraAt(
+          ci, scene.cameras[ci].copyWith(rotation: rotation));
+    }
+    if (next == null) return;
+    ref.read(undoManagerProvider.notifier).recordAction(scene);
+    ref.read(sceneControllerProvider.notifier).setState(next);
+  }
+
+  Future<void> _sendTransformMode() async {
+    try {
+      await _controller.executeScript(
+          "window.__gaffer3d && window.__gaffer3d.setTransformMode('$_gizmoMode');");
+    } catch (_) {}
+  }
+
   Future<void> _sendScene() async {
     if (!_ready || _error != null) return;
     final scene = ref.read(sceneControllerProvider);
@@ -261,39 +304,116 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
                       fontSize: 11.5, color: Color(0xFF9E9E9E))),
             ],
             const Spacer(),
-            TextButton.icon(
-              onPressed: () {
-                ref.read(heavy3DProvider.notifier).state =
-                    !ref.read(heavy3DProvider);
-                _sendHeavy();
-              },
-              icon: Icon(
-                  ref.watch(heavy3DProvider)
-                      ? Icons.check_box
-                      : Icons.lightbulb_outline,
-                  size: 16),
-              label: const Text('Тяжёлая сцена: 20 приборов',
-                  style: TextStyle(fontSize: 12.5)),
-            ),
-            TextButton.icon(
-              onPressed: () async {
-                try {
-                  await _controller.executeScript(
-                      'window.__gaffer3d && window.__gaffer3d.resetCamera();');
-                } catch (_) {}
-              },
-              icon: const Icon(Icons.center_focus_strong, size: 16),
-              label: const Text('Сброс камеры',
-                  style: TextStyle(fontSize: 12.5)),
-            ),
           ]),
         ),
         Expanded(
-          child: _controller.value.isInitialized
-              ? Webview(_controller)
-              : const Center(child: CircularProgressIndicator()),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: _controller.value.isInitialized
+                    ? Webview(_controller)
+                    : const Center(child: CircularProgressIndicator()),
+              ),
+              // Плавающая вертикальная панель инструментов вьюпорта (Photoshop-стиль):
+              // режим гизмо, тяжёлая сцена, сброс камеры — слева поверх 3D.
+              Positioned(
+                left: 10,
+                top: 10,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xE61E2024),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.white12),
+                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _floatBtn(
+                        icon: Icons.open_with,
+                        tooltip: 'Перемещение (гизмо)',
+                        active: _gizmoMode == 'move',
+                        onTap: () {
+                          setState(() => _gizmoMode = 'move');
+                          _sendTransformMode();
+                        },
+                      ),
+                      _floatBtn(
+                        icon: Icons.autorenew,
+                        tooltip: 'Вращение (гизмо)',
+                        active: _gizmoMode == 'rotate',
+                        onTap: () {
+                          setState(() => _gizmoMode = 'rotate');
+                          _sendTransformMode();
+                        },
+                      ),
+                      _floatBtn(
+                        icon: Icons.visibility_off_outlined,
+                        tooltip: 'Гизмо выкл.',
+                        active: _gizmoMode == 'off',
+                        onTap: () {
+                          setState(() => _gizmoMode = 'off');
+                          _sendTransformMode();
+                        },
+                      ),
+                      const Divider(height: 9, indent: 6, endIndent: 6),
+                      _floatBtn(
+                        icon: Icons.lightbulb_outline,
+                        tooltip: 'Тяжёлая сцена: 20 приборов (F9)',
+                        active: ref.watch(heavy3DProvider),
+                        onTap: () {
+                          ref.read(heavy3DProvider.notifier).state =
+                              !ref.read(heavy3DProvider);
+                          _sendHeavy();
+                        },
+                      ),
+                      _floatBtn(
+                        icon: Icons.center_focus_strong,
+                        tooltip: 'Сброс камеры',
+                        active: false,
+                        onTap: () async {
+                          try {
+                            await _controller.executeScript(
+                                'window.__gaffer3d && window.__gaffer3d.resetCamera();');
+                          } catch (_) {}
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
+    );
+  }
+
+  Widget _floatBtn({
+    required IconData icon,
+    required String tooltip,
+    required bool active,
+    required VoidCallback onTap,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: active
+                ? const Color(0xFF2E7CC2).withValues(alpha: 0.35)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Icon(icon,
+              size: 18,
+              color: active ? const Color(0xFF8EC9FF) : const Color(0xFFC9C9C9)),
+        ),
+      ),
     );
   }
 }

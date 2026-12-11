@@ -1,20 +1,24 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><title>Gaffer's Pad — 3D</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#181a1e;font-family:Segoe UI,Arial,sans-serif}canvas{display:block}
-#hud{position:absolute;left:10px;top:10px;color:#fff;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:8px;font-size:13px;line-height:1.4;pointer-events:none}
+#hud{position:absolute;right:10px;top:52px;color:#fff;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:8px;font-size:13px;line-height:1.4;pointer-events:none;text-align:right}
 #hud b{font-size:14px}#fps{color:#7dd87d;font-weight:700}#mode{color:#8ec9ff;font-weight:700}</style>
 <script type="importmap">{"imports":{"three":"./three.module.js","three/addons/":"./addons/"}}</script>
 </head><body>
 <div id="hud"><b>3D-вид</b> · FPS: <span id="fps">…</span> · Режим: <span id="mode">орбита</span><br>
 <span id="hint">ЛКМ — вращение, колесо — зум, ПКМ — панорама. Tab — полёт (WASD + Q/E, Shift — быстрее, ЛКМ — осмотр).</span></div>
 <script>
-window.addEventListener('error',function(e){try{window.chrome.webview.postMessage(JSON.stringify({type:'error',message:String(e.message||e.filename||'script error')}));}catch(_){}});
+window.addEventListener('error',function(e){try{var m=(e.error&&e.error.stack)?String(e.error.stack).split('\n').slice(0,3).join(' | '):String(e.message||e.filename||'script error');window.chrome.webview.postMessage(JSON.stringify({type:'error',message:m}));}catch(_){}});
 </script>
 <script type="module">
-let THREE, OrbitControls;
+let THREE, OrbitControls, RoomEnvironment, TransformControls, GLTFLoader, SkeletonUtils;
 try{
   THREE = await import('./three.module.js');
   ({OrbitControls} = await import('./addons/controls/OrbitControls.js'));
+  ({RoomEnvironment} = await import('./addons/environments/RoomEnvironment.js'));
+  ({TransformControls} = await import('./addons/controls/TransformControls.js'));
+  ({GLTFLoader} = await import('./addons/loaders/GLTFLoader.js'));
+  SkeletonUtils = await import('./addons/utils/SkeletonUtils.js');
 }catch(e){ try{window.chrome.webview.postMessage(JSON.stringify({type:'error',message:'IMPORT: '+e.message}));}catch(_){} throw e; }
 
 function post(obj){ try{ window.chrome.webview.postMessage(JSON.stringify(obj)); }catch(_){} }
@@ -23,20 +27,64 @@ const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.1;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0x23262b);
+scene.fog = new THREE.Fog(0x23262b, 30, 80);
+// Окружение RoomEnvironment через PMREM: мягкий студийный свет отражений (PBR).
+try{
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.35;
+  pmrem.dispose();
+}catch(e){ post({type:'error',message:'ENV: '+e.message}); }
 const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 200);
 camera.position.set(6,5,8);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0,0.8,0); controls.enableDamping = true; controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI*0.52;
 
-scene.add(new THREE.AmbientLight(0x9aa4c0, 1.6));
-const hemi = new THREE.HemisphereLight(0xbfd0e8, 0x3a3328, 0.8); scene.add(hemi);
+// Гизмо конструктора сцены: перемещение/вращение выбранного объекта.
+const tc = new TransformControls(camera, renderer.domElement);
+tc.setSize(0.85);
+tc.setTranslationSnap(0.1);
+tc.setRotationSnap(THREE.MathUtils.degToRad(15));
+scene.add(tc.getHelper());
+let gizmoMode = 'move'; // 'move' | 'rotate' | 'off'
+tc.addEventListener('dragging-changed', e=>{ controls.enabled = !e.value && mode==='orbit'; });
+tc.addEventListener('mouseUp', ()=>{
+  const o = tc.object; if(!o || !o.userData.selectId) return;
+  if(tc.mode==='rotate'){
+    let deg = -THREE.MathUtils.radToDeg(o.rotation.y);
+    deg = ((deg%360)+360)%360;
+    post({type:'rotate', id:o.userData.selectId, rotation:deg});
+  } else {
+    post({type:'move', id:o.userData.selectId, x:o.position.x, y:o.position.z});
+  }
+});
+function refreshGizmo(){
+  if(gizmoMode==='off'){ tc.detach(); return; }
+  // Режимы TransformControls: 'translate' | 'rotate' | 'scale' (не 'move'!).
+  tc.setMode(gizmoMode==='rotate' ? 'rotate' : 'translate');
+  const selId = [...selSet].find(id=>{
+    const g = dyn.children.find(c=>c.userData.selectId===id);
+    return g && g.userData.draggable;
+  });
+  if(selId){
+    const g = dyn.children.find(c=>c.userData.selectId===selId);
+    if(tc.object!==g) tc.attach(g);
+  } else tc.detach();
+}
+function setTransformMode(m){
+  gizmoMode = m;
+  refreshGizmo();
+}
+
+scene.add(new THREE.AmbientLight(0x9aa4c0, 0.45));
+const hemi = new THREE.HemisphereLight(0xbfd0e8, 0x3a3328, 0.4); scene.add(hemi);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(60,60), new THREE.MeshStandardMaterial({color:0x4a4e55,roughness:1}));
 ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
 const grid = new THREE.GridHelper(20,20,0x555b63,0x43464c); grid.position.y = 0.01; scene.add(grid);
@@ -101,14 +149,17 @@ function buildFixture(f,selected,castShadow=true){
   const spot = new THREE.SpotLight(0xffd9a0, 55, 18, THREE.MathUtils.degToRad(Math.max(10,Math.min(80,(f.zoomAngle||28)))), 0.5, 1.2);
   spot.position.set(0,headH,0); spot.castShadow=castShadow;
   spot.shadow.mapSize.set(1024,1024); spot.shadow.bias=-0.0004; spot.shadow.normalBias=0.02;
-  const yaw = rad(f.rotation||0), tilt = rad((f.tilt===0||f.tilt===undefined)?-35:f.tilt);
-  const dir = new THREE.Vector3(Math.cos(yaw)*Math.cos(tilt), Math.sin(tilt), Math.sin(yaw)*Math.cos(tilt)).normalize();
+  const tilt = rad((f.tilt===0||f.tilt===undefined)?-35:f.tilt);
+  // Направление — в локальных координатах группы (группа повёрнута на rotation):
+  // локальный +X после поворота группы смотрит по плану на (cos yaw, sin yaw).
+  const dir = new THREE.Vector3(Math.cos(tilt), Math.sin(tilt), 0).normalize();
   spot.target.position.copy(dir.multiplyScalar(10));
   g.add(spot, spot.target);
   g.position.set(f.x||0,0,f.y||0);
+  g.rotation.y = -rad(f.rotation||0);
   return tagGroup(g,f.id,'fixture',true);
 }
-function buildActor(a,selected){
+function buildActorCapsule(a,selected){
   const g=new THREE.Group();
   const h=a.height||1.75;
   const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.17, Math.max(0.2,h*0.62), 6, 14), mat(selected?0x3e6b8f:0xa84a3a,0.7));
@@ -117,6 +168,61 @@ function buildActor(a,selected){
   head.position.y=h*0.93; head.castShadow=true; g.add(head);
   g.position.set(a.x||0,0,a.y||0); g.rotation.y=-rad(a.rotation||0);
   return tagGroup(g,a.id,'actor',true);
+}
+
+// Манекены Quaternius (CC0): буфер грузится один раз, на каждого актёра — parse.
+const mannequinBuffers = {};
+async function loadMannequinBuffer(variant){
+  if(mannequinBuffers[variant]) return mannequinBuffers[variant];
+  const url = variant==='f' ? './models/mannequin_f.glb' : './models/mannequin_m.glb';
+  const buf = await (await fetch(url)).arrayBuffer();
+  mannequinBuffers[variant] = buf;
+  return buf;
+}
+async function buildActor(a,selected){
+  try{
+    const buf = await loadMannequinBuffer(a.model==='f' ? 'f' : 'm');
+    const gltf = await new GLTFLoader().parseAsync(buf.slice(0), '');
+    const root = SkeletonUtils.clone(gltf.scene);
+    // Поза: опустить руки из T-позы (upperarm вокруг локальной Z).
+    const armL = root.getObjectByName('upperarm_l');
+    const armR = root.getObjectByName('upperarm_r');
+    if(armL) armL.rotateZ(-1.35);
+    if(armR) armR.rotateZ(1.35);
+    root.updateMatrixWorld(true);
+    const bbox = new THREE.Box3().setFromObject(root);
+    const size = new THREE.Vector3(); bbox.getSize(size);
+    const h = a.height||1.75;
+    const s = size.y>1e-6 ? h/size.y : 1;
+    const g = new THREE.Group();
+    const inner = new THREE.Group();
+    inner.add(root);
+    inner.scale.setScalar(s);
+    inner.position.y = -bbox.min.y*s;
+    g.add(inner);
+    // Невидимый хит-бокс: рейкаст по SkinnedMesh ненадёжен, бокс ловит клики.
+    const proxy = new THREE.Mesh(new THREE.BoxGeometry(0.55,h,0.55),
+      new THREE.MeshBasicMaterial({visible:false}));
+    proxy.position.y = h/2;
+    g.add(proxy);
+    root.traverse(o=>{
+      if(o.isMesh){
+        o.castShadow = true; o.receiveShadow = true;
+        o.material = (Array.isArray(o.material)?o.material:[o.material]).map(m=>{
+          const c = m.clone();
+          if(selected) c.emissive = new THREE.Color(0x225577);
+          return c;
+        });
+        if(!Array.isArray(o.material) && o.material.length===undefined) {}
+        if(Array.isArray(o.material) && o.material.length===1) o.material = o.material[0];
+      }
+    });
+    g.position.set(a.x||0,0,a.y||0); g.rotation.y=-rad(a.rotation||0);
+    return tagGroup(g,a.id,'actor',true);
+  }catch(e){
+    post({type:'error',message:'MANNEQUIN: '+e.message});
+    return buildActorCapsule(a,selected);
+  }
 }
 function buildCamera(c,selected){
   const g=new THREE.Group();
@@ -144,15 +250,29 @@ function setScene(data){
   for(const o of data.openings||[]) dyn.add(buildOpening(o, wallById.get(o.wallId), selSet.has(o.id)));
   for(const f of data.furniture||[]) dyn.add(buildFurniture(f, selSet.has(f.id)));
   for(const [idx,f] of (data.fixtures||[]).entries()) dyn.add(buildFixture(f, selSet.has(f.id), idx<4));
-  for(const a of data.actors||[]) dyn.add(buildActor(a, selSet.has(a.id)));
   for(const c of data.cameras||[]) dyn.add(buildCamera(c, selSet.has(c.id)));
+  rebuildActors(data);
   if((data.walls||[]).length){
     let minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;
     for(const w of data.walls){ minX=Math.min(minX,w.x1,w.x2); maxX=Math.max(maxX,w.x1,w.x2); minZ=Math.min(minZ,w.y1,w.y2); maxZ=Math.max(maxZ,w.y1,w.y2); }
     sceneBounds = {cx:(minX+maxX)/2, cz:(minZ+maxZ)/2, size:Math.max(maxX-minX,maxZ-minZ,4)};
   }
   if(!framedOnce && sceneBounds){ framedOnce=true; resetCamera(); }
+  refreshGizmo();
   post({type:'counts',dyn:dyn.children.length,heavy:heavy.children.length});
+}
+// Актёры-манекены грузятся асинхронно; до загрузки — капсулы-заглушки.
+let actorsToken = 0;
+async function rebuildActors(data){
+  const token = ++actorsToken;
+  const list = data.actors||[];
+  for(const a of list){
+    const g = await buildActor(a, selSet.has(a.id));
+    if(token!==actorsToken) return; // пришёл новый setScene — старые не добавляем
+    dyn.add(g);
+    refreshGizmo();
+    post({type:'counts',dyn:dyn.children.length,heavy:heavy.children.length});
+  }
 }
 
 let heavyOn=false;
@@ -194,7 +314,16 @@ renderer.domElement.addEventListener('pointerdown', e=>{
   if(e.button!==0) return;
   downXY=[e.clientX,e.clientY]; dragMoved=false; downHit=null;
   setNdc(e); ray.setFromCamera(ndc,camera);
-  const hits=ray.intersectObjects(dyn.children,true);
+  // Пикинг без SkinnedMesh: его raycast может бросать исключение и убивать обработчик.
+  const pickables = [];
+  dyn.traverse(o=>{ if(o.isMesh && !o.isSkinnedMesh) pickables.push(o); });
+  const hits=ray.intersectObjects(pickables,false);
+  // Гизмо в руках у TransformControls — только если его хит ближе хита объекта:
+  // иначе picker-ы гизмо в начале координат перехватывали клики по актёрам.
+  if(tc.object){
+    const gizHits = ray.intersectObject(tc.getHelper(), true);
+    if(gizHits.length && (!hits.length || gizHits[0].distance < hits[0].distance)) return;
+  }
   if(hits.length){
     const root=pickRoot(hits[0].object);
     if(root){ downHit=root;
@@ -217,6 +346,7 @@ renderer.domElement.addEventListener('pointermove', e=>{
 });
 addEventListener('pointerup', e=>{
   if(dragObj){
+    post({type:'select',id:dragObj.userData.dragId});
     post({type:'move',id:dragObj.userData.dragId,x:dragObj.position.x,y:dragObj.position.z});
     dragObj=null; controls.enabled = (mode==='orbit');
   } else if(downXY && !dragMoved && e.target===renderer.domElement){
@@ -294,6 +424,6 @@ function loop(now){
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
-window.__gaffer3d = { setScene, setHeavy, resetCamera };
+window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode };
 post({type:'ready'});
 </script></body></html>

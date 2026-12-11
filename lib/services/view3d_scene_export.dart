@@ -73,6 +73,7 @@ Map<String, dynamic> exportSceneFor3D(
           'y': a.position.y,
           'rotation': a.rotation,
           'height': a.height,
+          'model': a.modelVariant,
         },
     ],
     'cameras': [

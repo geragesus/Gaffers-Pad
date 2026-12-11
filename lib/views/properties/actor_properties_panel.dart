@@ -98,6 +98,34 @@ class _ActorPropertiesPanelState extends ConsumerState<ActorPropertiesPanel> {
         const SizedBox(height: 8),
         _field('Рост (м)', _heightCtrl, onDone: () => _apply(actor)),
         const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: actor.modelVariant == 'f' ? 'f' : 'm',
+          isDense: true,
+          decoration: const InputDecoration(
+            labelText: 'Модель в 3D',
+            labelStyle: TextStyle(fontSize: 11, color: Colors.white54),
+            isDense: true,
+            contentPadding:
+                EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+            border: OutlineInputBorder(),
+            filled: true,
+            fillColor: Color(0xFF1A1A1A),
+          ),
+          items: const [
+            DropdownMenuItem(value: 'm', child: Text('Мужчина', style: TextStyle(fontSize: 12))),
+            DropdownMenuItem(value: 'f', child: Text('Женщина', style: TextStyle(fontSize: 12))),
+          ],
+          onChanged: (v) {
+            if (v == null) return;
+            final before = ref.read(sceneControllerProvider);
+            ref.read(undoManagerProvider.notifier).recordAction(before);
+            ref.read(sceneControllerProvider.notifier).update(
+                  (s) => s.updateActorAt(widget.actorIndex,
+                      actor.copyWith(modelVariant: v)),
+                );
+          },
+        ),
+        const SizedBox(height: 8),
         // Поворот с ползунком
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           const Text('Направление',

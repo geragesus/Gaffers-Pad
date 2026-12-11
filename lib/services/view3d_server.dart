@@ -17,7 +17,12 @@ class View3dServer {
     'addons/controls/OrbitControls.js',
     'addons/loaders/GLTFLoader.js',
     'addons/utils/BufferGeometryUtils.js',
+    'addons/utils/SkeletonUtils.js',
     'addons/libs/meshopt_decoder.module.js',
+    'addons/environments/RoomEnvironment.js',
+    'addons/controls/TransformControls.js',
+    'models/mannequin_m.glb',
+    'models/mannequin_f.glb',
   ];
 
   static Future<int>? _portFuture;

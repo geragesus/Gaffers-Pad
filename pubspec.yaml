@@ -64,4 +64,9 @@ flutter:
     - assets/web3d/addons/controls/OrbitControls.js
     - assets/web3d/addons/loaders/GLTFLoader.js
     - assets/web3d/addons/utils/BufferGeometryUtils.js
+    - assets/web3d/addons/utils/SkeletonUtils.js
     - assets/web3d/addons/libs/meshopt_decoder.module.js
+    - assets/web3d/addons/environments/RoomEnvironment.js
+    - assets/web3d/addons/controls/TransformControls.js
+    - assets/web3d/models/mannequin_m.glb
+    - assets/web3d/models/mannequin_f.glb

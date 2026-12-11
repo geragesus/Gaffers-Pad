@@ -48,6 +48,11 @@ void main() {
       ],
       actors: const [
         Actor(id: 'a1', name: 'Анна', position: Point(0, 1), height: 1.7),
+        Actor(
+            id: 'a2',
+            name: 'Борис',
+            position: Point(2, 1),
+            modelVariant: 'f'),
       ],
       cameras: const [
         Camera(
@@ -82,6 +87,10 @@ void main() {
     final cam = (out['cameras'] as List).single as Map;
     expect(cam['focalLength'], 35);
     expect(cam['z'], 1.5);
+
+    final actors = out['actors'] as List;
+    expect((actors[0] as Map)['model'], 'm');
+    expect((actors[1] as Map)['model'], 'f');
   });
 
   test('пустая сцена экспортирует пустые списки', () {

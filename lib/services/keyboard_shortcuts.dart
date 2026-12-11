@@ -149,6 +149,13 @@ class AppKeyboardShortcuts extends ConsumerWidget {
       }
     }
 
+    // ── F4: переключить 3D-вид ────────────────────────────────────────────
+    if (key == LogicalKeyboardKey.f4 && !_isEditingText()) {
+      ref.read(show3DViewProvider.notifier).state =
+          !ref.read(show3DViewProvider);
+      return KeyEventResult.handled;
+    }
+
     // ── F9: тяжёлая сцена в 3D-виде (когда фокус в Flutter; когда фокус
     // в WebView, F9 приходит через мост как heavyKey) ───────────────────
     if (key == LogicalKeyboardKey.f9 &&

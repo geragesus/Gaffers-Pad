@@ -801,6 +801,11 @@ class _MenuBar extends ConsumerWidget {
           }),
           // View menu
           menuBtn('Вид', [
+            PopupMenuItem(
+                value: 'view3d',
+                child: Text(
+                    '${ref.watch(show3DViewProvider) ? '✓ ' : ''}3D-вид  F4')),
+            const PopupMenuDivider(),
             const PopupMenuItem(
                 value: 'zoom_reset', child: Text('Сбросить масштаб  0')),
             const PopupMenuItem(value: 'zoom_in', child: Text('Увеличить  +')),
@@ -809,6 +814,9 @@ class _MenuBar extends ConsumerWidget {
             const PopupMenuItem(value: 'split', child: Text('Сравнить сцены')),
           ], (v) {
             switch (v) {
+              case 'view3d':
+                ref.read(show3DViewProvider.notifier).state =
+                    !ref.read(show3DViewProvider);
               case 'zoom_reset':
                 ref.read(canvasControllerProvider.notifier).resetZoom();
               case 'zoom_in':
@@ -971,6 +979,7 @@ class _Toolbar extends ConsumerWidget {
     }
 
     return Container(
+      width: double.infinity,
       height: 40,
       color: const Color(0xFF2A2A2A),
       padding: const EdgeInsets.symmetric(horizontal: 4),
