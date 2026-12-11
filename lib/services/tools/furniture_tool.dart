@@ -8,17 +8,29 @@ import 'tool.dart';
 
 /// Инструмент размещения мебели.
 ///
-/// Реализует требования 32.2–32.5, 56.2–56.3.
+/// Реализует требования 32.2–32.5, 56.2–56.3 и Этап 2 (пресеты-фигуры).
 class FurnitureTool extends Tool {
   final String furnitureName;
   final double widthM;
   final double depthM;
+  final double objectHeightM;
 
   const FurnitureTool({
     this.furnitureName = 'Мебель',
     this.widthM = 1.0,
     this.depthM = 0.5,
+    this.objectHeightM = 0.75,
   });
+
+  /// Пресеты фигур конструктора локации: имя, ширина, глубина, высота (м).
+  static const presets = <(String, double, double, double)>[
+    ('Шкаф', 1.8, 0.6, 2.0),
+    ('Стол', 1.4, 0.8, 0.75),
+    ('Стул', 0.45, 0.45, 0.9),
+    ('Диван', 2.0, 0.9, 0.8),
+    ('Кровать', 2.0, 1.4, 0.55),
+    ('Блок', 1.0, 1.0, 1.0),
+  ];
 
   static const _uuid = Uuid();
 
@@ -44,6 +56,7 @@ class FurnitureTool extends Tool {
       name: furnitureName,
       position: Point(snapped.dx, snapped.dy),
       size: Dimensions(widthM, depthM),
+      objectHeight: objectHeightM,
     );
 
     context.updateScene(context.scene.addFurniture(item));

@@ -44,6 +44,9 @@ class Wall {
   /// Floor ID (null = visible on all floors).
   final String? floorId;
 
+  /// Заблокирована от перетаскивания/редактирования на холсте (Этап 2).
+  final bool locked;
+
   const Wall({
     required this.id,
     required this.start,
@@ -53,6 +56,7 @@ class Wall {
     this.reflectance = 0.5,
     this.color = const Color(0xFF757575),
     this.floorId,
+    this.locked = false,
   });
 
   /// Wall length in meters.
@@ -93,6 +97,7 @@ class Wall {
     double? reflectance,
     Color? color,
     String? floorId,
+    bool? locked,
     bool clearFloorId = false,
   }) =>
       Wall(
@@ -104,6 +109,7 @@ class Wall {
         reflectance: reflectance ?? this.reflectance,
         color: color ?? this.color,
         floorId: clearFloorId ? null : floorId ?? this.floorId,
+        locked: locked ?? this.locked,
       );
 
   /// Deserialize from JSON.
@@ -116,6 +122,7 @@ class Wall {
         reflectance: (json['reflectance'] as num? ?? 0.5).toDouble(),
         color: Color(json['color'] as int? ?? 0xFF757575),
         floorId: json['floorId'] as String?,
+        locked: json['locked'] as bool? ?? false,
       );
 
   /// Serialize to JSON.
@@ -128,6 +135,7 @@ class Wall {
         'reflectance': reflectance,
         'color': color.toARGB32(),
         if (floorId != null) 'floorId': floorId,
+        if (locked) 'locked': true,
       };
 
   @override

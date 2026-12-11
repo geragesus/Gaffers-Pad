@@ -7,6 +7,7 @@ import '../../models/scene_objects/actor.dart';
 import '../../models/scene_objects/camera.dart';
 import '../../models/scene_objects/fixture.dart';
 import '../../models/scene_objects/flag.dart';
+import '../../models/scene_objects/furniture.dart';
 import '../../models/scene_objects/measurement_annotation.dart';
 import '../../models/scene_objects/note.dart';
 import '../../models/scene_objects/opening.dart';
@@ -53,6 +54,12 @@ class CanvasPainter extends CustomPainter {
   /// ID заметки, над которой находится курсор (null = нет hover, Req 34.3)
   final String? hoveredNoteId;
 
+  /// Текущий ввод точной длины стены у курсора (Этап 2), null — не вводим.
+  final String? wallLengthInput;
+
+  /// Точки калибровки подложки, уже поставленные (мировые), Этап 2.
+  final List<Offset> calibrationPoints;
+
   const CanvasPainter({
     required this.viewport,
     this.scene,
@@ -63,6 +70,8 @@ class CanvasPainter extends CustomPainter {
     this.activeMeasurementTool,
     this.sketchPath = const [],
     this.hoveredNoteId,
+    this.wallLengthInput,
+    this.calibrationPoints = const [],
   });
 
   // ── Цвета ──────────────────────────────────────────────────────────────────
@@ -129,6 +138,10 @@ class CanvasPainter extends CustomPainter {
 
       _paintWalls(canvas, size, walls);
       _paintOpenings(canvas, size, walls, scene!.openings);
+      final furniture = scene!.furniture
+          .where((f) => f.floorId == null || fid == null || f.floorId == fid)
+          .toList();
+      _paintFurniture(canvas, size, furniture);
       _paintFlags(canvas, size, flags);
       _paintFixtures(canvas, size, fixtures);
       _paintActors(canvas, size, actors);
@@ -149,6 +162,17 @@ class CanvasPainter extends CustomPainter {
     // 4.6 Путь наброска Quick Sketch (Req 74.1)
     if (sketchPath.length >= 2) {
       _paintSketchPath(canvas, size, sketchPath);
+    }
+
+    // 4.7 Подсказка точной длины стены и точки калибровки подложки (Этап 2)
+    if (wallLengthInput != null && cursorWorldPosition != null) {
+      final at = viewport.worldToScreen(cursorWorldPosition!, size);
+      _drawLabel(canvas, 'Длина: $wallLengthInput м ⏎',
+          at + const Offset(12, -18),
+          color: const Color(0xFF8EC9FF));
+    }
+    for (final p in calibrationPoints) {
+      _paintSnapPoint(canvas, viewport.worldToScreen(p, size));
     }
 
     // 5. Индикатор масштаба
@@ -248,6 +272,57 @@ class CanvasPainter extends CustomPainter {
     final label = '${wall.length.toStringAsFixed(2)} м';
     _drawLabel(canvas, label, mid + const Offset(4, -14),
         color: const Color(0xFFBDBDBD));
+  }
+
+  /// Рисует мебель: повёрнутый прямоугольник по размерам, подпись — имя (Этап 2).
+  void _paintFurniture(Canvas canvas, Size size, List<Furniture> items) {
+    for (final item in items) {
+      final isSelected = selectedIds.contains(item.id);
+      final rad = item.rotation * math.pi / 180;
+      final cosR = math.cos(rad);
+      final sinR = math.sin(rad);
+      final hw = item.size.width / 2;
+      final hd = item.size.height / 2;
+      final corners = <Offset>[];
+      for (final (lx, ly) in [(-hw, -hd), (hw, -hd), (hw, hd), (-hw, hd)]) {
+        final wx = item.position.x + lx * cosR - ly * sinR;
+        final wy = item.position.y + lx * sinR + ly * cosR;
+        corners.add(viewport.worldToScreen(Offset(wx, wy), size));
+      }
+      final path = Path()..moveTo(corners[0].dx, corners[0].dy);
+      for (var i = 1; i < corners.length; i++) {
+        path.lineTo(corners[i].dx, corners[i].dy);
+      }
+      path.close();
+
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = isSelected
+              ? const Color(0xFF3E6B8F)
+              : const Color(0xFF5D4A33)
+          ..style = PaintingStyle.fill,
+      );
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = isSelected
+              ? const Color(0xFF8EC9FF)
+              : const Color(0xFFB08D5F)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = isSelected ? 2.0 : 1.2,
+      );
+
+      if (viewport.zoom > 0.5 && item.name.isNotEmpty) {
+        final center = viewport.worldToScreen(
+            Offset(item.position.x, item.position.y), size);
+        _drawLabel(
+            canvas,
+            item.locked ? '${item.name} · лок' : item.name,
+            center + const Offset(0, -6),
+            color: const Color(0xFFE8D8B8));
+      }
+    }
   }
 
   // ── Quick Sketch Path (Requirement 74.1) ─────────────────────────────────

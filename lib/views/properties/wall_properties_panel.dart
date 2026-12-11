@@ -353,6 +353,24 @@ class _WallPropertiesPanelState extends ConsumerState<WallPropertiesPanel> {
         ),
         const SizedBox(height: 12),
 
+        // Блокировка (Этап 2)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: const Text('Заблокировать', style: TextStyle(fontSize: 12)),
+          subtitle: const Text('Концы стены не перетаскиваются',
+              style: TextStyle(fontSize: 11, color: AppTheme.textDisabled)),
+          value: wall.locked,
+          onChanged: (v) {
+            final before = ref.read(sceneControllerProvider);
+            ref.read(undoManagerProvider.notifier).recordAction(before);
+            ref.read(sceneControllerProvider.notifier).update(
+                (s) => s.updateWallAt(
+                    widget.wallIndex, wall.copyWith(locked: v)));
+          },
+        ),
+        const SizedBox(height: 8),
+
         // Кнопка удаления
         SizedBox(
           width: double.infinity,

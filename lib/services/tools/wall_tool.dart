@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/geometry/point.dart';
 import '../../models/scene_objects/wall.dart';
+import '../../models/scene_state.dart';
 import 'tool.dart';
 
 /// Инструмент рисования стен.
@@ -126,10 +127,34 @@ class WallTool extends Tool {
   }
 
   /// Найти индекс временной стены (preview) в списке
-  int _findPreviewIndex(scene) {
+  int _findPreviewIndex(scene) => findPreviewIndex(scene);
+
+  /// Индекс preview-стены (`__preview__`) в сцене, -1 если рисования нет.
+  static int findPreviewIndex(SceneState scene) {
     for (var i = 0; i < scene.walls.length; i++) {
       if (scene.walls[i].id == '__preview__') return i;
     }
     return -1;
+  }
+
+  /// Установить preview-стене точную длину [length] по её текущему направлению.
+  /// Возвращает сцену без изменений, если preview нет или длина некорректна.
+  static SceneState setPreviewLength(SceneState scene, double length) {
+    final idx = findPreviewIndex(scene);
+    if (idx < 0 || length <= 0) return scene;
+    final preview = scene.walls[idx];
+    final dir = preview.direction;
+    final end = Point(
+      preview.start.x + dir.x * length,
+      preview.start.y + dir.y * length,
+    );
+    return scene.updateWallAt(idx, preview.copyWith(end: end));
+  }
+
+  /// Заменить id preview-стены на настоящий (завершение рисования с клавиатуры).
+  static SceneState finalizePreview(SceneState scene, String id) {
+    final idx = findPreviewIndex(scene);
+    if (idx < 0) return scene;
+    return scene.updateWallAt(idx, scene.walls[idx].copyWith(id: id));
   }
 }

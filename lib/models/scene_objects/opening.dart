@@ -16,6 +16,8 @@ class Opening {
   final double height;      // метры
   final double sillHeight;  // метры (высота подоконника, для окон)
   final OpeningType type;
+  /// Заблокирован от перетаскивания вдоль стены (Этап 2).
+  final bool locked;
 
   const Opening({
     required this.id,
@@ -25,6 +27,7 @@ class Opening {
     this.height = 2.0,
     this.sillHeight = 0.0,
     this.type = OpeningType.door,
+    this.locked = false,
   });
 
   Opening copyWith({
@@ -35,6 +38,7 @@ class Opening {
     double? height,
     double? sillHeight,
     OpeningType? type,
+    bool? locked,
   }) =>
       Opening(
         id: id ?? this.id,
@@ -44,6 +48,7 @@ class Opening {
         height: height ?? this.height,
         sillHeight: sillHeight ?? this.sillHeight,
         type: type ?? this.type,
+        locked: locked ?? this.locked,
       );
 
   factory Opening.fromJson(Map<String, dynamic> json) => Opening(
@@ -57,6 +62,7 @@ class Opening {
           (e) => e.name == json['type'],
           orElse: () => OpeningType.door,
         ),
+        locked: json['locked'] as bool? ?? false,
       );
 
   Map<String, dynamic> toJson() => {
@@ -67,6 +73,7 @@ class Opening {
         'height': height,
         'sillHeight': sillHeight,
         'type': type.name,
+        if (locked) 'locked': true,
       };
 
   @override

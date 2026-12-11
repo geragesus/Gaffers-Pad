@@ -11,6 +11,10 @@ class Furniture {
   final Point position;
   final double rotation; // градусы
   final Dimensions size; // ширина x глубина в метрах
+  /// Высота объекта в метрах (Этап 2; 0 = не задана, старые файлы).
+  final double objectHeight;
+  /// Заблокирована от перетаскивания на холсте (Этап 2).
+  final bool locked;
   /// ID этажа, к которому принадлежит объект (null = виден на всех этажах)
   final String? floorId;
 
@@ -21,6 +25,8 @@ class Furniture {
     required this.position,
     this.rotation = 0.0,
     required this.size,
+    this.objectHeight = 0.0,
+    this.locked = false,
     this.floorId,
   });
 
@@ -31,6 +37,8 @@ class Furniture {
     Point? position,
     double? rotation,
     Dimensions? size,
+    double? objectHeight,
+    bool? locked,
     String? floorId,
     bool clearFloorId = false,
   }) =>
@@ -41,6 +49,8 @@ class Furniture {
         position: position ?? this.position,
         rotation: rotation ?? this.rotation,
         size: size ?? this.size,
+        objectHeight: objectHeight ?? this.objectHeight,
+        locked: locked ?? this.locked,
         floorId: clearFloorId ? null : floorId ?? this.floorId,
       );
 
@@ -51,6 +61,8 @@ class Furniture {
         position: Point.fromJson(json['position'] as Map<String, dynamic>),
         rotation: (json['rotation'] as num? ?? 0.0).toDouble(),
         size: Dimensions.fromJson(json['size'] as Map<String, dynamic>),
+        objectHeight: (json['objectHeight'] as num? ?? 0.0).toDouble(),
+        locked: json['locked'] as bool? ?? false,
         floorId: json['floorId'] as String?,
       );
 
@@ -61,6 +73,8 @@ class Furniture {
         'position': position.toJson(),
         'rotation': rotation,
         'size': size.toJson(),
+        if (objectHeight != 0) 'objectHeight': objectHeight,
+        if (locked) 'locked': true,
         if (floorId != null) 'floorId': floorId,
       };
 

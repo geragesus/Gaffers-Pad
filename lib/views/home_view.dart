@@ -22,6 +22,8 @@ import '../services/selection_controller.dart';
 import '../services/shot_controller.dart';
 import '../services/shot_list_exporter.dart';
 import '../services/shot_list_generator.dart';
+import '../services/object_actions.dart';
+import '../services/tools/furniture_tool.dart';
 import '../services/undo_manager.dart';
 import '../services/auto_keyframe_service.dart';
 import '../services/animation_engine.dart';
@@ -32,7 +34,9 @@ import 'dialogs/dxf_import_dialog.dart';
 import '../services/dxf_wall_converter.dart';
 import 'properties/actor_properties_panel.dart';
 import 'properties/camera_properties_panel.dart';
+import 'properties/background_image_panel.dart';
 import 'properties/fixture_properties_panel.dart';
+import 'properties/furniture_properties_panel.dart';
 import 'properties/opening_properties_panel.dart';
 import 'properties/wall_properties_panel.dart';
 import 'properties/note_properties_panel.dart';
@@ -139,6 +143,14 @@ class _HomeViewState extends ConsumerState<HomeView> {
                           section: section,
                           onImportDxf: () => _importDxf(context),
                           onRoomBySize: () => _showRoomBySizeDialog(context),
+                          onCalibrateUnderlay: () {
+                            ref
+                                .read(calibrationPointsProvider.notifier)
+                                .state = const [];
+                            ref
+                                .read(underlayCalibrationProvider.notifier)
+                                .state = true;
+                          },
                         ),
                       ),
                       HorizontalResizeHandle(
@@ -881,6 +893,8 @@ class _Toolbar extends ConsumerWidget {
     final isMeasuring = ref.watch(measurementToolProvider) != null;
     final isSketchActive = ref.watch(sketchToolActiveProvider);
     final isNoteActive = ref.watch(noteToolActiveProvider);
+    final furnitureTool = ref.watch(furnitureToolProvider);
+    final selection = ref.watch(selectionControllerProvider);
     final splitState = ref.watch(splitViewControllerProvider);
 
     void setTool(ActiveTool tool) {
@@ -888,6 +902,7 @@ class _Toolbar extends ConsumerWidget {
       ref.read(measurementToolProvider.notifier).state = null;
       ref.read(noteToolActiveProvider.notifier).state = false;
       ref.read(sketchToolActiveProvider.notifier).state = false;
+      ref.read(furnitureToolProvider.notifier).state = null;
     }
 
     final primary = Theme.of(context).colorScheme.primary;
@@ -897,7 +912,8 @@ class _Toolbar extends ConsumerWidget {
       final isActive = activeTool == tool &&
           !isMeasuring &&
           !isSketchActive &&
-          !isNoteActive;
+          !isNoteActive &&
+          furnitureTool == null;
       final color =
           isActive ? primary : const Color(0xFFC9C9C9);
       return Tooltip(
@@ -962,8 +978,11 @@ class _Toolbar extends ConsumerWidget {
       height: 40,
       color: const Color(0xFF2A2A2A),
       padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Row(
-        children: [
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           if (section != AppSection.script &&
               section != AppSection.export)
             toolBtn(Icons.open_with, 'Выделение (V)', ActiveTool.select),
@@ -975,6 +994,69 @@ class _Toolbar extends ConsumerWidget {
           if (section == AppSection.location)
             toolBtn(
                 Icons.window_outlined, 'Окно (O)', ActiveTool.window),
+          if (section == AppSection.location)
+            PopupMenuButton<(String, double, double, double)>(
+              tooltip: 'Мебель',
+              onSelected: (preset) {
+                ref.read(activeToolProvider.notifier).state =
+                    ActiveTool.select;
+                ref.read(measurementToolProvider.notifier).state = null;
+                ref.read(noteToolActiveProvider.notifier).state = false;
+                ref.read(sketchToolActiveProvider.notifier).state = false;
+                ref.read(furnitureToolProvider.notifier).state =
+                    FurnitureTool(
+                  furnitureName: preset.$1,
+                  widthM: preset.$2,
+                  depthM: preset.$3,
+                  objectHeightM: preset.$4,
+                );
+              },
+              itemBuilder: (ctx) => [
+                for (final p in FurnitureTool.presets)
+                  PopupMenuItem(
+                    value: p,
+                    child: Text(
+                        '${p.$1} · ${p.$2.toStringAsFixed(2)}×${p.$3.toStringAsFixed(2)} м'),
+                  ),
+              ],
+              child: Container(
+                height: 40,
+                padding: const EdgeInsets.symmetric(horizontal: 9),
+                decoration: BoxDecoration(
+                  color: furnitureTool != null
+                      ? primary.withValues(alpha: 0.2)
+                      : Colors.transparent,
+                  border: Border(
+                    bottom: BorderSide(
+                      color: furnitureTool != null
+                          ? primary
+                          : Colors.transparent,
+                      width: 2,
+                    ),
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.chair_outlined,
+                        size: 16,
+                        color: furnitureTool != null
+                            ? primary
+                            : const Color(0xFFC9C9C9)),
+                    const SizedBox(width: 6),
+                    Text(furnitureTool?.furnitureName ?? 'Мебель',
+                        style: TextStyle(
+                            fontSize: 12.5,
+                            color: furnitureTool != null
+                                ? primary
+                                : const Color(0xFFC9C9C9))),
+                    const Icon(Icons.arrow_drop_down,
+                        size: 16, color: Color(0xFFC9C9C9)),
+                  ],
+                ),
+              ),
+            ),
           if (section == AppSection.light)
             toolBtn(
                 Icons.lightbulb_outline, 'Прибор (F)', ActiveTool.fixture),
@@ -1038,7 +1120,80 @@ class _Toolbar extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8)),
             ),
           ),
-          const Spacer(),
+          if (section != AppSection.script && section != AppSection.export)
+            Tooltip(
+              message: 'Дублировать выделение  Ctrl+D',
+              child: TextButton.icon(
+                onPressed: selection.isEmpty
+                    ? null
+                    : () {
+                        final current =
+                            ref.read(sceneControllerProvider);
+                        final (nextScene, copies) =
+                            duplicateSelectedObjects(
+                                current, selection.selected);
+                        if (copies.isEmpty) return;
+                        ref
+                            .read(undoManagerProvider.notifier)
+                            .recordAction(current);
+                        ref
+                            .read(sceneControllerProvider.notifier)
+                            .setState(nextScene);
+                        ref
+                            .read(
+                                selectionControllerProvider.notifier)
+                            .selectMultiple(copies);
+                      },
+                icon: const Icon(Icons.copy, size: 16),
+                label: const Text('Дублировать',
+                    style: TextStyle(fontSize: 12.5)),
+                style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8)),
+              ),
+            ),
+          if (selection.isMulti)
+            Tooltip(
+              message: 'Выровнять выделенные по первому (вертикально)',
+              child: TextButton.icon(
+                onPressed: () {
+                  final current = ref.read(sceneControllerProvider);
+                  ref
+                      .read(undoManagerProvider.notifier)
+                      .recordAction(current);
+                  ref.read(sceneControllerProvider.notifier).setState(
+                        alignSelectedObjects(current, selection.selected,
+                            alignX: true),
+                      );
+                },
+                icon: const Icon(Icons.align_horizontal_left, size: 16),
+                label: const Text('Ровно X',
+                    style: TextStyle(fontSize: 12.5)),
+                style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8)),
+              ),
+            ),
+          if (selection.isMulti)
+            Tooltip(
+              message: 'Выровнять выделенные по первому (горизонтально)',
+              child: TextButton.icon(
+                onPressed: () {
+                  final current = ref.read(sceneControllerProvider);
+                  ref
+                      .read(undoManagerProvider.notifier)
+                      .recordAction(current);
+                  ref.read(sceneControllerProvider.notifier).setState(
+                        alignSelectedObjects(current, selection.selected,
+                            alignX: false),
+                      );
+                },
+                icon: const Icon(Icons.align_vertical_top, size: 16),
+                label:
+                    const Text('Ровно Y', style: TextStyle(fontSize: 12.5)),
+                style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 8)),
+              ),
+            ),
+          const SizedBox(width: 24),
           Container(
               width: 1,
               height: 24,
@@ -1076,7 +1231,8 @@ class _Toolbar extends ConsumerWidget {
               ),
             ),
           ],
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1539,6 +1695,8 @@ class _PropertiesPanel extends ConsumerWidget {
             panel = CameraPropertiesPanel(cameraIndex: obj.index);
           case SelectionType.note:
             panel = NotePropertiesPanel(noteIndex: obj.index);
+          case SelectionType.furniture:
+            panel = FurniturePropertiesPanel(furnitureIndex: obj.index);
           default:
             break;
         }
@@ -1943,19 +2101,23 @@ class _SectionLeftPanel extends StatelessWidget {
   final AppSection section;
   final VoidCallback onImportDxf;
   final VoidCallback onRoomBySize;
+  final VoidCallback onCalibrateUnderlay;
 
   const _SectionLeftPanel({
     required this.section,
     required this.onImportDxf,
     required this.onRoomBySize,
+    required this.onCalibrateUnderlay,
   });
 
   @override
   Widget build(BuildContext context) {
     final Widget child = switch (section) {
       AppSection.script => const _SceneNavigator(),
-      AppSection.location =>
-        _LocationLeftPanel(onImportDxf: onImportDxf, onRoomBySize: onRoomBySize),
+      AppSection.location => _LocationLeftPanel(
+          onImportDxf: onImportDxf,
+          onRoomBySize: onRoomBySize,
+          onCalibrateUnderlay: onCalibrateUnderlay),
       AppSection.mise => const _ActorsPanel(),
       AppSection.board => const _ShotsPanel(),
       AppSection.light => const _LibraryPanel(),
@@ -1976,13 +2138,17 @@ class _SectionLeftPanel extends StatelessWidget {
 class _LocationLeftPanel extends ConsumerWidget {
   final VoidCallback onImportDxf;
   final VoidCallback onRoomBySize;
+  final VoidCallback onCalibrateUnderlay;
   const _LocationLeftPanel(
-      {required this.onImportDxf, required this.onRoomBySize});
+      {required this.onImportDxf,
+      required this.onRoomBySize,
+      required this.onCalibrateUnderlay});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scene = ref.watch(sceneControllerProvider);
-    return Padding(
+    final calibrating = ref.watch(underlayCalibrationProvider);
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2020,9 +2186,25 @@ class _LocationLeftPanel extends ConsumerWidget {
           OutlinedButton(
               onPressed: onImportDxf, child: const Text('Импорт DXF…')),
           const SizedBox(height: 14),
-          const Text(
-              'План-подложка с калибровкой масштаба — Этап 2. Геометрия редактируется только здесь; в других разделах она заблокирована.',
-              style: TextStyle(fontSize: 12, color: Color(0xFF9E9E9E))),
+          const Text('ПЛАН-ПОДЛОЖКА',
+              style: TextStyle(
+                  fontSize: 11, color: Color(0xFF9E9E9E), letterSpacing: 0.8)),
+          const SizedBox(height: 6),
+          const BackgroundImagePanel(),
+          if (scene.backgroundImagePath != null) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: onCalibrateUnderlay,
+              icon: const Icon(Icons.straighten, size: 16),
+              label: Text(calibrating
+                  ? 'Кликните две точки на плане…'
+                  : 'Калибровать по двум точкам…'),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+                'Геометрия редактируется только здесь; в других разделах она заблокирована.',
+                style: TextStyle(fontSize: 12, color: Color(0xFF9E9E9E))),
+          ],
         ],
       ),
     );

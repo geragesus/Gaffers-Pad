@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import 'scene_controller.dart';
 import 'selection_controller.dart';
+import 'object_actions.dart';
+import 'tools/wall_tool.dart';
 import 'undo_manager.dart';
 import 'animation_engine.dart';
 
@@ -16,7 +19,11 @@ import '../views/canvas/canvas_view.dart'
         ActiveTool,
         noteToolActiveProvider,
         measurementToolProvider,
-        sketchToolActiveProvider;
+        sketchToolActiveProvider,
+        furnitureToolProvider,
+        wallLengthInputProvider,
+        underlayCalibrationProvider,
+        calibrationPointsProvider;
 
 /// Обработчик горячих клавиш приложения.
 ///
@@ -75,6 +82,10 @@ class AppKeyboardShortcuts extends ConsumerWidget {
       ref.read(measurementToolProvider.notifier).state = null;
       ref.read(noteToolActiveProvider.notifier).state = false;
       ref.read(sketchToolActiveProvider.notifier).state = false;
+      ref.read(furnitureToolProvider.notifier).state = null;
+      ref.read(wallLengthInputProvider.notifier).state = null;
+      ref.read(underlayCalibrationProvider.notifier).state = false;
+      ref.read(calibrationPointsProvider.notifier).state = const [];
       return KeyEventResult.handled;
     }
 
@@ -107,6 +118,33 @@ class AppKeyboardShortcuts extends ConsumerWidget {
     if (ctrl && !shift && key == LogicalKeyboardKey.keyN) {
       onNew?.call();
       return KeyEventResult.handled;
+    }
+
+    // ── Ctrl+D: дублировать выделение (Этап 2) ──────────────────────────
+    if (ctrl && !shift && key == LogicalKeyboardKey.keyD) {
+      if (_isEditingText()) return KeyEventResult.ignored;
+      _duplicateSelected(ref);
+      return KeyEventResult.handled;
+    }
+
+    // ── Ctrl+L: блокировка/снятие блокировки (Этап 2) ───────────────────
+    if (ctrl && !shift && key == LogicalKeyboardKey.keyL) {
+      if (_isEditingText()) return KeyEventResult.ignored;
+      _toggleLock(ref);
+      return KeyEventResult.handled;
+    }
+
+    // ── Точная длина стены при рисовании (Этап 2) ───────────────────────
+    // Идёт, пока есть preview-стена: цифры набирают длину, Enter завершает
+    // стену с этой длиной, Backspace стирает цифру.
+    if (!ctrl &&
+        ref.read(activeToolProvider) == ActiveTool.wall &&
+        !_isEditingText()) {
+      final scene = ref.read(sceneControllerProvider);
+      if (WallTool.findPreviewIndex(scene) >= 0) {
+        final handled = _handleWallLengthKey(event, ref);
+        if (handled) return KeyEventResult.handled;
+      }
     }
 
     // ── M: Переключить инструмент измерения (Req 58.1) ───────────────────
@@ -202,6 +240,116 @@ class AppKeyboardShortcuts extends ConsumerWidget {
     if (ctx == null) return false;
     // EditableText — базовый виджет для TextField, TextFormField и т.д.
     return ctx.widget is EditableText;
+  }
+
+  /// Дублировать выделение одним undo, выделить копии.
+  void _duplicateSelected(WidgetRef ref) {
+    final selection = ref.read(selectionControllerProvider);
+    if (selection.isEmpty) return;
+    final current = ref.read(sceneControllerProvider);
+    final (nextScene, copies) =
+        duplicateSelectedObjects(current, selection.selected);
+    if (copies.isEmpty) return;
+    ref.read(undoManagerProvider.notifier).recordAction(current);
+    ref.read(sceneControllerProvider.notifier).setState(nextScene);
+    ref.read(selectionControllerProvider.notifier).selectMultiple(copies);
+  }
+
+  /// Переключить блокировку выделенных стен/проёмов/мебели.
+  void _toggleLock(WidgetRef ref) {
+    final selection = ref.read(selectionControllerProvider);
+    if (selection.isEmpty) return;
+    final current = ref.read(sceneControllerProvider);
+    final next = toggleLockSelected(current, selection.selected);
+    if (identical(next, current)) return;
+    ref.read(undoManagerProvider.notifier).recordAction(current);
+    ref.read(sceneControllerProvider.notifier).setState(next);
+  }
+
+  /// Клавиши точного ввода длины стены. True — клавиша обработана здесь.
+  bool _handleWallLengthKey(KeyEvent event, WidgetRef ref) {
+    final key = event.logicalKey;
+    var buffer = ref.read(wallLengthInputProvider) ?? '';
+
+    String? digit;
+    switch (key) {
+      case LogicalKeyboardKey.digit0:
+      case LogicalKeyboardKey.numpad0:
+        digit = '0';
+      case LogicalKeyboardKey.digit1:
+      case LogicalKeyboardKey.numpad1:
+        digit = '1';
+      case LogicalKeyboardKey.digit2:
+      case LogicalKeyboardKey.numpad2:
+        digit = '2';
+      case LogicalKeyboardKey.digit3:
+      case LogicalKeyboardKey.numpad3:
+        digit = '3';
+      case LogicalKeyboardKey.digit4:
+      case LogicalKeyboardKey.numpad4:
+        digit = '4';
+      case LogicalKeyboardKey.digit5:
+      case LogicalKeyboardKey.numpad5:
+        digit = '5';
+      case LogicalKeyboardKey.digit6:
+      case LogicalKeyboardKey.numpad6:
+        digit = '6';
+      case LogicalKeyboardKey.digit7:
+      case LogicalKeyboardKey.numpad7:
+        digit = '7';
+      case LogicalKeyboardKey.digit8:
+      case LogicalKeyboardKey.numpad8:
+        digit = '8';
+      case LogicalKeyboardKey.digit9:
+      case LogicalKeyboardKey.numpad9:
+        digit = '9';
+      case LogicalKeyboardKey.period:
+      case LogicalKeyboardKey.numpadDecimal:
+      case LogicalKeyboardKey.comma:
+        digit = buffer.contains('.') ? null : '.';
+      default:
+        break;
+    }
+
+    if (digit != null) {
+      buffer += digit;
+      ref.read(wallLengthInputProvider.notifier).state = buffer;
+      final len = double.tryParse(buffer);
+      if (len != null && len > 0) {
+        ref.read(sceneControllerProvider.notifier).update(
+            (s) => WallTool.setPreviewLength(s, len));
+      }
+      return true;
+    }
+
+    if (key == LogicalKeyboardKey.backspace) {
+      if (buffer.isEmpty) return false;
+      buffer = buffer.substring(0, buffer.length - 1);
+      ref.read(wallLengthInputProvider.notifier).state =
+          buffer.isEmpty ? null : buffer;
+      return true;
+    }
+
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      final len = double.tryParse(buffer);
+      if (len == null || len <= 0) return buffer.isNotEmpty;
+      final current = ref.read(sceneControllerProvider);
+      final previewIdx = WallTool.findPreviewIndex(current);
+      if (previewIdx < 0) return true;
+      // Один undo на рисование целиком: снимок — сцена без preview-стены.
+      final before = current.removeWallAt(previewIdx);
+      ref.read(undoManagerProvider.notifier).recordAction(before);
+      ref.read(sceneControllerProvider.notifier).update((s) {
+        final withLen = WallTool.setPreviewLength(s, len);
+        return WallTool.finalizePreview(withLen, const Uuid().v4());
+      });
+      ref.read(wallLengthInputProvider.notifier).state = null;
+      return true;
+    }
+
+    // Пока длина набирается, прочие печатные клавиши не переключают инструменты.
+    return buffer.isNotEmpty;
   }
 
   /// Удалить все выбранные объекты из сцены.

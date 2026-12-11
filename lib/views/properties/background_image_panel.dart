@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/background_image_service.dart';
 import '../../services/scene_controller.dart';
+import '../../services/undo_manager.dart';
 
 /// Панель управления фоновым изображением.
 ///
@@ -47,6 +48,7 @@ class _BackgroundImagePanelState extends ConsumerState<BackgroundImagePanel> {
     final x = double.tryParse(_xCtrl.text) ?? scene.backgroundImageOffsetX;
     final y = double.tryParse(_yCtrl.text) ?? scene.backgroundImageOffsetY;
 
+    ref.read(undoManagerProvider.notifier).recordAction(scene);
     ref.read(sceneControllerProvider.notifier).update(
           (s) => s.copyWith(
             backgroundImageScale: scale,
@@ -130,6 +132,9 @@ class _BackgroundImagePanelState extends ConsumerState<BackgroundImagePanel> {
             min: 0.0,
             max: 1.0,
             divisions: 20,
+            onChangeStart: (_) => ref
+                .read(undoManagerProvider.notifier)
+                .recordAction(ref.read(sceneControllerProvider)),
             onChanged: (v) => ref
                 .read(sceneControllerProvider.notifier)
                 .update((s) => s.copyWith(backgroundImageOpacity: v)),

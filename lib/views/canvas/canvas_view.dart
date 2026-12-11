@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
@@ -15,13 +16,16 @@ import '../../services/selection_controller.dart';
 import '../../services/tools/actor_tool.dart';
 import '../../services/tools/camera_tool.dart';
 import '../../services/tools/fixture_tool.dart';
+import '../../services/tools/furniture_tool.dart';
 import '../../services/tools/measurement_tool.dart';
 import '../../services/tools/note_tool.dart';
 import '../../services/tools/opening_tool.dart';
 import '../../services/tools/sketch_tool.dart';
+import '../../services/tools/snap_utils.dart';
 import '../../services/tools/tool.dart';
 import '../../services/tools/wall_tool.dart';
 import '../../services/undo_manager.dart';
+import '../../models/scene_objects/furniture.dart';
 import '../../models/scene_objects/opening.dart';
 import '../../models/scene_objects/wall.dart';
 import '../../models/geometry/point.dart';
@@ -66,6 +70,20 @@ final noteToolActiveProvider = StateProvider<bool>((ref) => false);
 /// Обновляется при движении мыши по холсту; null если курсор вне холста.
 /// Используется в [_StatusBar] для отображения координат.
 final cursorWorldPositionProvider = StateProvider<Offset?>((ref) => null);
+
+/// Инструмент размещения мебели (Этап 2); создаётся выбором пресета в тулбаре.
+final furnitureToolProvider = StateProvider<FurnitureTool?>((ref) => null);
+
+/// Точный ввод длины стены во время рисования (Этап 2): текст у курсора,
+/// null — ввод не идёт. Цифры набирает обработчик клавиатуры.
+final wallLengthInputProvider = StateProvider<String?>((ref) => null);
+
+/// Режим калибровки подложки (Этап 2): следующие два клика по холсту — точки.
+final underlayCalibrationProvider = StateProvider<bool>((ref) => false);
+
+/// Уже поставленные точки калибровки (мировые координаты).
+final calibrationPointsProvider =
+    StateProvider<List<Offset>>((ref) => const []);
 
 /// Синглтоны инструментов.
 const _sketchTool = SketchTool();
@@ -115,6 +133,11 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
   bool _isDraggingObject = false;
   Offset? _dragStartWorld;
 
+  // Drag концов стен и проёмов вдоль стены (Этап 2)
+  String? _dragWallId;
+  bool _dragWallIsStart = false;
+  String? _dragOpeningId;
+
   /// Кэш загруженного фонового изображения
   ui.Image? _bgImage;
   String? _bgImagePath;
@@ -128,13 +151,16 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
     final measurementTool = ref.watch(measurementToolProvider);
     final sketchActive = ref.watch(sketchToolActiveProvider);
     final noteActive = ref.watch(noteToolActiveProvider);
+    final furnitureTool = ref.watch(furnitureToolProvider);
+    final wallLengthInput = ref.watch(wallLengthInputProvider);
+    final calibrationPoints = ref.watch(calibrationPointsProvider);
 
     // Загружаем фоновое изображение при изменении пути
     _loadBackgroundImageIfNeeded(scene.backgroundImagePath);
 
     // Курсор зависит от активного инструмента
     MouseCursor cursor;
-    if (measurementTool != null) {
+    if (measurementTool != null || furnitureTool != null) {
       cursor = SystemMouseCursors.precise;
     } else if (sketchActive) {
       cursor = SystemMouseCursors.precise;
@@ -168,6 +194,8 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
           ref.read(undoManagerProvider.notifier).endGesture();
           _isDraggingObject = false;
           _dragStartWorld = null;
+          _dragWallId = null;
+          _dragOpeningId = null;
         },
         onPointerSignal: (event) {
           if (event is PointerScrollEvent) {
@@ -179,7 +207,8 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
               final sel = selection.single!;
               if (sel.type == SelectionType.fixture ||
                   sel.type == SelectionType.camera ||
-                  sel.type == SelectionType.actor) {
+                  sel.type == SelectionType.actor ||
+                  sel.type == SelectionType.furniture) {
                 final delta =
                     event.scrollDelta.dy > 0 ? -5.0 : 5.0; // 5° на клик
                 final sc = ref.read(sceneControllerProvider);
@@ -220,6 +249,17 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                             a.copyWith(rotation: newRotation),
                           ));
                   autoKeyframe.onPropertyChanged(a.id, 'rotation', newRotation);
+                } else if (sel.type == SelectionType.furniture &&
+                    resolvedIndex != null &&
+                    !sc.furniture[resolvedIndex].locked) {
+                  final item = sc.furniture[resolvedIndex];
+                  final newRotation = (item.rotation + delta) % 360;
+                  ref
+                      .read(sceneControllerProvider.notifier)
+                      .update((s) => s.updateFurnitureAt(
+                            resolvedIndex,
+                            item.copyWith(rotation: newRotation),
+                          ));
                 }
                 // Повернули только если объект нашёлся по id; иначе — зум.
                 if (resolvedIndex != null) return;
@@ -252,6 +292,18 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                 .read(undoManagerProvider.notifier)
                 .recordActionOncePerGesture(before);
             _noteTool.onPointerDown(event, ctx);
+            return;
+          }
+          if (ref.read(underlayCalibrationProvider)) {
+            final size0 = context.size ?? const Size(800, 600);
+            final world = viewport.screenToWorld(event.localPosition, size0);
+            _handleCalibrationClick(snapToGrid01(world));
+            return;
+          }
+          final furnTool = ref.read(furnitureToolProvider);
+          if (furnTool != null) {
+            furnTool.onPointerDown(
+                event, _buildToolContext(viewport, scene));
             return;
           }
           if (ref.read(sketchToolActiveProvider)) {
@@ -288,6 +340,14 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
             setState(() {});
             return;
           }
+          // Drag конца стены / проёма вдоль стены (Этап 2)
+          if (ref.read(activeToolProvider) == ActiveTool.select &&
+              (_dragWallId != null || _dragOpeningId != null)) {
+            final size = context.size ?? const Size(800, 600);
+            final world = viewport.screenToWorld(event.localPosition, size);
+            _dragWallOrOpening(world);
+            return;
+          }
           // Drag объекта в режиме select
           if (ref.read(activeToolProvider) == ActiveTool.select &&
               _isDraggingObject &&
@@ -309,6 +369,8 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
           ref.read(undoManagerProvider.notifier).endGesture();
           _isDraggingObject = false;
           _dragStartWorld = null;
+          _dragWallId = null;
+          _dragOpeningId = null;
           if (ref.read(sketchToolActiveProvider)) {
             _sketchTool.onPointerUp(event, _buildToolContext(viewport, scene));
             setState(() {});
@@ -363,6 +425,8 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                     activeMeasurementTool: measurementTool,
                     sketchPath:
                         sketchActive ? SketchTool.currentSketchPath : const [],
+                    wallLengthInput: wallLengthInput,
+                    calibrationPoints: calibrationPoints,
                   ),
                   child: const SizedBox.expand(),
                 ),
@@ -429,6 +493,17 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
         return;
       }
     }
+    // Мебель: попадание в повёрнутый прямоугольник (Этап 2)
+    for (var i = 0; i < scene.furniture.length; i++) {
+      final item = scene.furniture[i];
+      if (_insideFurniture(item, world)) {
+        _selectObject(
+            SelectedObject(id: item.id, type: SelectionType.furniture, index: i),
+            isCtrl);
+        _isDraggingObject = !item.locked;
+        return;
+      }
+    }
     // Заметки (радиус 0.3 м)
     for (var i = 0; i < scene.notes.length; i++) {
       final n = scene.notes[i];
@@ -439,10 +514,22 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
         return;
       }
     }
-    // Стены (дистанция до отрезка < 0.15 м)
+    // Стены: сначала концы (растягивание, Этап 2), затем отрезок
     for (var i = 0; i < scene.walls.length; i++) {
       final w = scene.walls[i];
       if (w.id == '__preview__') continue;
+      final dStart = _dist2D(Offset(w.start.x, w.start.y), world);
+      final dEnd = _dist2D(Offset(w.end.x, w.end.y), world);
+      if (dStart < 0.25 || dEnd < 0.25) {
+        _selectObject(
+            SelectedObject(id: w.id, type: SelectionType.wall, index: i),
+            isCtrl);
+        if (!w.locked && !isCtrl) {
+          _dragWallId = w.id;
+          _dragWallIsStart = dStart <= dEnd;
+        }
+        return;
+      }
       if (_distToSegment(
               world, Offset(w.start.x, w.start.y), Offset(w.end.x, w.end.y)) <
           0.15) {
@@ -472,6 +559,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
         _selectObject(
             SelectedObject(id: o.id, type: SelectionType.opening, index: i),
             isCtrl);
+        if (!o.locked && !isCtrl) _dragOpeningId = o.id;
         return;
       }
     }
@@ -499,6 +587,133 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
     final t = ((p.dx - a.dx) * dx + (p.dy - a.dy) * dy) / lenSq;
     final tc = t.clamp(0.0, 1.0);
     return (p - Offset(a.dx + tc * dx, a.dy + tc * dy)).distance;
+  }
+
+  /// Точка внутри повёрнутого прямоугольника мебели (Этап 2).
+  bool _insideFurniture(Furniture item, Offset world) {
+    final rad = item.rotation * math.pi / 180;
+    final dx = world.dx - item.position.x;
+    final dy = world.dy - item.position.y;
+    final lx = dx * math.cos(rad) + dy * math.sin(rad);
+    final ly = -dx * math.sin(rad) + dy * math.cos(rad);
+    return lx.abs() <= item.size.width / 2 + 0.05 &&
+        ly.abs() <= item.size.height / 2 + 0.05;
+  }
+
+  /// Drag конца стены или проёма вдоль стены (Этап 2). Снап 0.1 м, угол кратно
+  /// 45° от неподвижного конца (Shift отключает ограничение угла, как в WallTool).
+  void _dragWallOrOpening(Offset world) {
+    final scene = ref.read(sceneControllerProvider);
+    final snapped = snapToGrid01(world);
+    if (_dragWallId != null) {
+      final idx = scene.walls.indexWhere((w) => w.id == _dragWallId);
+      if (idx < 0) return;
+      final w = scene.walls[idx];
+      if (w.locked) return;
+      var target = snapped;
+      final other = _dragWallIsStart ? w.end : w.start;
+      if (!HardwareKeyboard.instance.isShiftPressed) {
+        target = constrainDirection45(
+            Offset(other.x, other.y), target);
+      }
+      final newPoint = Point(target.dx, target.dy);
+      ref
+          .read(undoManagerProvider.notifier)
+          .recordActionOncePerGesture(scene);
+      ref.read(sceneControllerProvider.notifier).update((s) {
+        final i = s.walls.indexWhere((x) => x.id == _dragWallId);
+        if (i < 0) return s;
+        final wall = s.walls[i];
+        return s.updateWallAt(
+            i,
+            _dragWallIsStart
+                ? wall.copyWith(start: newPoint)
+                : wall.copyWith(end: newPoint));
+      });
+      setState(() {});
+      return;
+    }
+    if (_dragOpeningId != null) {
+      final idx = scene.openings.indexWhere((o) => o.id == _dragOpeningId);
+      if (idx < 0) return;
+      final o = scene.openings[idx];
+      if (o.locked) return;
+      final wallIdx = scene.walls.indexWhere((w) => w.id == o.wallId);
+      if (wallIdx < 0) return;
+      final pos = openingPositionAlongWall(scene.walls[wallIdx], world, o.width);
+      ref
+          .read(undoManagerProvider.notifier)
+          .recordActionOncePerGesture(scene);
+      ref.read(sceneControllerProvider.notifier).update((s) {
+        final i = s.openings.indexWhere((x) => x.id == _dragOpeningId);
+        if (i < 0) return s;
+        return s.updateOpeningAt(i, s.openings[i].copyWith(position: pos));
+      });
+      setState(() {});
+    }
+  }
+
+  /// Клик калибровки подложки (Этап 2): две точки + диалог реального расстояния.
+  Future<void> _handleCalibrationClick(Offset world) async {
+    final points = [...ref.read(calibrationPointsProvider), world];
+    ref.read(calibrationPointsProvider.notifier).state = points;
+    if (points.length < 2) return;
+    final dist = (points[1] - points[0]).distance;
+    ref.read(calibrationPointsProvider.notifier).state = const [];
+    ref.read(underlayCalibrationProvider.notifier).state = false;
+    if (!mounted || dist < 0.05) return;
+
+    final ctrl = TextEditingController();
+    final real = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Калибровка подложки'),
+        content: SizedBox(
+          width: 280,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                  'Вы отметили ${dist.toStringAsFixed(2)} м на плане. '
+                  'Укажите настоящее расстояние между этими точками:'),
+              const SizedBox(height: 10),
+              TextField(
+                controller: ctrl,
+                autofocus: true,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(
+                  labelText: 'Расстояние, м',
+                  suffixText: 'м',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Отмена')),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(
+                ctx, double.tryParse(ctrl.text.replaceAll(',', '.'))),
+            child: const Text('Применить'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (real == null || real <= 0 || !mounted) return;
+    final sceneNow = ref.read(sceneControllerProvider);
+    final newScale = calibratedBackgroundScale(
+      currentScale: sceneNow.backgroundImageScale,
+      distanceMeters: dist,
+      realDistanceMeters: real,
+    );
+    ref.read(undoManagerProvider.notifier).recordAction(sceneNow);
+    ref.read(sceneControllerProvider.notifier).update(
+        (s) => s.copyWith(backgroundImageScale: newScale));
   }
 
   /// Перемещает все выбранные объекты на [delta] (мировые координаты).
@@ -547,6 +762,15 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                 st.copyWith(
                     position: Point(
                         st.position.x + delta.dx, st.position.y + delta.dy)));
+          case SelectionType.furniture:
+            final item = updated.furniture[idx];
+            if (!item.locked) {
+              updated = updated.updateFurnitureAt(
+                  idx,
+                  item.copyWith(
+                      position: Point(item.position.x + delta.dx,
+                          item.position.y + delta.dy)));
+            }
           default:
             break;
         }

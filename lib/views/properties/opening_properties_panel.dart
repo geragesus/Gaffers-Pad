@@ -191,6 +191,24 @@ class _OpeningPropertiesPanelState
 
         const SizedBox(height: 12),
 
+        // Блокировка (Этап 2)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: const Text('Заблокировать', style: TextStyle(fontSize: 12)),
+          subtitle: const Text('Проём не двигается вдоль стены',
+              style: TextStyle(fontSize: 11, color: Colors.white54)),
+          value: opening.locked,
+          onChanged: (v) {
+            final before = ref.read(sceneControllerProvider);
+            ref.read(undoManagerProvider.notifier).recordAction(before);
+            ref.read(sceneControllerProvider.notifier).update(
+                (s) => s.updateOpeningAt(
+                    widget.openingIndex, opening.copyWith(locked: v)));
+          },
+        ),
+        const SizedBox(height: 8),
+
         // Кнопка удаления
         SizedBox(
           width: double.infinity,
