@@ -14,6 +14,7 @@ class View3dServer {
     'index.html',
     'three.module.js',
     'three.core.js',
+    'fly_math.js',
     'addons/controls/OrbitControls.js',
     'addons/loaders/GLTFLoader.js',
     'addons/utils/BufferGeometryUtils.js',

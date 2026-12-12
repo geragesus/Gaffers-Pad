@@ -11,7 +11,7 @@
 window.addEventListener('error',function(e){try{var m=(e.error&&e.error.stack)?String(e.error.stack).split('\n').slice(0,3).join(' | '):String(e.message||e.filename||'script error');window.chrome.webview.postMessage(JSON.stringify({type:'error',message:m}));}catch(_){}});
 </script>
 <script type="module">
-let THREE, OrbitControls, RoomEnvironment, TransformControls, GLTFLoader, SkeletonUtils;
+let THREE, OrbitControls, RoomEnvironment, TransformControls, GLTFLoader, SkeletonUtils, FlyMath;
 try{
   THREE = await import('./three.module.js');
   ({OrbitControls} = await import('./addons/controls/OrbitControls.js'));
@@ -19,6 +19,7 @@ try{
   ({TransformControls} = await import('./addons/controls/TransformControls.js'));
   ({GLTFLoader} = await import('./addons/loaders/GLTFLoader.js'));
   SkeletonUtils = await import('./addons/utils/SkeletonUtils.js');
+  FlyMath = await import('./fly_math.js');
 }catch(e){ try{window.chrome.webview.postMessage(JSON.stringify({type:'error',message:'IMPORT: '+e.message}));}catch(_){} throw e; }
 
 function post(obj){ try{ window.chrome.webview.postMessage(JSON.stringify(obj)); }catch(_){} }
@@ -441,48 +442,192 @@ addEventListener('pointerup', e=>{
   downXY=null; downHit=null;
 });
 
-// ── Режим полёта: Tab, WASD/QE, осмотр мышью ────────────────────────────────
-let mode='orbit';
-const keys=new Set();
-const modeEl=document.getElementById('mode');
-addEventListener('keydown', e=>{
-  if(e.key==='F9'){ post({type:'heavyKey'}); return; }
-  if(e.key==='Tab'){ e.preventDefault(); mode = mode==='orbit'?'fly':'orbit'; controls.enabled = mode==='orbit'; modeEl.textContent = mode==='orbit'?'орбита':'полёт'; return; }
-  keys.add(e.code);
+// ── Режим полёта (Шаг 4): pointer lock, WASD/Space/Shift, плавная инерция ──
+let mode = 'orbit';
+const keys = new Set();
+const modeEl = document.getElementById('mode');
+let flyActive = false, flyFallback = false, flyIntentionalExit = false, flyEnterPosted = false;
+let flyYaw = 0, flyPitch = 0, focalMm = 35, sensorHmm = 24;
+let flyVel = { x: 0, y: 0, z: 0 };
+let baseSpeed = 6;
+let flySettings = { sens: 1, invertY: false, moveMode: 'horizon' };
+let flyInfo = { shotNumber: '', time: 0, duration: 0, points: [], fallback: false };
+
+const flyHud = document.createElement('div');
+flyHud.style.cssText = 'position:absolute;left:12px;bottom:12px;color:#fff;background:rgba(0,0,0,.6);padding:8px 12px;border-radius:8px;font-size:13px;line-height:1.45;display:none;z-index:6;pointer-events:none;max-width:480px';
+document.body.appendChild(flyHud);
+const crosshair = document.createElement('div');
+crosshair.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,.9);font-size:18px;display:none;z-index:6;pointer-events:none;text-shadow:0 0 3px #000';
+crosshair.textContent = '+';
+document.body.appendChild(crosshair);
+
+function flyDir() { return FlyMath.forwardVector(flyYaw, flyPitch, 'view'); }
+function applyFlyLook() {
+  const d = flyDir();
+  camera.lookAt(camera.position.x + d.x, camera.position.y + d.y, camera.position.z + d.z);
+}
+function syncFlyFromCamera() {
+  const d = camera.getWorldDirection(new THREE.Vector3());
+  flyYaw = FlyMath.normalizeYaw(Math.atan2(d.z, d.x) * 180 / Math.PI);
+  flyPitch = FlyMath.clampPitch(Math.asin(THREE.MathUtils.clamp(-d.y, -1, 1)) * 180 / Math.PI);
+}
+function applyFocal() {
+  const v = 2 * Math.atan(sensorHmm / (2 * focalMm)) * 180 / Math.PI;
+  camera.fov = Math.max(5, Math.min(120, v));
+  camera.updateProjectionMatrix();
+}
+function fmtTime(sec) {
+  const s = Math.max(0, Math.round(sec));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+function updateFlyHud() {
+  const pts = (flyInfo.points || []).map(p => fmtTime(p)).join(' · ');
+  flyHud.innerHTML =
+    '<b>Полёт</b> · Кадр ' + (flyInfo.shotNumber || '—') + ' · ' + fmtTime(flyInfo.time) + ' / ' + fmtTime(flyInfo.duration) +
+    ' · Объектив ' + Math.round(focalMm) + ' мм' +
+    (pts ? '<br>Точки камеры: ' + pts : '<br>Точек пока нет — K поставит точку') +
+    (flyFallback ? '<br><span style="color:#ffd54f">Захват мыши недоступен: осмотр — зажатая правая кнопка.</span>' : '') +
+    '<br><span style="color:#9ecbff">Tab/Esc — выход · WASD · Space/Shift — вверх/вниз · Ctrl ×3, Alt ×0.3 · Z/X — фокус · R — горизонт · K — точка · Enter — следующий кадр</span>';
+}
+function currentFlyPose() {
+  return {
+    x: camera.position.x, y: camera.position.z, z: camera.position.y,
+    yaw: flyYaw, pitch: flyPitch, focal: focalMm,
+  };
+}
+function enterFly() {
+  if (flyActive) return;
+  flyActive = true; mode = 'fly'; flyFallback = false; flyEnterPosted = false;
+  controls.enabled = false;
+  syncFlyFromCamera();
+  flyVel = { x: 0, y: 0, z: 0 };
+  applyFocal();
+  try {
+    const r = renderer.domElement.requestPointerLock({ unadjustedMovement: true });
+    if (r && r.catch) r.catch(() => { try { renderer.domElement.requestPointerLock(); } catch (_) {} });
+  } catch (_) { try { renderer.domElement.requestPointerLock(); } catch (_) {} }
+  setTimeout(() => {
+    if (flyActive && document.pointerLockElement !== renderer.domElement) {
+      flyFallback = true;
+      if (!flyEnterPosted) { flyEnterPosted = true; post({ type: 'flyEnter', fallback: true }); }
+      updateFlyHud();
+    }
+  }, 300);
+  modeEl.textContent = 'полёт';
+  flyHud.style.display = 'block';
+  crosshair.style.display = 'block';
+  updateFlyHud();
+}
+function exitFly(reason) {
+  if (!flyActive) return;
+  flyActive = false; mode = 'orbit'; flyIntentionalExit = true;
+  if (document.pointerLockElement) document.exitPointerLock();
+  controls.enabled = !camViewActive;
+  keys.clear();
+  flyVel = { x: 0, y: 0, z: 0 };
+  flyHud.style.display = 'none';
+  crosshair.style.display = 'none';
+  modeEl.textContent = 'орбита';
+  post({ type: 'flyExit', reason: reason || 'user' });
+}
+document.addEventListener('pointerlockchange', () => {
+  const locked = document.pointerLockElement === renderer.domElement;
+  if (locked && flyActive && !flyEnterPosted) {
+    flyEnterPosted = true;
+    post({ type: 'flyEnter', fallback: false });
+  }
+  if (!locked && flyActive && !flyFallback && !flyIntentionalExit) {
+    exitFly('locklost');
+  }
+  flyIntentionalExit = false;
 });
-addEventListener('keyup', e=>keys.delete(e.code));
-let flyDrag=null;
-renderer.domElement.addEventListener('pointerdown', e=>{
-  if(mode==='fly' && e.button===0) flyDrag=[e.clientX,e.clientY];
+addEventListener('blur', () => { if (flyActive) exitFly('blur'); });
+document.addEventListener('mousemove', e => {
+  if (!flyActive || !document.pointerLockElement) return;
+  const d = FlyMath.lookAngles(e.movementX, e.movementY, flySettings.sens, flySettings.invertY);
+  flyYaw = FlyMath.normalizeYaw(flyYaw + d.dYaw);
+  flyPitch = FlyMath.clampPitch(flyPitch + d.dPitch);
+});
+// Запасной осмотр без pointer lock: зажатая правая кнопка.
+let fallbackDrag = null;
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (flyActive && flyFallback && e.button === 2) fallbackDrag = [e.clientX, e.clientY];
 }, true);
-addEventListener('pointermove', e=>{
-  if(flyDrag && mode==='fly'){
-    const dx=e.clientX-flyDrag[0], dy=e.clientY-flyDrag[1];
-    flyDrag=[e.clientX,e.clientY];
-    camera.rotateY(-dx*0.003);
-    camera.rotateX(-dy*0.003);
-    const eul=new THREE.Euler().setFromQuaternion(camera.quaternion,'YXZ');
-    eul.x=THREE.MathUtils.clamp(eul.x,-1.4,1.4);
-    camera.quaternion.setFromEuler(eul);
+addEventListener('pointermove', e => {
+  if (flyActive && flyFallback && fallbackDrag) {
+    const d = FlyMath.lookAngles(e.clientX - fallbackDrag[0], e.clientY - fallbackDrag[1], flySettings.sens, flySettings.invertY);
+    fallbackDrag = [e.clientX, e.clientY];
+    flyYaw = FlyMath.normalizeYaw(flyYaw + d.dYaw);
+    flyPitch = FlyMath.clampPitch(flyPitch + d.dPitch);
   }
 });
-addEventListener('pointerup', ()=>{ flyDrag=null; });
-const _fwd=new THREE.Vector3(), _right=new THREE.Vector3(), _move=new THREE.Vector3();
-function applyFly(dt){
-  if(mode!=='fly' || keys.size===0) return;
-  camera.getWorldDirection(_fwd);
-  _right.crossVectors(_fwd, camera.up).normalize();
-  _move.set(0,0,0);
-  if(keys.has('KeyW')) _move.add(_fwd);
-  if(keys.has('KeyS')) _move.sub(_fwd);
-  if(keys.has('KeyD')) _move.add(_right);
-  if(keys.has('KeyA')) _move.sub(_right);
-  if(keys.has('KeyE')) _move.y+=1;
-  if(keys.has('KeyQ')) _move.y-=1;
-  if(_move.lengthSq()===0) return;
-  const speed=(keys.has('ShiftLeft')||keys.has('ShiftRight'))?9:3;
-  _move.normalize().multiplyScalar(speed*dt);
-  camera.position.add(_move);
+addEventListener('pointerup', () => { fallbackDrag = null; });
+renderer.domElement.addEventListener('contextmenu', e => { if (flyActive) e.preventDefault(); });
+
+const FLY_KEY_CODES = ['KeyK','Enter','NumpadEnter','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','KeyP','KeyO','Delete','Space'];
+addEventListener('keydown', e => {
+  if (e.key === 'F9') { post({ type: 'heavyKey' }); return; }
+  if (e.code === 'Tab') {
+    e.preventDefault();
+    if (flyActive) exitFly('tab'); else enterFly();
+    return;
+  }
+  if (!flyActive) return;
+  if (e.code === 'Escape') { exitFly('esc'); return; }
+  if (e.code === 'Space') e.preventDefault();
+  keys.add(e.code);
+  if (e.code === 'KeyK') { post({ type: 'flyKey', key: 'KeyK', pose: currentFlyPose() }); }
+  else if (e.code === 'Enter' || e.code === 'NumpadEnter') { post({ type: 'flyKey', key: 'Enter', pose: currentFlyPose() }); }
+  else if (e.code === 'KeyZ') { focalMm = Math.min(300, focalMm * 1.1); applyFocal(); post({ type: 'flyFocal', focal: focalMm }); }
+  else if (e.code === 'KeyX') { focalMm = Math.max(8, focalMm / 1.1); applyFocal(); post({ type: 'flyFocal', focal: focalMm }); }
+  else if (e.code === 'KeyR') { flyPitch = 0; }
+  else if (FLY_KEY_CODES.includes(e.code)) {
+    post({ type: 'flyKey', key: e.code, shift: e.shiftKey, pose: currentFlyPose() });
+  }
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('wheel', e => {
+  if (flyActive) { baseSpeed = FlyMath.adjustBaseSpeed(baseSpeed, e.deltaY); e.preventDefault(); }
+}, { passive: false });
+
+let lastPosePost = 0;
+function applyFly(dt, now) {
+  if (!flyActive) return;
+  const wish = FlyMath.moveWish({
+    yawDeg: flyYaw, pitchDeg: flyPitch, mode: flySettings.moveMode,
+    forward: keys.has('KeyW'), back: keys.has('KeyS'),
+    left: keys.has('KeyA'), right: keys.has('KeyD'),
+    up: keys.has('Space'),
+    down: keys.has('ShiftLeft') || keys.has('ShiftRight'),
+  });
+  const mult = FlyMath.speedMultiplier({
+    ctrl: keys.has('ControlLeft') || keys.has('ControlRight'),
+    alt: keys.has('AltLeft') || keys.has('AltRight'),
+  });
+  const speed = baseSpeed * mult;
+  const desired = { x: wish.x * speed, y: wish.y * speed, z: wish.z * speed };
+  flyVel = FlyMath.accelerate(flyVel, desired, dt, 8);
+  camera.position.x += flyVel.x * dt;
+  camera.position.y += flyVel.y * dt;
+  camera.position.z += flyVel.z * dt;
+  applyFlyLook();
+  if (now - lastPosePost > 100) {
+    lastPosePost = now;
+    post({ type: 'flyPose', pose: currentFlyPose() });
+  }
+}
+function setFlyInfo(info) {
+  flyInfo = info || {};
+  if (typeof info?.focal === 'number') focalMm = info.focal;
+  if (typeof info?.sensorH === 'number') sensorHmm = info.sensorH;
+  if (flyActive || camViewActive) applyFocal();
+  if (flyActive) updateFlyHud();
+}
+function setFlySettings(s) {
+  if (!s) return;
+  if (typeof s.sens === 'number') flySettings.sens = s.sens;
+  if (typeof s.invertY === 'boolean') flySettings.invertY = s.invertY;
+  if (s.moveMode === 'horizon' || s.moveMode === 'view') flySettings.moveMode = s.moveMode;
 }
 
 // ── Проигрывание мизансцены: позы актёров по путям (зеркало Dart-интерполяции) ──
@@ -581,7 +726,7 @@ function loop(now){
     lastCamPost=now; lastCamX=camera.position.x; lastCamZ=camera.position.z;
     post({type:'camera',x:camera.position.x,y:camera.position.z});
   }
-  applyFly(dt);
+  applyFly(dt, now);
   // WebView меняют в размере панели приложения; DOM-resize при этом может не прийти —
   // проверяем размер каждый кадр, иначе канва обрезается под старый размер.
   if(renderer.domElement.clientWidth !== innerWidth || renderer.domElement.clientHeight !== innerHeight){
@@ -594,6 +739,6 @@ function loop(now){
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
-window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls, setCameraView };
+window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls, setCameraView, enterFly, exitFly, setFlyInfo, setFlySettings };
 post({type:'ready'});
 </script></body></html>

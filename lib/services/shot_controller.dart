@@ -2,7 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../models/project/camera_point.dart';
 import '../models/project/shot.dart';
+import '../models/scene_objects/camera.dart';
 import '../models/scene_state.dart';
 import 'animation_engine.dart';
 import 'scene_controller.dart';
@@ -274,8 +276,80 @@ class ShotController extends StateNotifier<ProjectStructure> {
     _updateCurrentScene((s) => s.updateShotAt(idx, transform(s.shots[idx])));
   }
 
-  /// Загрузить структуру проекта из JSON (Req 12.4).
-  ///
+  /// Создать следующий кадр после [fromShotId] (Enter в полёте, Шаг 4):
+  /// пустой кадр длительностью 3 с, его камера — [camera], первая точка
+  /// камеры — в момент 0 на этой позе. Камера остаётся на месте (новый кадр
+  /// становится текущим без смены живой сцены).
+  String? createNextShot(String fromShotId, Camera camera) {
+    final scene = state.currentScene;
+    if (scene == null) return null;
+    final idx = scene.shots.indexWhere((s) => s.id == fromShotId);
+    if (idx < 0) return null;
+    final from = scene.shots[idx];
+    _recordBefore();
+    var maxNumber = 0;
+    for (final s in scene.shots) {
+      final n = int.tryParse(s.number);
+      if (n != null && n > maxNumber) maxNumber = n;
+    }
+    final shot = Shot(
+      id: _uuid.v4(),
+      number: '${maxNumber + 1}',
+      description: '',
+      durationSeconds: 3,
+      type: from.type,
+      miseStart: from.miseStart + from.durationSeconds,
+      format: from.format,
+      sceneState: _ref.read(sceneControllerProvider).copyWith(cameras: [camera]),
+      cameraPoints: [
+        CameraPoint(
+          id: _uuid.v4(),
+          time: 0,
+          x: camera.position.x,
+          y: camera.position.y,
+          height: camera.position.z,
+          yaw: camera.rotation,
+          tilt: camera.tilt,
+          focalLength: camera.focalLength,
+        ),
+      ],
+    );
+    final list = [...scene.shots]..insert(idx + 1, shot);
+    _updateCurrentScene((s) => s.copyWith(shots: list));
+    state = state.copyWith(currentShotId: shot.id);
+    return shot.id;
+  }
+
+  bool _focalGesture = false;
+  int _focalToken = 0;
+
+  /// Живая правка фокусного расстояния камеры текущего кадра (Z/X в полёте):
+  /// серия быстрых изменений пишется в общую историю один раз за жест.
+  void applyFocalLive(double focalMm) {
+    final shot = state.currentShot;
+    if (shot == null) return;
+    final cam = shot.sceneState.cameras.firstOrNull;
+    if (cam == null) return;
+    if (!_focalGesture) {
+      _recordBefore();
+      _focalGesture = true;
+    }
+    final token = ++_focalToken;
+    _updateCurrentScene((s) => s.updateShotAt(
+          s.shots.indexWhere((e) => e.id == shot.id),
+          shot.copyWith(
+            sceneState: shot.sceneState.copyWith(cameras: [
+              for (final c in shot.sceneState.cameras)
+                c.id == cam.id ? c.copyWith(focalLength: focalMm) : c,
+            ]),
+          ),
+        ));
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (token == _focalToken) _focalGesture = false;
+    });
+  }
+
+  /// Загрузить структуру проекта из JSON (Req 12.4).  ///
   /// Ожидает формат: {'scenes': [...], 'currentSceneId': '...', 'currentShotId': '...'}.
   void loadFromJson(Map<String, dynamic> json) {
     _ref.read(undoManagerProvider.notifier).clear();

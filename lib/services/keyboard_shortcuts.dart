@@ -11,6 +11,7 @@ import 'tools/wall_tool.dart';
 import 'undo_manager.dart';
 import 'animation_engine.dart';
 import 'mise_playback.dart';
+import 'fly_state.dart';
 
 // activeToolProvider и ActiveTool объявлены в canvas_view.dart,
 // но для использования здесь импортируем через отдельный провайдер.
@@ -80,6 +81,34 @@ class AppKeyboardShortcuts extends ConsumerWidget {
     final ctrl = HardwareKeyboard.instance.isControlPressed;
     final shift = HardwareKeyboard.instance.isShiftPressed;
     final key = event.logicalKey;
+
+    // ── Полёт активен: инструменты отключены, клавиши — в полёт (Шаг 4) ──
+    if (ref.read(flyRuntimeProvider).active) {
+      if (key == LogicalKeyboardKey.escape || key == LogicalKeyboardKey.tab) {
+        ref.read(flyExitRequestProvider.notifier).state =
+            ref.read(flyExitRequestProvider) + 1;
+        return KeyEventResult.handled;
+      }
+      if (!ctrl && !HardwareKeyboard.instance.isAltPressed) {
+        final code = _flyCodeOf(key);
+        if (code != null) {
+          final prev = ref.read(flyKeyRequestProvider);
+          ref.read(flyKeyRequestProvider.notifier).state = (
+            code: code,
+            shift: shift,
+            n: (prev?.n ?? 0) + 1,
+          );
+        }
+        return KeyEventResult.handled;
+      }
+      // Ctrl-комбинации (undo/save) работают как обычно ниже.
+    } else if (key == LogicalKeyboardKey.tab &&
+        !_isEditingText() &&
+        ref.read(viewModeProvider) != ViewMode.plan) {
+      ref.read(flyEnterRequestProvider.notifier).state =
+          ref.read(flyEnterRequestProvider) + 1;
+      return KeyEventResult.handled;
+    }
 
     // ── Escape: всегда возвращаемся к инструменту «Выделение» ──────────
     if (key == LogicalKeyboardKey.escape) {
@@ -261,6 +290,26 @@ class AppKeyboardShortcuts extends ConsumerWidget {
     }
 
     return KeyEventResult.ignored;
+  }
+
+  /// Логическая клавиша → физический код полёта (по положению, RU-раскладка ок).
+  String? _flyCodeOf(LogicalKeyboardKey key) {
+    if (key == LogicalKeyboardKey.keyK) return 'KeyK';
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      return 'Enter';
+    }
+    if (key == LogicalKeyboardKey.arrowLeft) return 'ArrowLeft';
+    if (key == LogicalKeyboardKey.arrowRight) return 'ArrowRight';
+    if (key == LogicalKeyboardKey.arrowUp) return 'ArrowUp';
+    if (key == LogicalKeyboardKey.arrowDown) return 'ArrowDown';
+    if (key == LogicalKeyboardKey.pageUp) return 'PageUp';
+    if (key == LogicalKeyboardKey.pageDown) return 'PageDown';
+    if (key == LogicalKeyboardKey.keyP) return 'KeyP';
+    if (key == LogicalKeyboardKey.keyO) return 'KeyO';
+    if (key == LogicalKeyboardKey.delete) return 'Delete';
+    if (key == LogicalKeyboardKey.space) return 'Space';
+    return null;
   }
 
   /// Проверяет, находится ли фокус в текстовом поле ввода.

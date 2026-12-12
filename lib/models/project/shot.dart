@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'camera_point.dart';
 import '../scene_state.dart';
 import '../animation/keyframe.dart';
 
@@ -43,6 +44,9 @@ class Shot {
   /// Формат кадра: '16:9' (по умолчанию), '4:3', '2.39:1', '1:1', '9:16'.
   final String format;
 
+  /// Точки камеры на таймлайне мизансцены (Шаг 4). Пусто — камера из sceneState.
+  final List<CameraPoint> cameraPoints;
+
   const Shot({
     required this.id,
     required this.number,
@@ -53,6 +57,7 @@ class Shot {
     this.animation = const SceneAnimation(),
     this.miseStart = 0,
     this.format = '16:9',
+    this.cameraPoints = const [],
   });
 
   Shot copyWith({
@@ -65,6 +70,7 @@ class Shot {
     SceneAnimation? animation,
     double? miseStart,
     String? format,
+    List<CameraPoint>? cameraPoints,
   }) =>
       Shot(
         id: id ?? this.id,
@@ -76,6 +82,7 @@ class Shot {
         animation: animation ?? this.animation,
         miseStart: miseStart ?? this.miseStart,
         format: format ?? this.format,
+        cameraPoints: cameraPoints ?? this.cameraPoints,
       );
 
   factory Shot.fromJson(Map<String, dynamic> json) => Shot(
@@ -94,6 +101,9 @@ class Shot {
             : const SceneAnimation(),
         miseStart: (json['miseStart'] as num? ?? 0).toDouble(),
         format: json['format'] as String? ?? '16:9',
+        cameraPoints: ((json['cameraPoints'] as List?) ?? [])
+            .map((e) => CameraPoint.fromJson(e as Map<String, dynamic>))
+            .toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -106,6 +116,8 @@ class Shot {
         'animation': animation.toJson(),
         if (miseStart != 0) 'miseStart': miseStart,
         if (format != '16:9') 'format': format,
+        if (cameraPoints.isNotEmpty)
+          'cameraPoints': cameraPoints.map((e) => e.toJson()).toList(),
       };
 
   @override

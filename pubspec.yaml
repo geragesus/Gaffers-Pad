@@ -48,6 +48,7 @@ flutter:
     - assets/web3d/index.html
     - assets/web3d/three.module.js
     - assets/web3d/three.core.js
+    - assets/web3d/fly_math.js
     - assets/web3d/addons/controls/OrbitControls.js
     - assets/web3d/addons/loaders/GLTFLoader.js
     - assets/web3d/addons/utils/BufferGeometryUtils.js

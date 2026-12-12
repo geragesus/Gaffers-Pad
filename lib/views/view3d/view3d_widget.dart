@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter_windows/webview_flutter_windows.dart';
 
 import '../../models/geometry/point.dart';
+import '../../models/scene_objects/camera.dart';
 import '../../models/scene_state.dart';
 import '../../services/scene_controller.dart';
 import '../../services/shot_controller.dart';
+import '../../services/fly_state.dart';
 import '../../services/mise_playback.dart';
 import '../../services/occlusion.dart';
 import '../../models/scene_objects/actor_path.dart';
@@ -16,6 +18,7 @@ import '../../services/selection_controller.dart';
 import '../../services/undo_manager.dart';
 import '../../services/view3d_scene_export.dart';
 import '../../services/view3d_server.dart';
+import '../app_section.dart';
 
 /// Режим просмотра центра: план, 3D, или оба рядом (Фаза 1).
 enum ViewMode { plan, view3d, both }
@@ -131,6 +134,47 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
           _cameraPlan = (x: cx, y: cy);
           _sendOcclusion();
         }
+      case 'flyEnter':
+        ref.read(flyRuntimeProvider.notifier).enter(fallback: decoded['fallback'] == true);
+        _sendFlyInfo();
+        _sendFlySettings();
+      case 'flyExit':
+        ref.read(flyRuntimeProvider.notifier).exit();
+      case 'flyPose':
+        final p = decoded['pose'] as Map<String, dynamic>?;
+        if (p != null) {
+          ref.read(flyRuntimeProvider.notifier).poseUpdated((
+            x: (p['x'] as num).toDouble(),
+            y: (p['y'] as num).toDouble(),
+            z: (p['z'] as num).toDouble(),
+            yaw: (p['yaw'] as num).toDouble(),
+            pitch: (p['pitch'] as num).toDouble(),
+            focal: (p['focal'] as num).toDouble(),
+          ));
+        }
+      case 'flyFocal':
+        final f = (decoded['focal'] as num?)?.toDouble();
+        if (f != null) {
+          ref.read(shotControllerProvider.notifier).applyFocalLive(f);
+        }
+      case 'flyKey':
+        final p = decoded['pose'] as Map<String, dynamic>?;
+        executeFlyKey(
+          <T>(provider) => ref.read(provider),
+          decoded['key'] as String? ?? '',
+          shift: decoded['shift'] == true,
+          pose: p == null
+              ? null
+              : (
+                  x: (p['x'] as num).toDouble(),
+                  y: (p['y'] as num).toDouble(),
+                  z: (p['z'] as num).toDouble(),
+                  yaw: (p['yaw'] as num).toDouble(),
+                  pitch: (p['pitch'] as num).toDouble(),
+                  focal: (p['focal'] as num).toDouble(),
+                ),
+        );
+        _sendFlyInfo();
       case 'counts':
         if (mounted) {
           setState(() => _counts =
@@ -273,6 +317,41 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     } catch (_) {}
   }
 
+  Future<void> _sendFlySettings() async {
+    if (!_ready) return;
+    final payload = {
+      'sens': ref.read(flySensProvider),
+      'invertY': ref.read(flyInvertYProvider),
+      'moveMode': ref.read(flyMoveModeProvider),
+    };
+    try {
+      await _controller.executeScript(
+          'window.__gaffer3d && window.__gaffer3d.setFlySettings(${jsonEncode(payload)});');
+    } catch (_) {}
+  }
+
+  int _lastFlyInfoBucket = -1;
+
+  Future<void> _sendFlyInfo() async {
+    if (!_ready) return;
+    final structure = ref.read(shotControllerProvider);
+    final shot = structure.currentShot;
+    final cam = shot?.sceneState.cameras.firstOrNull;
+    final pose = ref.read(flyRuntimeProvider).pose;
+    final payload = {
+      'shotNumber': shot?.number ?? '',
+      'time': ref.read(misePlaybackProvider).time,
+      'duration': globalMiseDuration(<T>(provider) => ref.read(provider)),
+      'points': (shot?.cameraPoints ?? const []).map((e) => e.time).toList(),
+      'focal': pose?.focal ?? cam?.effectiveFocalLength ?? 35.0,
+      'sensorH': cam?.sensorSize.heightMm ?? 24.0,
+    };
+    try {
+      await _controller.executeScript(
+          'window.__gaffer3d && window.__gaffer3d.setFlyInfo(${jsonEncode(payload)});');
+    } catch (_) {}
+  }
+
   Future<void> _sendCameraView() async {
     if (!_ready) return;
     final active = ref.read(cameraViewProvider);
@@ -381,10 +460,55 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
           .executeScript(
               'window.__gaffer3d && window.__gaffer3d.setPlaybackTime(${next.time});')
           .catchError((_) {});
+      // HUD полёта: обновляем на каждой десятой доле секунды.
+      final bucket = (next.time * 10).floor();
+      if (bucket != _lastFlyInfoBucket &&
+          ref.read(flyRuntimeProvider).active) {
+        _lastFlyInfoBucket = bucket;
+        _sendFlyInfo();
+      }
     });
     // Камера кадра изменилась (переключение кадра/правки) — обновить вид из камеры.
     ref.listen(shotControllerProvider, (prev, next) {
       if (ref.read(cameraViewProvider)) _sendCameraView();
+      if (ref.read(flyRuntimeProvider).active) _sendFlyInfo();
+    });
+    // Настройки полёта изменились — отправить в JS.
+    ref.listen(flyMoveModeProvider, (_, __) => _sendFlySettings());
+    ref.listen(flySensProvider, (_, __) => _sendFlySettings());
+    ref.listen(flyInvertYProvider, (_, __) => _sendFlySettings());
+    // Запросы из Dart-клавиатуры (фокус не в WebView): выход и клавиши полёта.
+    ref.listen(flyEnterRequestProvider, (prev, next) {
+      if (prev == next) return;
+      _controller
+          .executeScript('window.__gaffer3d && window.__gaffer3d.enterFly();')
+          .catchError((_) {});
+    });
+    ref.listen(flyExitRequestProvider, (prev, next) {
+      if (prev == next) return;
+      _controller
+          .executeScript('window.__gaffer3d && window.__gaffer3d.exitFly("dart");')
+          .catchError((_) {});
+    });
+    ref.listen(flyKeyRequestProvider, (prev, next) {
+      if (next == null || next == prev) return;
+      executeFlyKey(<T>(provider) => ref.read(provider), next.code,
+          shift: next.shift, pose: ref.read(flyRuntimeProvider).pose);
+    });
+    // Смена раздела за пределы 3D — полёт завершается.
+    ref.listen(appSectionProvider, (prev, next) {
+      const threeDSections = {
+        AppSection.location,
+        AppSection.mise,
+        AppSection.board,
+      };
+      if (!threeDSections.contains(next) &&
+          ref.read(flyRuntimeProvider).active) {
+        _controller
+            .executeScript(
+                'window.__gaffer3d && window.__gaffer3d.exitFly("section");')
+            .catchError((_) {});
+      }
     });
 
     if (_error != null) {
@@ -536,6 +660,54 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
                           ref.read(cameraViewProvider.notifier).state =
                               !ref.read(cameraViewProvider);
                           _sendCameraView();
+                        },
+                      ),
+                      _floatBtn(
+                        icon: Icons.sports_esports_outlined,
+                        tooltip: ref.watch(flyRuntimeProvider).active
+                            ? 'Выйти из полёта (Tab/Esc)'
+                            : 'Полёт: свободная камера (Tab)',
+                        active: ref.watch(flyRuntimeProvider).active,
+                        onTap: () async {
+                          final fun = ref.read(flyRuntimeProvider).active
+                              ? 'exitFly("panel")'
+                              : 'enterFly()';
+                          try {
+                            await _controller.executeScript(
+                                'window.__gaffer3d && window.__gaffer3d.$fun;');
+                          } catch (_) {}
+                        },
+                      ),
+                      _floatBtn(
+                        icon: Icons.swap_horiz,
+                        tooltip:
+                            'Движение WASD: ${ref.watch(flyMoveModeProvider) == 'view' ? 'вдоль взгляда' : 'по горизонту'}',
+                        active: ref.watch(flyMoveModeProvider) == 'view',
+                        onTap: () {
+                          ref.read(flyMoveModeProvider.notifier).state =
+                              ref.read(flyMoveModeProvider) == 'view'
+                                  ? 'horizon'
+                                  : 'view';
+                        },
+                      ),
+                      _floatBtn(
+                        icon: Icons.speed,
+                        tooltip:
+                            'Чувствительность мыши: ${ref.watch(flySensProvider)}',
+                        active: false,
+                        onTap: () {
+                          final cur = ref.read(flySensProvider);
+                          ref.read(flySensProvider.notifier).state =
+                              cur >= 2 ? 0.5 : cur + 0.5;
+                        },
+                      ),
+                      _floatBtn(
+                        icon: Icons.swap_vert,
+                        tooltip: 'Инверсия Y мыши',
+                        active: ref.watch(flyInvertYProvider),
+                        onTap: () {
+                          ref.read(flyInvertYProvider.notifier).state =
+                              !ref.read(flyInvertYProvider);
                         },
                       ),
                     ],
