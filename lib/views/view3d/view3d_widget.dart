@@ -8,6 +8,7 @@ import 'package:webview_flutter_windows/webview_flutter_windows.dart';
 import '../../models/geometry/point.dart';
 import '../../models/scene_state.dart';
 import '../../services/scene_controller.dart';
+import '../../services/shot_controller.dart';
 import '../../services/mise_playback.dart';
 import '../../services/occlusion.dart';
 import '../../models/scene_objects/actor_path.dart';
@@ -31,6 +32,9 @@ final showDiagnosticsProvider = StateProvider<bool>((ref) => false);
 
 /// Скрывать стены между камерой и актёрами (Шаг 1, по умолчанию включено).
 final hideWallsBetweenCameraProvider = StateProvider<bool>((ref) => true);
+
+/// Вид из камеры текущего кадра вместо свободной орбиты (Шаг 3).
+final cameraViewProvider = StateProvider<bool>((ref) => false);
 
 /// Тяжёлая синтетическая сцена (20 приборов с тенями) в 3D-виде: только JS-сторона,
 /// состояние проекта не трогает. Переключается кнопкой в шапке 3D-вида или F9.
@@ -102,6 +106,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
         _ready = true;
         _sendScene();
         _sendTransformMode();
+        _sendCameraView();
         if (ref.read(heavy3DProvider)) _sendHeavy();
       case 'heavyKey':
         ref.read(heavy3DProvider.notifier).state =
@@ -268,6 +273,36 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     } catch (_) {}
   }
 
+  Future<void> _sendCameraView() async {
+    if (!_ready) return;
+    final active = ref.read(cameraViewProvider);
+    final shot = ref.read(shotControllerProvider).currentShot;
+    final cam = shot?.sceneState.cameras.firstOrNull;
+    Map<String, dynamic> payload;
+    if (!active || cam == null) {
+      payload = {'active': false};
+    } else {
+      final parts = (shot?.format ?? '16:9').split(':');
+      final aspect = parts.length == 2
+          ? (double.tryParse(parts[0]) ?? 16) / (double.tryParse(parts[1]) ?? 9)
+          : 16 / 9;
+      payload = {
+        'active': true,
+        'x': cam.position.x,
+        'y': cam.position.y,
+        'z': cam.position.z,
+        'yaw': cam.rotation,
+        'tilt': cam.tilt,
+        'vFov': cam.verticalFieldOfView,
+        'aspect': aspect,
+      };
+    }
+    try {
+      await _controller.executeScript(
+          'window.__gaffer3d && window.__gaffer3d.setCameraView(${jsonEncode(payload)});');
+    } catch (_) {}
+  }
+
   Future<void> _sendOcclusion() async {
     if (!_ready) return;
     final scene = ref.read(sceneControllerProvider);
@@ -346,6 +381,10 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
           .executeScript(
               'window.__gaffer3d && window.__gaffer3d.setPlaybackTime(${next.time});')
           .catchError((_) {});
+    });
+    // Камера кадра изменилась (переключение кадра/правки) — обновить вид из камеры.
+    ref.listen(shotControllerProvider, (prev, next) {
+      if (ref.read(cameraViewProvider)) _sendCameraView();
     });
 
     if (_error != null) {
@@ -487,6 +526,16 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
                               .state = !ref.read(
                                   hideWallsBetweenCameraProvider);
                           _sendOcclusion();
+                        },
+                      ),
+                      _floatBtn(
+                        icon: Icons.videocam_outlined,
+                        tooltip: 'Вид из камеры кадра',
+                        active: ref.watch(cameraViewProvider),
+                        onTap: () {
+                          ref.read(cameraViewProvider.notifier).state =
+                              !ref.read(cameraViewProvider);
+                          _sendCameraView();
                         },
                       ),
                     ],

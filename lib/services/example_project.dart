@@ -129,6 +129,7 @@ SceneState buildExampleProject() {
         name: 'Кадр 3',
         position: Point3D(2.5, 3.8, 1.2),
         rotation: 180,
+        tilt: 6,
         focalLength: 24,
       ),
     ],
@@ -167,7 +168,7 @@ SceneState buildExampleProject() {
 /// мизансцены (0–7 с, 7–14 с, 14–20 с). Снапшот кадра — сама сцена примера.
 Map<String, dynamic> buildExampleStructure(SceneState scene) {
   Shot shot(String id, String number, ShotType type, double miseStart,
-          double duration, String description) =>
+          double duration, String description, Camera camera) =>
       Shot(
         id: id,
         number: number,
@@ -175,12 +176,15 @@ Map<String, dynamic> buildExampleStructure(SceneState scene) {
         type: type,
         durationSeconds: duration,
         miseStart: miseStart,
-        sceneState: scene,
+        sceneState: scene.copyWith(cameras: [camera]),
       );
   final shots = [
-    shot('example-shot-1', '1', ShotType.wide, 0, 7, 'Общий план кухни, Анна входит.'),
-    shot('example-shot-2', '2', ShotType.medium, 7, 7, 'Анна у стола, пауза.'),
-    shot('example-shot-3', '3', ShotType.closeUp, 14, 6, 'Крупно: Борис смотрит на Анну.'),
+    shot('example-shot-1', '1', ShotType.wide, 0, 7,
+        'Общий план кухни, Анна входит.', scene.cameras[0]),
+    shot('example-shot-2', '2', ShotType.medium, 7, 7,
+        'Анна у стола, пауза.', scene.cameras[1]),
+    shot('example-shot-3', '3', ShotType.closeUp, 14, 6,
+        'Крупно: Борис смотрит на Анну.', scene.cameras[2]),
   ];
   return {
     'scenes': [

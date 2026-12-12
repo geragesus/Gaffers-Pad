@@ -147,6 +147,11 @@ void main() {
       expect(second['format'], '16:9');
       final third = shots[2] as Map;
       expect(third['type'], 'closeUp');
+      // Камера кадра — первая камера снапшота (Шаг 3).
+      final snap = third['sceneState'] as Map;
+      final snapCams = snap['cameras'] as List;
+      expect(snapCams.length, 1);
+      expect(((snapCams.first as Map))['id'], 'example-camera-3');
     });
   });
 }

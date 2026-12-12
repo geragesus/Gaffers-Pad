@@ -253,7 +253,9 @@ function buildCamera(c,selected){
   const h=Math.max(0.4,c.z||1.5);
   const body=box(0.34,0.22,0.5, selected?0x3e6b8f:0x30343a, 0,h,0,g);
   if(selected) body.material.emissive = new THREE.Color(0x225577);
-  const coneGeo=new THREE.ConeGeometry(0.5,2.2,4,1,true);
+  const coneLen = 2.2;
+  const coneRad = Math.tan(THREE.MathUtils.degToRad((c.hFov||50)/2))*coneLen;
+  const coneGeo=new THREE.ConeGeometry(Math.max(0.08,coneRad),coneLen,4,1,true);
   const cone=new THREE.Mesh(coneGeo,new THREE.MeshBasicMaterial({color:selected?0x8ec9ff:0x7fb2e5,wireframe:true,transparent:true,opacity:0.5}));
   cone.rotation.z=Math.PI/2; cone.position.set(1.25,h,0); g.add(cone);
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,h,8),mat(0x222222,0.5));
@@ -516,8 +518,7 @@ function _samplePath(pts,t){
   const last=pts[pts.length-1];
   return {x:last.x,y:last.y,phi:_facingAt(pts,pts.length-1)};
 }
-function setPlaybackTime(t){
-  for(const path of lastPaths){
+function setPlaybackTime(t){  for(const path of lastPaths){
     const g = actorGroups.get(path.actorId);
     if(!g) continue;
     const s = _samplePath(path.points||[], t);
@@ -528,6 +529,41 @@ function setPlaybackTime(t){
   }
   renderer.shadowMap.needsUpdate = true;
 }
+
+// ── Вид из камеры кадра (Шаг 3): поза камеры + рамка формата ───────────────
+const frameMask = document.createElement('div');
+frameMask.style.cssText = 'position:absolute;pointer-events:none;border:1px solid rgba(255,255,255,.65);box-shadow:0 0 0 9999px rgba(0,0,0,.55);display:none;z-index:5;';
+document.body.appendChild(frameMask);
+let camViewActive = false;
+let camViewAspect = 16/9;
+function layoutFrameMask(){
+  if(!camViewActive) return;
+  const w = Math.min(innerWidth, innerHeight*camViewAspect);
+  const h = w/camViewAspect;
+  frameMask.style.width = w+'px';
+  frameMask.style.height = h+'px';
+  frameMask.style.left = ((innerWidth-w)/2)+'px';
+  frameMask.style.top = ((innerHeight-h)/2)+'px';
+}
+function setCameraView(v){
+  camViewActive = !!v?.active;
+  frameMask.style.display = camViewActive ? 'block' : 'none';
+  controls.enabled = !camViewActive && mode==='orbit';
+  if(!camViewActive){ camera.fov = 50; camera.updateProjectionMatrix(); resetCamera(); return; }
+  const yaw = THREE.MathUtils.degToRad(v.yaw||0);
+  const tilt = THREE.MathUtils.degToRad(v.tilt||0); // положительное — вниз
+  camera.position.set(v.x||0, v.z??1.55, v.y||0);
+  const dir = new THREE.Vector3(
+    Math.cos(yaw)*Math.cos(tilt),
+    -Math.sin(tilt),
+    Math.sin(yaw)*Math.cos(tilt)).normalize();
+  camera.lookAt(camera.position.clone().add(dir.multiplyScalar(10)));
+  camera.fov = Math.max(5, Math.min(120, v.vFov||40));
+  camera.updateProjectionMatrix();
+  camViewAspect = v.aspect>0 ? v.aspect : 16/9;
+  layoutFrameMask();
+}
+addEventListener('resize', layoutFrameMask);
 
 const fpsEl=document.getElementById('fps');
 let frames=0, lastFps=performance.now(), lastT=performance.now(), lastCamPost=0, lastCamX=1e9, lastCamZ=1e9;
@@ -558,6 +594,6 @@ function loop(now){
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
-window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls };
+window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls, setCameraView };
 post({type:'ready'});
 </script></body></html>

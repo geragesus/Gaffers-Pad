@@ -72,7 +72,9 @@ class Camera {
   final String id;
   final String name;
   final Point3D position;
-  final double rotation; // градусы
+  final double rotation; // градусы (yaw)
+  /// Наклон вниз положительный, градусы (Шаг 3). 0 — горизонтально.
+  final double tilt;
   final double focalLength; // мм
   final double aperture; // f-stop
   final int iso;
@@ -92,6 +94,7 @@ class Camera {
     this.name = 'Камера',
     required this.position,
     this.rotation = 0.0,
+    this.tilt = 0.0,
     this.focalLength = 50.0,
     this.aperture = 2.8,
     this.iso = 800,
@@ -108,6 +111,20 @@ class Camera {
       math.atan(sensorSize.widthMm / (2 * effectiveFocalLength)) *
       180 /
       math.pi;
+
+  /// Вертикальный угол обзора, градусы.
+  double get verticalFieldOfView =>
+      2 *
+      math.atan(sensorSize.heightMm / (2 * effectiveFocalLength)) *
+      180 /
+      math.pi;
+
+  /// Диагональный угол обзора, градусы.
+  double get diagonalFieldOfView {
+    final d = math.sqrt(sensorSize.widthMm * sensorSize.widthMm +
+        sensorSize.heightMm * sensorSize.heightMm);
+    return 2 * math.atan(d / (2 * effectiveFocalLength)) * 180 / math.pi;
+  }
 
   /// Effective focal length used for FOV and DoF calculations.
   ///
@@ -127,6 +144,7 @@ class Camera {
     String? name,
     Point3D? position,
     double? rotation,
+    double? tilt,
     double? focalLength,
     double? aperture,
     int? iso,
@@ -143,6 +161,7 @@ class Camera {
         name: name ?? this.name,
         position: position ?? this.position,
         rotation: rotation ?? this.rotation,
+        tilt: tilt ?? this.tilt,
         focalLength: focalLength ?? this.focalLength,
         aperture: aperture ?? this.aperture,
         iso: iso ?? this.iso,
@@ -158,6 +177,7 @@ class Camera {
         name: json['name'] as String? ?? 'Камера',
         position: Point3D.fromJson(json['position'] as Map<String, dynamic>),
         rotation: (json['rotation'] as num).toDouble(),
+        tilt: (json['tilt'] as num? ?? 0).toDouble(),
         focalLength: (json['focalLength'] as num).toDouble(),
         aperture: (json['aperture'] as num).toDouble(),
         iso: json['iso'] as int,
@@ -175,6 +195,7 @@ class Camera {
         'name': name,
         'position': position.toJson(),
         'rotation': rotation,
+        if (tilt != 0) 'tilt': tilt,
         'focalLength': focalLength,
         'aperture': aperture,
         'iso': iso,

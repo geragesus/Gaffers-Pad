@@ -1,6 +1,6 @@
 {
   "version": "2.0",
-  "savedAt": "2026-12-12T16:27:29.214277",
+  "savedAt": "2026-12-12T16:55:48.027519",
   "project": {
     "id": "proj-main",
     "name": "Проект"
@@ -453,38 +453,6 @@
             "shutterAngle": 180.0,
             "sensorSize": "fullFrame",
             "lensId": null
-          },
-          {
-            "id": "example-camera-2",
-            "name": "Кадр 2",
-            "position": {
-              "x": 4.6,
-              "y": 0.5,
-              "z": 1.55
-            },
-            "rotation": 225.0,
-            "focalLength": 50.0,
-            "aperture": 2.8,
-            "iso": 800,
-            "shutterAngle": 180.0,
-            "sensorSize": "fullFrame",
-            "lensId": null
-          },
-          {
-            "id": "example-camera-3",
-            "name": "Кадр 3",
-            "position": {
-              "x": 2.5,
-              "y": 3.8,
-              "z": 1.2
-            },
-            "rotation": 180.0,
-            "focalLength": 24.0,
-            "aperture": 2.8,
-            "iso": 800,
-            "shutterAngle": 180.0,
-            "sensorSize": "fullFrame",
-            "lensId": null
           }
         ],
         "fixtures": [
@@ -670,15 +638,15 @@
       "scale": "средний",
       "scriptSceneId": "example-scene",
       "camera": {
-        "id": "example-camera-1",
-        "name": "Кадр 1",
+        "id": "example-camera-2",
+        "name": "Кадр 2",
         "position": {
-          "x": 0.6,
-          "y": 3.7,
+          "x": 4.6,
+          "y": 0.5,
           "z": 1.55
         },
-        "rotation": 45.0,
-        "focalLength": 35.0,
+        "rotation": 225.0,
+        "focalLength": 50.0,
         "aperture": 2.8,
         "iso": 800,
         "shutterAngle": 180.0,
@@ -798,22 +766,6 @@
         ],
         "cameras": [
           {
-            "id": "example-camera-1",
-            "name": "Кадр 1",
-            "position": {
-              "x": 0.6,
-              "y": 3.7,
-              "z": 1.55
-            },
-            "rotation": 45.0,
-            "focalLength": 35.0,
-            "aperture": 2.8,
-            "iso": 800,
-            "shutterAngle": 180.0,
-            "sensorSize": "fullFrame",
-            "lensId": null
-          },
-          {
             "id": "example-camera-2",
             "name": "Кадр 2",
             "position": {
@@ -823,22 +775,6 @@
             },
             "rotation": 225.0,
             "focalLength": 50.0,
-            "aperture": 2.8,
-            "iso": 800,
-            "shutterAngle": 180.0,
-            "sensorSize": "fullFrame",
-            "lensId": null
-          },
-          {
-            "id": "example-camera-3",
-            "name": "Кадр 3",
-            "position": {
-              "x": 2.5,
-              "y": 3.8,
-              "z": 1.2
-            },
-            "rotation": 180.0,
-            "focalLength": 24.0,
             "aperture": 2.8,
             "iso": 800,
             "shutterAngle": 180.0,
@@ -1029,15 +965,16 @@
       "scale": "крупный",
       "scriptSceneId": "example-scene",
       "camera": {
-        "id": "example-camera-1",
-        "name": "Кадр 1",
+        "id": "example-camera-3",
+        "name": "Кадр 3",
         "position": {
-          "x": 0.6,
-          "y": 3.7,
-          "z": 1.55
+          "x": 2.5,
+          "y": 3.8,
+          "z": 1.2
         },
-        "rotation": 45.0,
-        "focalLength": 35.0,
+        "rotation": 180.0,
+        "tilt": 6.0,
+        "focalLength": 24.0,
         "aperture": 2.8,
         "iso": 800,
         "shutterAngle": 180.0,
@@ -1157,38 +1094,6 @@
         ],
         "cameras": [
           {
-            "id": "example-camera-1",
-            "name": "Кадр 1",
-            "position": {
-              "x": 0.6,
-              "y": 3.7,
-              "z": 1.55
-            },
-            "rotation": 45.0,
-            "focalLength": 35.0,
-            "aperture": 2.8,
-            "iso": 800,
-            "shutterAngle": 180.0,
-            "sensorSize": "fullFrame",
-            "lensId": null
-          },
-          {
-            "id": "example-camera-2",
-            "name": "Кадр 2",
-            "position": {
-              "x": 4.6,
-              "y": 0.5,
-              "z": 1.55
-            },
-            "rotation": 225.0,
-            "focalLength": 50.0,
-            "aperture": 2.8,
-            "iso": 800,
-            "shutterAngle": 180.0,
-            "sensorSize": "fullFrame",
-            "lensId": null
-          },
-          {
             "id": "example-camera-3",
             "name": "Кадр 3",
             "position": {
@@ -1197,6 +1102,7 @@
               "z": 1.2
             },
             "rotation": 180.0,
+            "tilt": 6.0,
             "focalLength": 24.0,
             "aperture": 2.8,
             "iso": 800,

@@ -1,3 +1,4 @@
+import '../models/scene_objects/camera.dart';
 import '../models/scene_state.dart';
 
 /// Отбор источников теней для 3D (Фаза 2): разрешённые пользователем
@@ -107,7 +108,12 @@ Map<String, dynamic> exportSceneFor3D(
           'y': c.position.y,
           'z': c.position.z,
           'rotation': c.rotation,
+          'tilt': c.tilt,
           'focalLength': c.focalLength,
+          'sensorW': c.sensorSize.widthMm,
+          'sensorH': c.sensorSize.heightMm,
+          'hFov': c.fieldOfView,
+          'vFov': c.verticalFieldOfView,
         },
     ],
     'actorPaths': [

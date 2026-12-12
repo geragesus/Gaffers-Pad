@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/project/shot.dart';
+import '../../models/geometry/point3d.dart';
+import '../../models/scene_objects/camera.dart';
+import '../../services/scene_controller.dart';
 import '../../services/shot_controller.dart';
 import '../../theme/app_theme.dart';
 
@@ -21,7 +24,17 @@ class _ShotPropertiesPanelState extends ConsumerState<ShotPropertiesPanel> {
   late final TextEditingController _descCtrl;
   late final TextEditingController _startCtrl;
   late final TextEditingController _durationCtrl;
+  late final TextEditingController _camXC;
+  late final TextEditingController _camYC;
+  late final TextEditingController _camZC;
+  late final TextEditingController _yawC;
+  late final TextEditingController _tiltC;
+  late final TextEditingController _focalC;
+  late final TextEditingController _apertureC;
+  late final TextEditingController _shutterC;
+  late final TextEditingController _isoC;
   String? _syncedId;
+  String? _syncedCamId;
 
   @override
   void initState() {
@@ -30,6 +43,15 @@ class _ShotPropertiesPanelState extends ConsumerState<ShotPropertiesPanel> {
     _descCtrl = TextEditingController();
     _startCtrl = TextEditingController();
     _durationCtrl = TextEditingController();
+    _camXC = TextEditingController();
+    _camYC = TextEditingController();
+    _camZC = TextEditingController();
+    _yawC = TextEditingController();
+    _tiltC = TextEditingController();
+    _focalC = TextEditingController();
+    _apertureC = TextEditingController();
+    _shutterC = TextEditingController();
+    _isoC = TextEditingController();
   }
 
   @override
@@ -38,6 +60,15 @@ class _ShotPropertiesPanelState extends ConsumerState<ShotPropertiesPanel> {
     _descCtrl.dispose();
     _startCtrl.dispose();
     _durationCtrl.dispose();
+    _camXC.dispose();
+    _camYC.dispose();
+    _camZC.dispose();
+    _yawC.dispose();
+    _tiltC.dispose();
+    _focalC.dispose();
+    _apertureC.dispose();
+    _shutterC.dispose();
+    _isoC.dispose();
     super.dispose();
   }
 
@@ -52,6 +83,56 @@ class _ShotPropertiesPanelState extends ConsumerState<ShotPropertiesPanel> {
     _descCtrl.text = shot.description;
     _startCtrl.text = shot.miseStart.toStringAsFixed(1);
     _durationCtrl.text = shot.durationSeconds.toStringAsFixed(1);
+    final cam = shot.sceneState.cameras.firstOrNull;
+    final camKey = cam == null
+        ? 'none'
+        : '${cam.id}|${cam.position.x}|${cam.position.y}|${cam.position.z}|${cam.rotation}|${cam.tilt}|${cam.focalLength}';
+    if (_syncedCamId != camKey) {
+      _syncedCamId = camKey;
+      if (cam != null) {
+        _camXC.text = cam.position.x.toStringAsFixed(2);
+        _camYC.text = cam.position.y.toStringAsFixed(2);
+        _camZC.text = cam.position.z.toStringAsFixed(2);
+        _yawC.text = cam.rotation.toStringAsFixed(0);
+        _tiltC.text = cam.tilt.toStringAsFixed(0);
+        _focalC.text = cam.focalLength.toStringAsFixed(0);
+        _apertureC.text = cam.aperture.toStringAsFixed(1);
+        _shutterC.text = cam.shutterAngle.toStringAsFixed(0);
+        _isoC.text = cam.iso.toString();
+      }
+    }
+  }
+
+  double _num(TextEditingController c, double fallback) =>
+      double.tryParse(c.text.replaceAll(',', '.')) ?? fallback;
+
+  void _applyCamera(Shot shot) {
+    final cam = shot.sceneState.cameras.firstOrNull;
+    if (cam == null) return;
+    final updated = cam.copyWith(
+      position: Point3D(
+        _num(_camXC, cam.position.x),
+        _num(_camYC, cam.position.y),
+        _num(_camZC, cam.position.z),
+      ),
+      rotation: _num(_yawC, cam.rotation),
+      tilt: _num(_tiltC, cam.tilt),
+      focalLength: _num(_focalC, cam.focalLength).clamp(8, 300),
+      aperture: _num(_apertureC, cam.aperture).clamp(0.7, 22),
+      shutterAngle: _num(_shutterC, cam.shutterAngle).clamp(10, 360),
+      iso: _num(_isoC, cam.iso.toDouble()).round().clamp(50, 102400),
+    );
+    ref.read(shotControllerProvider.notifier).updateShot(
+          shot.id,
+          (s) => s.copyWith(
+            sceneState: s.sceneState.copyWith(
+              cameras: [
+                for (final c in s.sceneState.cameras)
+                  c.id == cam.id ? updated : c,
+              ],
+            ),
+          ),
+        );
   }
 
   void _applyMeta(Shot shot) {
@@ -160,6 +241,132 @@ class _ShotPropertiesPanelState extends ConsumerState<ShotPropertiesPanel> {
                 .updateShot(current.id, (s) => s.copyWith(format: v));
           },
         ),
+        const SizedBox(height: 16),
+        const Text('Камера кадра',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        if (current.sceneState.cameras.isEmpty)
+          OutlinedButton(
+            onPressed: () {
+              final live = ref.read(sceneControllerProvider);
+              final cam = live.cameras.firstOrNull ??
+                  Camera(
+                    id: 'cam-${current.id}',
+                    name: 'Камера кадра',
+                    position: const Point3D(2.5, 3.5, 1.55),
+                    rotation: 180,
+                    focalLength: 35,
+                  );
+              ref.read(shotControllerProvider.notifier).updateShot(
+                    current.id,
+                    (s) => s.copyWith(
+                      sceneState:
+                          s.sceneState.copyWith(cameras: [cam]),
+                    ),
+                  );
+            },
+            child: const Text('Взять камеру из сцены'),
+          )
+        else ...[
+          Builder(builder: (ctx) {
+            final cam = current.sceneState.cameras.first;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                    'H ${cam.fieldOfView.toStringAsFixed(1)}° · V ${cam.verticalFieldOfView.toStringAsFixed(1)}° · D ${cam.diagonalFieldOfView.toStringAsFixed(1)}°',
+                    style: const TextStyle(
+                        fontSize: 12, color: Color(0xFF8EC9FF))),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(
+                      child: _numField(
+                          'X, м', _camXC, () => _applyCamera(current))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: _numField(
+                          'Y, м', _camYC, () => _applyCamera(current))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: _numField('Высота, м', _camZC,
+                          () => _applyCamera(current))),
+                ]),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(
+                      child: _numField('Поворот, °', _yawC,
+                          () => _applyCamera(current))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: _numField('Наклон вниз, °', _tiltC,
+                          () => _applyCamera(current))),
+                ]),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(
+                      child: _numField('Фокусное, мм', _focalC,
+                          () => _applyCamera(current))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: _numField(
+                          'Диафрагма, f/', _apertureC, () => _applyCamera(current))),
+                ]),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(
+                      child: _numField('Выдержка, угол °', _shutterC,
+                          () => _applyCamera(current))),
+                  const SizedBox(width: 8),
+                  Expanded(
+                      child: _numField(
+                          'ISO', _isoC, () => _applyCamera(current))),
+                ]),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<SensorSize>(
+                  value: cam.sensorSize,
+                  isDense: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Сенсор',
+                    labelStyle: TextStyle(
+                        fontSize: 11, color: AppTheme.textDisabled),
+                    isDense: true,
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                    border: OutlineInputBorder(),
+                    filled: true,
+                    fillColor: Color(0xFF1A1A1A),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                        value: SensorSize.fullFrame,
+                        child: Text('Полный кадр 36×24')),
+                    DropdownMenuItem(
+                        value: SensorSize.super35,
+                        child: Text('Super 35')),
+                    DropdownMenuItem(
+                        value: SensorSize.apsc, child: Text('APS-C')),
+                    DropdownMenuItem(
+                        value: SensorSize.mft, child: Text('MFT')),
+                  ],
+                  onChanged: (v) {
+                    if (v == null) return;
+                    ref.read(shotControllerProvider.notifier).updateShot(
+                          current.id,
+                          (s) => s.copyWith(
+                            sceneState: s.sceneState.copyWith(cameras: [
+                              for (final c in s.sceneState.cameras)
+                                c.id == cam.id
+                                    ? c.copyWith(sensorSize: v)
+                                    : c,
+                            ]),
+                          ),
+                        );
+                  },
+                ),
+              ],
+            );
+          }),
+        ],
       ],
     );
   }
