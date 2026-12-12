@@ -32,6 +32,10 @@ class IesData {
   /// Матрица значений кандел [горизонт][вертикаль].
   final List<List<double>> candela;
 
+  /// Предупреждения о подставленных значениях (AUDIT C16): какие поля
+  /// отсутствовали в файле и чем заменены. Пусто — всё из файла.
+  final List<String> warnings;
+
   const IesData({
     required this.lumens,
     required this.beamAngle,
@@ -42,6 +46,7 @@ class IesData {
     required this.verticalAngles,
     required this.horizontalAngles,
     required this.candela,
+    this.warnings = const [],
   });
 
   /// Конвертировать в [PhotometricData] для использования в движке (Req 67.4).
@@ -63,6 +68,13 @@ class IesData {
 /// - 67.3: валидация формата и вывод ошибок для некорректных файлов
 /// - 67.4: создание [PhotometricData] из распарсенных данных
 class IesParser {
+  /// Предупреждения текущего разбора (подставленные значения, AUDIT C16).
+  final List<String> _warnings = [];
+
+  void _warnOnce(String w) {
+    if (!_warnings.contains(w)) _warnings.add(w);
+  }
+
   /// Распарсить IES-файл по пути [filePath].
   ///
   /// Выбрасывает [FormatException] с описательным сообщением если файл невалиден.
@@ -79,6 +91,7 @@ class IesParser {
   ///
   /// Выбрасывает [FormatException] с описательным сообщением если содержимое невалидно.
   IesData parseString(String content) {
+    _warnings.clear();
     // Нормализуем переводы строк и убираем пустые строки.
     final rawLines =
         content.replaceAll('\r\n', '\n').replaceAll('\r', '\n').split('\n');
@@ -223,6 +236,7 @@ class IesParser {
       verticalAngles: vertAngles,
       horizontalAngles: horizAngles,
       candela: candela,
+      warnings: List.unmodifiable(_warnings),
     );
   }
 
@@ -401,7 +415,11 @@ class IesParser {
     }
 
     // Иначе интегрируем распределение кандел (приближение для симметричных приборов)
-    if (candela.isEmpty || vertAngles.isEmpty) return 1000.0;
+    if (candela.isEmpty || vertAngles.isEmpty) {
+      _warnOnce(
+          'Световой поток не вычисляется из матрицы кандел: подставлено 1000 лм.');
+      return 1000.0;
+    }
 
     final profile = candela.first;
     double sum = 0;
@@ -413,7 +431,10 @@ class IesParser {
       sum += 2 * math.pi * cd * (math.cos(angle1) - math.cos(angle2)).abs();
     }
 
-    return sum > 0 ? sum * numLamps : 1000.0;
+    if (sum > 0) return sum * numLamps;
+    _warnOnce(
+        'Световой поток не вычисляется из матрицы кандел: подставлено 1000 лм.');
+    return 1000.0;
   }
 
   // ── Расчёт beam/field angle ──────────────────────────────────────────────
@@ -429,12 +450,18 @@ class IesParser {
     List<double> vertAngles,
     double fraction,
   ) {
-    if (candela.isEmpty || vertAngles.isEmpty) return 45.0;
+    if (candela.isEmpty || vertAngles.isEmpty) {
+      _warnOnce('Углы пучка/поля не вычисляются из матрицы кандел: подставлено 45°.');
+      return 45.0;
+    }
 
     // Берём средний горизонтальный срез для симметричных приборов,
     // или первый — для несимметричных.
     final profile = candela.first;
-    if (profile.isEmpty) return 45.0;
+    if (profile.isEmpty) {
+      _warnOnce('Углы пучка/поля не вычисляются из матрицы кандел: подставлено 45°.');
+      return 45.0;
+    }
 
     final maxCandela = profile.reduce(math.max);
     if (maxCandela <= 0) return 0.0;
@@ -489,6 +516,7 @@ class IesParser {
       }
     }
 
+    _warnOnce('Цветовая температура не указана в IES: подставлено 3200 K.');
     return 3200; // дефолт для студийного оборудования
   }
 
@@ -504,6 +532,7 @@ class IesParser {
         }
       }
     }
+    _warnOnce('Индекс цветопередачи не указан в IES: подставлено 95.');
     return 95.0; // высокое качество цветопередачи по умолчанию
   }
 }

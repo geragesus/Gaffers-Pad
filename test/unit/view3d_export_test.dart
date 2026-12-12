@@ -98,4 +98,34 @@ void main() {
     expect(out['walls'], isEmpty);
     expect(out['selectedIds'], isEmpty);
   });
+
+  group('отбор источников теней (Фаза 2)', () {
+    test('приоритет: разрешённые, ближе к камере, мощнее; лимит и размер карты', () {
+      final far = (id: 'far', x: 50.0, y: 50.0, power: 1.0, enabled: true);
+      final nearWeak = (id: 'nearWeak', x: 1.0, y: 1.0, power: 0.1, enabled: true);
+      final nearStrong = (id: 'nearStrong', x: 1.0, y: 2.0, power: 0.9, enabled: true);
+      final disabledNear = (id: 'off', x: 0.0, y: 0.0, power: 1.0, enabled: false);
+
+      final few = selectShadowFixtures(
+        [far, nearWeak, nearStrong, disabledNear],
+        camX: 0,
+        camY: 0,
+      );
+      expect(few.ids, {'nearWeak', 'nearStrong', 'far'});
+      expect(few.mapSize, 1024);
+
+      final manySpecs = [
+        for (var i = 0; i < 12; i++)
+          (id: 'f$i', x: i.toDouble(), y: 0.0, power: 1.0, enabled: true),
+        disabledNear,
+      ];
+      final many = selectShadowFixtures(manySpecs, camX: 100, camY: 0);
+      // Лимит 8: ближайшие к камере (x=11..4), отключённый никогда не попадает.
+      expect(many.ids.length, 8);
+      expect(many.ids, containsAll(['f11', 'f10', 'f4']));
+      expect(many.ids, isNot(contains('f0')));
+      expect(many.ids, isNot(contains('off')));
+      expect(many.mapSize, 512);
+    });
+  });
 }

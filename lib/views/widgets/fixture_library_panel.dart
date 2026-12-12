@@ -83,6 +83,15 @@ class _FixtureLibraryPanelState extends ConsumerState<FixtureLibraryPanel> {
       );
 
       if (context.mounted) {
+        final warnings = manager.lastIesWarnings;
+        if (warnings.isNotEmpty) {
+          _showErrorDialog(
+            context,
+            'Внимание при импорте IES',
+            '${warnings.join('\n')}\n\n'
+            'Значения можно поправить в свойствах прибора после установки на план.',
+          );
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(

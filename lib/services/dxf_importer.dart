@@ -99,32 +99,38 @@ class DxfImporter {
       if (p.code == 0) {
         final entity = p.value.toUpperCase();
 
-        // Когда встречаем новую сущность — сохраняем предыдущую
-        _flushEntity(
-          currentEntity: currentEntity,
-          x0: x0,
-          y0: y0,
-          x1: x1,
-          y1: y1,
-          vertices: vertices,
-          lwClosed: lwClosed,
-          collectingPolyline: collectingPolyline,
-          segments: segments,
-        );
-
-        // Сброс временных переменных
-        x0 = y0 = x1 = y1 = null;
-        vertices.clear();
-        lwClosed = false;
+        void flushCurrent() {
+          _flushEntity(
+            currentEntity: collectingPolyline ? 'POLYLINE' : currentEntity,
+            x0: x0,
+            y0: y0,
+            x1: x1,
+            y1: y1,
+            vertices: vertices,
+            lwClosed: lwClosed,
+            collectingPolyline: collectingPolyline,
+            segments: segments,
+          );
+        }
 
         if (entity == 'SECTION') {
+          flushCurrent();
+          inEntities = false;
+          collectingPolyline = false;
+          vertices.clear();
+          lwClosed = false;
+          x0 = y0 = x1 = y1 = null;
           currentEntity = null;
           continue;
         }
         if (entity == 'ENDSEC') {
+          flushCurrent();
           inEntities = false;
-          currentEntity = null;
           collectingPolyline = false;
+          vertices.clear();
+          lwClosed = false;
+          x0 = y0 = x1 = y1 = null;
+          currentEntity = null;
           continue;
         }
         if (entity == 'ENTITIES') {
@@ -136,17 +142,26 @@ class DxfImporter {
 
         if (entity == 'EOF') break;
 
-        if (entity == 'SEQEND') {
-          // Конец POLYLINE уже обработан в _flushEntity выше
-          collectingPolyline = false;
-          currentEntity = null;
+        // VERTEX внутри POLYLINE: вершины накапливаются, сброс только
+        // координат текущей вершины (исправление AUDIT C12).
+        if (entity == 'VERTEX' && collectingPolyline) {
+          currentEntity = 'VERTEX';
+          x0 = y0 = null;
           continue;
         }
 
-        if (entity == 'LINE' ||
-            entity == 'LWPOLYLINE' ||
-            entity == 'POLYLINE' ||
-            entity == 'VERTEX') {
+        // Любая другая сущность завершает предыдущую.
+        flushCurrent();
+        x0 = y0 = x1 = y1 = null;
+        vertices.clear();
+        lwClosed = false;
+        collectingPolyline = false;
+
+        if (entity == 'SEQEND') {
+          currentEntity = null;
+          continue;
+        }
+        if (entity == 'LINE' || entity == 'LWPOLYLINE' || entity == 'POLYLINE') {
           currentEntity = entity;
           if (entity == 'POLYLINE') collectingPolyline = true;
         } else {
@@ -186,8 +201,8 @@ class DxfImporter {
         case 21:
           if (currentEntity == 'LINE') y1 = double.tryParse(p.value);
         case 70:
-          // Флаги замкнутости LWPOLYLINE: бит 0 = closed
-          if (currentEntity == 'LWPOLYLINE') {
+          // Флаги замкнутости: бит 0 = closed (LWPOLYLINE и POLYLINE)
+          if (currentEntity == 'LWPOLYLINE' || currentEntity == 'POLYLINE') {
             final flags = int.tryParse(p.value) ?? 0;
             lwClosed = (flags & 1) != 0;
           }
@@ -196,7 +211,7 @@ class DxfImporter {
 
     // Сохраняем последнюю незакрытую сущность
     _flushEntity(
-      currentEntity: currentEntity,
+      currentEntity: collectingPolyline ? 'POLYLINE' : currentEntity,
       x0: x0,
       y0: y0,
       x1: x1,

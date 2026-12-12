@@ -12,14 +12,10 @@ dependencies:
   
   # State Management
   flutter_riverpod: ^2.4.0
-  riverpod_annotation: ^2.3.0
   
   # Data Persistence
   path_provider: ^2.1.0
   shared_preferences: ^2.2.0
-  
-  # JSON Serialization
-  json_annotation: ^4.8.1
   
   # UUID Generation
   uuid: ^4.0.0
@@ -33,21 +29,12 @@ dependencies:
   excel: ^4.0.0
   
   # Math & Geometry
-  vector_math: ^2.1.4
   webview_flutter_windows: 1.3.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^3.0.0
-  
-  # Code Generation
-  build_runner: ^2.4.0
-  riverpod_generator: ^2.3.0
-  json_serializable: ^6.8.0
-  
-  # Testing
-  mockito: ^5.4.0
 
 flutter:
   uses-material-design: true

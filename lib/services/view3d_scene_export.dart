@@ -1,5 +1,26 @@
 import '../models/scene_state.dart';
 
+/// Отбор источников теней для 3D (Фаза 2): разрешённые пользователем
+/// (`enabled`), сортировка по близости к камере, затем по мощности;
+/// не более [maxShadows]. Размер карты: ≤4 источников — 1024, иначе 512.
+/// JS-аллокатор в `assets/web3d/index.html` повторяет это правило.
+({Set<String> ids, int mapSize}) selectShadowFixtures(
+  List<({String id, double x, double y, double power, bool enabled})> specs, {
+  required double camX,
+  required double camY,
+  int maxShadows = 8,
+}) {
+  final enabled = specs.where((s) => s.enabled).toList()
+    ..sort((a, b) {
+      final da = (a.x - camX) * (a.x - camX) + (a.y - camY) * (a.y - camY);
+      final db = (b.x - camX) * (b.x - camX) + (b.y - camY) * (b.y - camY);
+      final byDist = da.compareTo(db);
+      return byDist != 0 ? byDist : b.power.compareTo(a.power);
+    });
+  final ids = enabled.take(maxShadows).map((s) => s.id).toSet();
+  return (ids: ids, mapSize: ids.length <= 4 ? 1024 : 512);
+}
+
 /// Экспорт сцены для three.js (Этап 3б): чистая функция, покрыта unit-тестами.
 /// Координаты плана: Dart x → three x, Dart y → three z, высота — three y.
 Map<String, dynamic> exportSceneFor3D(

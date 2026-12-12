@@ -52,7 +52,7 @@ class StandService {
     final idx = scene.fixtures.indexWhere((f) => f.id == fixtureId);
     if (idx < 0) return;
 
-    final updated = scene.fixtures[idx].copyWith(standId: null);
+      final updated = scene.fixtures[idx].copyWith(clearStandId: true);
     _ref
         .read(sceneControllerProvider.notifier)
         .update((s) => s.updateFixtureAt(idx, updated));

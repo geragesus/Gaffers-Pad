@@ -522,34 +522,42 @@ class SceneState {
       identical(this, other) ||
       other is SceneState &&
           runtimeType == other.runtimeType &&
-          walls == other.walls &&
-          openings == other.openings &&
-          actors == other.actors &&
-          cameras == other.cameras &&
-          fixtures == other.fixtures &&
-          stands == other.stands &&
-          furniture == other.furniture &&
-          flags == other.flags &&
-          measurementAnnotations == other.measurementAnnotations &&
-          notes == other.notes &&
+          listEquals(walls, other.walls) &&
+          listEquals(openings, other.openings) &&
+          listEquals(actors, other.actors) &&
+          listEquals(cameras, other.cameras) &&
+          listEquals(fixtures, other.fixtures) &&
+          listEquals(stands, other.stands) &&
+          listEquals(furniture, other.furniture) &&
+          listEquals(flags, other.flags) &&
+          listEquals(measurementAnnotations, other.measurementAnnotations) &&
+          listEquals(notes, other.notes) &&
           backgroundImagePath == other.backgroundImagePath &&
-          floors == other.floors &&
+          backgroundImageScale == other.backgroundImageScale &&
+          backgroundImageOffsetX == other.backgroundImageOffsetX &&
+          backgroundImageOffsetY == other.backgroundImageOffsetY &&
+          backgroundImageOpacity == other.backgroundImageOpacity &&
+          listEquals(floors, other.floors) &&
           activeFloorId == other.activeFloorId;
 
   @override
   int get hashCode => Object.hash(
-        walls,
-        openings,
-        actors,
-        cameras,
-        fixtures,
-        stands,
-        furniture,
-        flags,
-        measurementAnnotations,
-        notes,
+        Object.hashAll(walls),
+        Object.hashAll(openings),
+        Object.hashAll(actors),
+        Object.hashAll(cameras),
+        Object.hashAll(fixtures),
+        Object.hashAll(stands),
+        Object.hashAll(furniture),
+        Object.hashAll(flags),
+        Object.hashAll(measurementAnnotations),
+        Object.hashAll(notes),
         backgroundImagePath,
-        floors,
+        backgroundImageScale,
+        backgroundImageOffsetX,
+        backgroundImageOffsetY,
+        backgroundImageOpacity,
+        Object.hashAll(floors),
         activeFloorId,
       );
 

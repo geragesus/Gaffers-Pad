@@ -8,6 +8,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gaffers_pad/models/geometry/dimensions.dart';
 import 'package:gaffers_pad/models/geometry/point.dart';
+import 'package:gaffers_pad/models/geometry/point3d.dart';
+import 'package:gaffers_pad/models/scene_objects/photometric_data.dart';
+import 'package:gaffers_pad/models/scene_objects/fixture.dart';
 import 'package:gaffers_pad/models/scene_objects/furniture.dart';
 import 'package:gaffers_pad/models/scene_objects/opening.dart';
 import 'package:gaffers_pad/models/scene_objects/wall.dart';
@@ -21,6 +24,36 @@ import 'package:gaffers_pad/views/properties/furniture_properties_panel.dart';
 
 void main() {
   group('модели: locked/objectHeight, обратная совместимость JSON', () {
+    test('SceneState: равенство списков по значению и поля фона (AUDIT C10a)', () {
+      const a = SceneState(
+        walls: [Wall(id: 'w', start: Point(0, 0), end: Point(1, 0))],
+        backgroundImageScale: 4,
+      );
+      const b = SceneState(
+        walls: [Wall(id: 'w', start: Point(0, 0), end: Point(1, 0))],
+        backgroundImageScale: 4,
+      );
+      const c = SceneState(
+        walls: [Wall(id: 'w', start: Point(0, 0), end: Point(1, 0))],
+        backgroundImageScale: 5,
+      );
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a, isNot(c));
+    });
+
+    test('fixture: clearStandId отвязывает стойку (AUDIT C8)', () {
+      const f = Fixture(
+        id: 'fx',
+        model: 'M',
+        position: Point3D(0, 0, 2),
+        standId: 'stand-1',
+        photometricData: PhotometricData(
+            lumens: 1000, beamAngle: 40, fieldAngle: 60, colorTemperature: 5600),
+      );
+      expect(f.copyWith(clearStandId: true).standId, isNull);
+      expect(f.copyWith(standId: null).standId, 'stand-1');
+    });
     test('wall: locked пишется только когда true, читается по умолчанию false', () {
       const old = Wall(id: 'w', start: Point(0, 0), end: Point(2, 0));
       expect(old.toJson().containsKey('locked'), isFalse);
@@ -38,8 +71,7 @@ void main() {
       expect(Opening.fromJson(o.toJson()).locked, isFalse);
     });
 
-    test('furniture: objectHeight и locked, старый JSON без полей', () {
-      const f = Furniture(
+    test('furniture: objectHeight и locked, старый JSON без полей', () {      const f = Furniture(
         id: 'f',
         type: 'furniture',
         name: 'Стол',

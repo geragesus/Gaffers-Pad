@@ -108,6 +108,9 @@ class LibraryManager {
   List<FixtureLibraryEntry> _fixtures = [];
   bool _loaded = false;
 
+  /// Предупреждения последнего импорта IES (подставленные значения, AUDIT C16).
+  List<String> lastIesWarnings = const [];
+
   /// Загрузить библиотеку приборов из assets.
   ///
   /// Загружает как стандартные приборы (fixtures.json), так и
@@ -190,6 +193,7 @@ class LibraryManager {
   }) async {
     final parser = IesParser();
     final iesData = await parser.parse(filePath);
+    lastIesWarnings = iesData.warnings;
 
     // Извлекаем имя из пути к файлу если не задано
     final fileName = filePath.split(Platform.pathSeparator).last;
