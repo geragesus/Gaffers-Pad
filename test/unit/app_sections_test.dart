@@ -75,7 +75,8 @@ void main() {
 
     await _tapTab(tester, 'Мизансцена');
 
-    expect(find.text('Объект / свойство'), findsOneWidget);
+    expect(find.text('Реплики'), findsOneWidget);
+    expect(find.byTooltip('Играть (Space)'), findsOneWidget);
     expect(find.byTooltip('Актёр (A)'), findsOneWidget);
     expect(find.byTooltip('Стена (W)'), findsNothing);
   });

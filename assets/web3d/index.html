@@ -248,6 +248,8 @@ function buildCamera(c,selected){
 let selSet = new Set();
 let sceneBounds = null; // {cx, cz, size} — для центрирования камеры по комнате
 let framedOnce = false;
+let lastPaths = [];
+const actorGroups = new Map(); // actorId → группа (для поз проигрывания)
 
 // ── Тени: отбор источников по приоритету ────────────────────────────────────
 // Разрешённые (castShadow !== false) сортируются по близости к камере, затем
@@ -296,6 +298,8 @@ function applyShadowAllocation(){
 function setScene(data){
   if(!data) return;
   selSet = new Set(data.selectedIds||[]);
+  lastPaths = data.actorPaths||[];
+  actorGroups.clear();
   clearGroup(dyn);
   const wallById = new Map((data.walls||[]).map(w=>[w.id,w]));
   for(const w of data.walls||[]) dyn.add(buildWall(w, selSet.has(w.id)));
@@ -323,6 +327,7 @@ async function rebuildActors(data){
     const g = await buildActor(a, selSet.has(a.id));
     if(token!==actorsToken) return; // пришёл новый setScene — старые не добавляем
     dyn.add(g);
+    actorGroups.set(a.id, g);
     refreshGizmo();
     post({type:'counts',dyn:dyn.children.length,heavy:heavy.children.length});
   }
@@ -459,6 +464,52 @@ function applyFly(dt){
   camera.position.add(_move);
 }
 
+// ── Проигрывание мизансцены: позы актёров по путям (зеркало Dart-интерполяции) ──
+function _normDeg(d){ return ((d%360)+360)%360; }
+function _shortDelta(from,to){ let d=_normDeg(to-from); return d>180?d-360:d; }
+function _segDirDeg(x1,y1,x2,y2){ return _normDeg(Math.atan2(y2-y1,x2-x1)*180/Math.PI); }
+function _facingAt(pts,i){
+  const p=pts[i];
+  if(p.rotation!=null) return _normDeg(-p.rotation);
+  if(i+1<pts.length) return _segDirDeg(p.x,p.y,pts[i+1].x,pts[i+1].y);
+  return _segDirDeg(pts[i-1].x,pts[i-1].y,p.x,p.y);
+}
+function _samplePath(pts,t){
+  if(!pts.length) return null;
+  if(pts.length===1) return {x:pts[0].x,y:pts[0].y,phi:_normDeg(pts[0].rotation!=null?-pts[0].rotation:0)};
+  if(t<=pts[0].time) return {x:pts[0].x,y:pts[0].y,phi:_facingAt(pts,0)};
+  for(let i=0;i<pts.length-1;i++){
+    const depart=pts[i].time+(pts[i].pause||0), arrive=pts[i+1].time;
+    if(t<depart){
+      const phi = pts[i].rotation!=null ? _normDeg(-pts[i].rotation) : _facingAt(pts,i);
+      return {x:pts[i].x,y:pts[i].y,phi};
+    }
+    if(t<=arrive){
+      const span=arrive-depart;
+      const k=span<=0?1:Math.min(1,Math.max(0,(t-depart)/span));
+      const seg=_segDirDeg(pts[i].x,pts[i].y,pts[i+1].x,pts[i+1].y);
+      const startRot = pts[i].rotation!=null ? _normDeg(-pts[i].rotation) : seg;
+      const endRot = pts[i+1].rotation!=null ? _normDeg(-pts[i+1].rotation) : seg;
+      const phi=_normDeg(startRot+_shortDelta(startRot,endRot)*k);
+      return {x:pts[i].x+(pts[i+1].x-pts[i].x)*k, y:pts[i].y+(pts[i+1].y-pts[i].y)*k, phi};
+    }
+  }
+  const last=pts[pts.length-1];
+  return {x:last.x,y:last.y,phi:_facingAt(pts,pts.length-1)};
+}
+function setPlaybackTime(t){
+  for(const path of lastPaths){
+    const g = actorGroups.get(path.actorId);
+    if(!g) continue;
+    const s = _samplePath(path.points||[], t);
+    if(!s) continue;
+    g.position.set(s.x, 0, s.y);
+    const fx=Math.cos(s.phi*Math.PI/180), fy=Math.sin(s.phi*Math.PI/180);
+    g.rotation.y = Math.atan2(fx, fy);
+  }
+  renderer.shadowMap.needsUpdate = true;
+}
+
 const fpsEl=document.getElementById('fps');
 let frames=0, lastFps=performance.now(), lastT=performance.now();
 function loop(now){
@@ -483,6 +534,6 @@ function loop(now){
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
-window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode };
+window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime };
 post({type:'ready'});
 </script></body></html>

@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../controllers/canvas_controller.dart';
 import '../../models/scene_state.dart';
@@ -29,6 +30,9 @@ import '../../models/scene_objects/furniture.dart';
 import '../../models/scene_objects/opening.dart';
 import '../../models/scene_objects/wall.dart';
 import '../../models/geometry/point.dart';
+import '../../models/scene_objects/actor_path.dart';
+import '../../services/mise_playback.dart';
+import '../app_section.dart';
 import 'canvas_painter.dart';
 import 'canvas_state.dart';
 
@@ -41,6 +45,15 @@ enum ActiveTool {
   fixture,
   actor,
   camera,
+
+  /// Путь актёра: клик добавляет точку маршрута выбранного актёра (Этап 4).
+  actorPath,
+
+  /// Пауза в пути: клик по точке добавляет секунду паузы.
+  pathPause,
+
+  /// Поворот в пути: клик по точке фиксирует явное направление взгляда.
+  pathRotate,
 }
 
 /// Провайдер активного инструмента редактора.
@@ -138,6 +151,9 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
   bool _dragWallIsStart = false;
   String? _dragOpeningId;
 
+  // Drag точки маршрута актёра (Этап 4)
+  ({String actorId, String pointId})? _draggingPathPoint;
+
   /// Кэш загруженного фонового изображения
   ui.Image? _bgImage;
   String? _bgImagePath;
@@ -154,6 +170,23 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
     final furnitureTool = ref.watch(furnitureToolProvider);
     final wallLengthInput = ref.watch(wallLengthInputProvider);
     final calibrationPoints = ref.watch(calibrationPointsProvider);
+    final isMise = ref.watch(appSectionProvider) == AppSection.mise;
+    final playback = ref.watch(misePlaybackProvider);
+    // Позы проигрывания для холста: sample даёт план-конвенцию поворота,
+    // холст рисует стрелку (cos, −sin) — инвертируем знак.
+    final actorPoses = <String, ({double x, double y, double rotation})>{};
+    if (isMise) {
+      for (final path in scene.actorPaths) {
+        final s = sampleActorPath(path, playback.time);
+        if (s != null) {
+          actorPoses[path.actorId] = (
+            x: s.x,
+            y: s.y,
+            rotation: normalizeDeg(-s.rotation),
+          );
+        }
+      }
+    }
 
     // Загружаем фоновое изображение при изменении пути
     _loadBackgroundImageIfNeeded(scene.backgroundImagePath);
@@ -179,6 +212,10 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
         case ActiveTool.actor:
         case ActiveTool.camera:
           cursor = SystemMouseCursors.click;
+        case ActiveTool.actorPath:
+        case ActiveTool.pathPause:
+        case ActiveTool.pathRotate:
+          cursor = SystemMouseCursors.precise;
       }
     }
 
@@ -196,6 +233,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
           _dragStartWorld = null;
           _dragWallId = null;
           _dragOpeningId = null;
+          _draggingPathPoint = null;
         },
         onPointerSignal: (event) {
           if (event is PointerScrollEvent) {
@@ -306,6 +344,16 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                 event, _buildToolContext(viewport, scene));
             return;
           }
+          final pathTool = ref.read(activeToolProvider);
+          if (isMise &&
+              (pathTool == ActiveTool.actorPath ||
+                  pathTool == ActiveTool.pathPause ||
+                  pathTool == ActiveTool.pathRotate)) {
+            final size0 = context.size ?? const Size(800, 600);
+            final world = viewport.screenToWorld(event.localPosition, size0);
+            _handlePathToolDown(pathTool, snapToGrid01(world), scene);
+            return;
+          }
           if (ref.read(sketchToolActiveProvider)) {
             _sketchTool.onPointerDown(
                 event, _buildToolContext(viewport, scene));
@@ -340,6 +388,13 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
             setState(() {});
             return;
           }
+          // Drag точки маршрута (Этап 4)
+          if (isMise && _draggingPathPoint != null) {
+            final size = context.size ?? const Size(800, 600);
+            final world = viewport.screenToWorld(event.localPosition, size);
+            _dragPathPoint(snapToGrid01(world));
+            return;
+          }
           // Drag конца стены / проёма вдоль стены (Этап 2)
           if (ref.read(activeToolProvider) == ActiveTool.select &&
               (_dragWallId != null || _dragOpeningId != null)) {
@@ -371,6 +426,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
           _dragStartWorld = null;
           _dragWallId = null;
           _dragOpeningId = null;
+          _draggingPathPoint = null;
           if (ref.read(sketchToolActiveProvider)) {
             _sketchTool.onPointerUp(event, _buildToolContext(viewport, scene));
             setState(() {});
@@ -427,6 +483,8 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                         sketchActive ? SketchTool.currentSketchPath : const [],
                     wallLengthInput: wallLengthInput,
                     calibrationPoints: calibrationPoints,
+                    showActorPaths: isMise,
+                    actorPoses: actorPoses,
                   ),
                   child: const SizedBox.expand(),
                 ),
@@ -448,6 +506,25 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
     final isCtrl = HardwareKeyboard.instance.isControlPressed;
     _isDraggingObject = false;
     _dragStartWorld = world;
+
+    // Точки маршрутов актёров — в Мизансцене, в приоритете (Этап 4)
+    if (ref.read(appSectionProvider) == AppSection.mise) {
+      for (final path in scene.actorPaths) {
+        for (var i = 0; i < path.points.length; i++) {
+          final p = path.points[i];
+          if (_dist2D(Offset(p.x, p.y), world) < 0.3) {
+            _selectObject(
+                SelectedObject(
+                    id: p.id, type: SelectionType.pathPoint, index: i),
+                isCtrl);
+            if (!isCtrl) {
+              _draggingPathPoint = (actorId: path.actorId, pointId: p.id);
+            }
+            return;
+          }
+        }
+      }
+    }
 
     // Проверяем приборы (радиус 0.4 м)
     for (var i = 0; i < scene.fixtures.length; i++) {
@@ -598,6 +675,75 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
     final ly = -dx * math.sin(rad) + dy * math.cos(rad);
     return lx.abs() <= item.size.width / 2 + 0.05 &&
         ly.abs() <= item.size.height / 2 + 0.05;
+  }
+
+  /// Инструменты маршрута в Мизансцене (Этап 4): точка / пауза / поворот.
+  void _handlePathToolDown(ActiveTool tool, Offset world, SceneState scene) {
+    final undo = ref.read(undoManagerProvider.notifier);
+    const uuid = Uuid();
+    if (tool == ActiveTool.actorPath) {
+      final sel = ref.read(selectionControllerProvider).single;
+      if (sel == null || sel.type != SelectionType.actor) return;
+      final actorIdx = resolveSelectionIndex(scene, sel);
+      if (actorIdx == null) return;
+      final actor = scene.actors[actorIdx];
+      final existing = scene.pathForActor(actor.id);
+      final pts = <PathPoint>[...(existing?.points ?? const [])];
+      if (pts.isEmpty) {
+        pts.add(PathPoint(
+            id: uuid.v4(), x: actor.position.x, y: actor.position.y, time: 0));
+      }
+      pts.add(PathPoint(id: uuid.v4(), x: world.dx, y: world.dy, time: 0));
+      undo.recordActionOncePerGesture(scene);
+      ref.read(sceneControllerProvider.notifier).update((s) =>
+          s.upsertActorPath(
+              ActorPath(actorId: actor.id, points: retimePoints(pts))));
+      setState(() {});
+      return;
+    }
+    ({ActorPath path, int index, double dist})? best;
+    for (final path in scene.actorPaths) {
+      for (var i = 0; i < path.points.length; i++) {
+        final d =
+            _dist2D(Offset(path.points[i].x, path.points[i].y), world);
+        if (best == null || d < best.dist) best = (path: path, index: i, dist: d);
+      }
+    }
+    if (best == null || best.dist > 0.4) return;
+    final path = best.path;
+    final pts = [...path.points];
+    final i = best.index;
+    if (tool == ActiveTool.pathPause) {
+      pts[i] = pts[i].copyWith(pauseAfter: pts[i].pauseAfter + 1);
+    } else {
+      final s = sampleActorPath(path, pts[i].time);
+      pts[i] = pts[i].copyWith(
+          rotation: s == null ? pts[i].rotation : normalizeDeg(-s.rotation));
+    }
+    undo.recordActionOncePerGesture(scene);
+    ref.read(sceneControllerProvider.notifier).update((s) => s.upsertActorPath(
+        ActorPath(actorId: path.actorId, points: retimePoints(pts))));
+    ref.read(selectionControllerProvider.notifier).selectOne(SelectedObject(
+        id: pts[i].id, type: SelectionType.pathPoint, index: i));
+    setState(() {});
+  }
+
+  /// Перетаскивание точки маршрута с пересчётом времён.
+  void _dragPathPoint(Offset world) {
+    final drag = _draggingPathPoint;
+    if (drag == null) return;
+    final scene = ref.read(sceneControllerProvider);
+    final path = scene.pathForActor(drag.actorId);
+    if (path == null) return;
+    final pts = [
+      for (final p in path.points)
+        p.id == drag.pointId ? p.copyWith(x: world.dx, y: world.dy) : p,
+    ];
+    ref.read(undoManagerProvider.notifier).recordActionOncePerGesture(scene);
+    ref.read(sceneControllerProvider.notifier).update((s) =>
+        s.upsertActorPath(
+            ActorPath(actorId: drag.actorId, points: retimePoints(pts))));
+    setState(() {});
   }
 
   /// Drag конца стены или проёма вдоль стены (Этап 2). Снап 0.1 м, угол кратно
@@ -824,6 +970,10 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
         tool = _actorTool;
       case ActiveTool.camera:
         tool = _cameraTool;
+      case ActiveTool.actorPath:
+      case ActiveTool.pathPause:
+      case ActiveTool.pathRotate:
+        return; // обрабатываются раньше в onPointerDown (Мизансцена)
     }
     action(tool);
     setState(() {});

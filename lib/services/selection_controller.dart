@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/scene_objects/actor_path.dart';
 import '../models/scene_state.dart';
 
 /// Тип выбранного объекта.
@@ -12,7 +13,10 @@ enum SelectionType {
   camera,
   stand,
   furniture,
-  note
+  note,
+
+  /// Точка маршрута актёра (Этап 4): id = id точки, index = позиция в маршруте.
+  pathPoint
 }
 
 /// Один выбранный объект.
@@ -162,6 +166,12 @@ int? resolveSelectionIndex(SceneState scene, SelectedObject sel) {
       return _indexOfId(scene.furniture, sel.id);
     case SelectionType.note:
       return _indexOfId(scene.notes, sel.id);
+    case SelectionType.pathPoint:
+      for (final path in scene.actorPaths) {
+        final i = path.points.indexWhere((p) => p.id == sel.id);
+        if (i >= 0) return i;
+      }
+      return null;
   }
 }
 
@@ -188,6 +198,19 @@ List<SelectedObject> resolveSelection(
 SceneState deleteSelectedObjects(
     SceneState scene, List<SelectedObject> selected) {
   var result = scene;
+  // Точки маршрутов: удалить точку, перерассчитать времена (Этап 4).
+  for (final sel in selected.where((s) => s.type == SelectionType.pathPoint)) {
+    for (final path in result.actorPaths) {
+      if (path.points.any((p) => p.id == sel.id)) {
+        final kept = path.points.where((p) => p.id != sel.id).toList();
+        result = kept.isEmpty
+            ? result.removeActorPath(path.actorId)
+            : result.upsertActorPath(
+                ActorPath(actorId: path.actorId, points: retimePoints(kept)));
+        break;
+      }
+    }
+  }
   for (final type in SelectionType.values) {
     // Все индексы этого типа разрешаем ДО любых удалений типа.
     final indices = selected
@@ -206,6 +229,7 @@ SceneState deleteSelectedObjects(
         SelectionType.stand => result.removeStandAt(index),
         SelectionType.furniture => result.removeFurnitureAt(index),
         SelectionType.note => result.removeNoteAt(index),
+        SelectionType.pathPoint => result,
       };
     }
   }

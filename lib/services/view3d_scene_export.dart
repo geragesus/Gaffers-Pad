@@ -110,5 +110,22 @@ Map<String, dynamic> exportSceneFor3D(
           'focalLength': c.focalLength,
         },
     ],
+    'actorPaths': [
+      for (final p in scene.actorPaths)
+        {
+          'actorId': p.actorId,
+          'points': [
+            for (final pt in p.points)
+              {
+                'id': pt.id,
+                'x': pt.x,
+                'y': pt.y,
+                'time': pt.time,
+                'pause': pt.pauseAfter,
+                'rotation': pt.rotation,
+              },
+          ],
+        },
+    ],
   };
 }

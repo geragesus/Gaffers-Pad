@@ -37,6 +37,7 @@ const _geometryKeys = [
   'backgroundImageOffsetY',
   'backgroundImageOpacity',
   'activeFloorId',
+  'actorPaths',
 ];
 
 const _geometryListKeys = [
@@ -47,6 +48,7 @@ const _geometryListKeys = [
   'flags',
   'measurementAnnotations',
   'notes',
+  'actorPaths',
 ];
 
 List<Map<String, dynamic>> _asMapList(dynamic value) =>

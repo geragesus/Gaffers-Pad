@@ -9,10 +9,12 @@ import 'object_actions.dart';
 import 'tools/wall_tool.dart';
 import 'undo_manager.dart';
 import 'animation_engine.dart';
+import 'mise_playback.dart';
 
 // activeToolProvider и ActiveTool объявлены в canvas_view.dart,
 // но для использования здесь импортируем через отдельный провайдер.
 // Используем late import чтобы избежать циклических зависимостей.
+import '../views/app_section.dart';
 import '../views/canvas/canvas_view.dart'
     show
         activeToolProvider,
@@ -200,6 +202,14 @@ class AppKeyboardShortcuts extends ConsumerWidget {
         case LogicalKeyboardKey.keyA:
           ref.read(activeToolProvider.notifier).state = ActiveTool.actor;
           return KeyEventResult.handled;
+        case LogicalKeyboardKey.keyP:
+          // Путь актёра (Этап 4) — только в Мизансцене.
+          if (ref.read(appSectionProvider) == AppSection.mise) {
+            ref.read(activeToolProvider.notifier).state =
+                ActiveTool.actorPath;
+            return KeyEventResult.handled;
+          }
+          break;
         case LogicalKeyboardKey.keyC:
           ref.read(activeToolProvider.notifier).state = ActiveTool.camera;
           return KeyEventResult.handled;
@@ -232,9 +242,13 @@ class AppKeyboardShortcuts extends ConsumerWidget {
       return KeyEventResult.handled;
     }
 
-    // ── Space: Play/Pause таймлайна ───────────────────────────────────────
+    // ── Space: Play/Pause (в Мизансцене — таймлайн мизансцены) ────────────
     if (!ctrl && !shift && key == LogicalKeyboardKey.space) {
       if (_isEditingText()) return KeyEventResult.ignored;
+      if (ref.read(appSectionProvider) == AppSection.mise) {
+        ref.read(misePlaybackProvider.notifier).toggle();
+        return KeyEventResult.handled;
+      }
       final engineNotifier = ref.read(animationEngineProvider.notifier);
       final isPlaying = ref.read(animationEngineProvider).isPlaying;
       if (isPlaying) {

@@ -8,6 +8,7 @@ import 'package:webview_flutter_windows/webview_flutter_windows.dart';
 import '../../models/geometry/point.dart';
 import '../../models/scene_state.dart';
 import '../../services/scene_controller.dart';
+import '../../services/mise_playback.dart';
 import '../../services/selection_controller.dart';
 import '../../services/undo_manager.dart';
 import '../../services/view3d_scene_export.dart';
@@ -285,6 +286,14 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     // Синхронизация Dart→JS при любом изменении сцены/выделения.
     ref.listen(sceneControllerProvider, (_, __) => _sendScene());
     ref.listen(selectionControllerProvider, (_, __) => _sendScene());
+    // Позы проигрывания мизансцены — каждый тик в JS.
+    ref.listen(misePlaybackProvider, (prev, next) {
+      if (!_ready || next.time == prev?.time) return;
+      _controller
+          .executeScript(
+              'window.__gaffer3d && window.__gaffer3d.setPlaybackTime(${next.time});')
+          .catchError((_) {});
+    });
 
     if (_error != null) {
       return Container(

@@ -1,0 +1,256 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../models/scene_objects/actor_path.dart';
+import '../../services/scene_controller.dart';
+import '../../services/selection_controller.dart';
+import '../../services/undo_manager.dart';
+import '../../theme/app_theme.dart';
+
+/// Свойства точки маршрута актёра (Этап 4): позиция, время, пауза, поворот.
+class PathPointPropertiesPanel extends ConsumerStatefulWidget {
+  final String actorId;
+  final String pointId;
+
+  const PathPointPropertiesPanel({
+    super.key,
+    required this.actorId,
+    required this.pointId,
+  });
+
+  @override
+  ConsumerState<PathPointPropertiesPanel> createState() =>
+      _PathPointPropertiesPanelState();
+}
+
+class _PathPointPropertiesPanelState
+    extends ConsumerState<PathPointPropertiesPanel> {
+  late final TextEditingController _xCtrl;
+  late final TextEditingController _yCtrl;
+  late final TextEditingController _timeCtrl;
+  String? _syncedPointId;
+  int? _syncedKey;
+
+  @override
+  void initState() {
+    super.initState();
+    _xCtrl = TextEditingController();
+    _yCtrl = TextEditingController();
+    _timeCtrl = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _xCtrl.dispose();
+    _yCtrl.dispose();
+    _timeCtrl.dispose();
+    super.dispose();
+  }
+
+  void _applyPoints(List<PathPoint> pts, {required bool retime}) {
+    final before = ref.read(sceneControllerProvider);
+    ref.read(undoManagerProvider.notifier).recordAction(before);
+    ref.read(sceneControllerProvider.notifier).update(
+          (s) => s.upsertActorPath(ActorPath(
+            actorId: widget.actorId,
+            points: retime ? retimePoints(pts) : pts,
+          )),
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scene = ref.watch(sceneControllerProvider);
+    final path = scene.pathForActor(widget.actorId);
+    if (path == null) return const SizedBox.shrink();
+    final idx = path.points.indexWhere((p) => p.id == widget.pointId);
+    if (idx < 0) return const SizedBox.shrink();
+    final point = path.points[idx];
+
+    final syncKey = Object.hash(point.x, point.y, point.time);
+    if (_syncedPointId != point.id || _syncedKey != syncKey) {
+      _syncedPointId = point.id;
+      _syncedKey = syncKey;
+      _xCtrl.text = point.x.toStringAsFixed(2);
+      _yCtrl.text = point.y.toStringAsFixed(2);
+      _timeCtrl.text = point.time.toStringAsFixed(2);
+    }
+
+    final actorName = scene.actors
+        .firstWhere((a) => a.id == widget.actorId,
+            orElse: () => scene.actors.first)
+        .name;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Точка маршрута: $actorName',
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(
+              child: _numField('X, м', _xCtrl, () {
+            final v = double.tryParse(_xCtrl.text.replaceAll(',', '.'));
+            if (v == null) return;
+            _applyPoints(
+                [for (final p in path.points) if (p.id == point.id) p.copyWith(x: v) else p],
+                retime: true);
+          })),
+          const SizedBox(width: 8),
+          Expanded(
+              child: _numField('Y, м', _yCtrl, () {
+            final v = double.tryParse(_yCtrl.text.replaceAll(',', '.'));
+            if (v == null) return;
+            _applyPoints(
+                [for (final p in path.points) if (p.id == point.id) p.copyWith(y: v) else p],
+                retime: true);
+          })),
+        ]),
+        const SizedBox(height: 8),
+        _numField('Время прибытия, с', _timeCtrl, () {
+          final v = double.tryParse(_timeCtrl.text.replaceAll(',', '.'));
+          if (v == null) return;
+          final delta = v - point.time;
+          if (delta == 0) return;
+          // Сдвигаем эту и последующие точки на ту же дельту (паузы сохраняются).
+          var past = false;
+          final pts = <PathPoint>[];
+          for (final p in path.points) {
+            if (p.id == point.id) past = true;
+            pts.add(past
+                ? p.copyWith(time: (p.time + delta).clamp(0.0, 3600.0))
+                : p);
+          }
+          _applyPoints(pts, retime: false);
+        }),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            const Text('Пауза после точки',
+                style:
+                    TextStyle(fontSize: 12, color: AppTheme.textDisabled)),
+            Text('${point.pauseAfter.toStringAsFixed(1)} с',
+                style: const TextStyle(fontSize: 12)),
+          ],
+        ),
+        Slider(
+          value: point.pauseAfter.clamp(0, 10),
+          min: 0,
+          max: 10,
+          divisions: 20,
+          onChangeStart: (_) => ref
+              .read(undoManagerProvider.notifier)
+              .recordAction(ref.read(sceneControllerProvider)),
+          onChanged: (v) {
+            ref.read(sceneControllerProvider.notifier).update((s) =>
+                s.upsertActorPath(ActorPath(
+                  actorId: widget.actorId,
+                  points: retimePoints([
+                    for (final p in path.points)
+                      if (p.id == point.id) p.copyWith(pauseAfter: v) else p,
+                  ]),
+                )));
+          },
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title:
+              const Text('Направление взгляда задано', style: TextStyle(fontSize: 12)),
+          subtitle: const Text('Выключено — смотрит по ходу движения',
+              style: TextStyle(fontSize: 11, color: AppTheme.textDisabled)),
+          value: point.rotation != null,
+          onChanged: (v) {
+            final rot = v
+                ? (sampleActorPath(path, point.time)?.rotation ?? 0)
+                : null;
+            _applyPoints([
+              for (final p in path.points)
+                if (p.id == point.id)
+                  v
+                      ? p.copyWith(rotation: normalizeDeg(-rot!))
+                      : p.copyWith(clearRotation: true)
+                else
+                  p,
+            ], retime: false);
+          },
+        ),
+        if (point.rotation != null) ...[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Поворот',
+                  style:
+                      TextStyle(fontSize: 12, color: AppTheme.textDisabled)),
+              Text('${point.rotation!.toStringAsFixed(0)}°',
+                  style: const TextStyle(fontSize: 12)),
+            ],
+          ),
+          Slider(
+            value: normalizeDeg(point.rotation!),
+            min: 0,
+            max: 360,
+            divisions: 72,
+            onChangeStart: (_) => ref
+                .read(undoManagerProvider.notifier)
+                .recordAction(ref.read(sceneControllerProvider)),
+            onChanged: (v) {
+              ref.read(sceneControllerProvider.notifier).update((s) =>
+                  s.upsertActorPath(ActorPath(
+                    actorId: widget.actorId,
+                    points: [
+                      for (final p in path.points)
+                        if (p.id == point.id) p.copyWith(rotation: v) else p,
+                    ],
+                  )));
+            },
+          ),
+        ],
+        const SizedBox(height: 8),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: () {
+              final before = ref.read(sceneControllerProvider);
+              ref.read(undoManagerProvider.notifier).recordAction(before);
+              ref.read(sceneControllerProvider.notifier).setState(
+                    deleteSelectedObjects(before, [
+                      SelectedObject(
+                          id: point.id,
+                          type: SelectionType.pathPoint,
+                          index: idx),
+                    ]),
+                  );
+              ref.read(selectionControllerProvider.notifier).clearSelection();
+            },
+            icon: const Icon(Icons.delete_outline, size: 16),
+            label: const Text('Удалить точку'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.redAccent,
+              side: const BorderSide(color: Colors.redAccent),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _numField(String label, TextEditingController ctrl, VoidCallback apply) {
+    return TextField(
+      controller: ctrl,
+      onSubmitted: (_) => apply(),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      style: const TextStyle(fontSize: 12),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle:
+            const TextStyle(fontSize: 11, color: AppTheme.textDisabled),
+        isDense: true,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        border: const OutlineInputBorder(),
+      ),
+    );
+  }
+}

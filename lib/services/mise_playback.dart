@@ -1,0 +1,58 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Состояние проигрывания мизансцены (Этап 4): текущее время и режим.
+/// Длительность вычисляется виджетом таймлайна из маршрутов сцены.
+class MisePlaybackState {
+  final double time;
+  final bool playing;
+  final double speed;
+
+  const MisePlaybackState({
+    this.time = 0,
+    this.playing = false,
+    this.speed = 1.0,
+  });
+
+  MisePlaybackState copyWith({double? time, bool? playing, double? speed}) =>
+      MisePlaybackState(
+        time: time ?? this.time,
+        playing: playing ?? this.playing,
+        speed: speed ?? this.speed,
+      );
+}
+
+class MisePlaybackNotifier extends StateNotifier<MisePlaybackState> {
+  MisePlaybackNotifier() : super(const MisePlaybackState());
+
+  void play() => state = state.copyWith(playing: true);
+  void pause() => state = state.copyWith(playing: false);
+  void toggle() => state = state.copyWith(playing: !state.playing);
+  void seek(double t) => state = state.copyWith(time: t < 0 ? 0 : t);
+  void cycleSpeed() {
+    final next = switch (state.speed) {
+      0.5 => 1.0,
+      1.0 => 2.0,
+      _ => 0.5,
+    };
+    state = state.copyWith(speed: next);
+  }
+
+  /// Продвинуть время на dt секунд (с учётом скорости), не дальше duration.
+  /// Возвращает true, если достигнут конец и проигрывание остановлено.
+  bool advance(double dt, double duration) {
+    if (!state.playing) return false;
+    final next = state.time + dt * state.speed;
+    if (next >= duration) {
+      state = state.copyWith(time: duration, playing: false);
+      return true;
+    }
+    state = state.copyWith(time: next);
+    return false;
+  }
+
+  void reset() => state = const MisePlaybackState();
+}
+
+final misePlaybackProvider =
+    StateNotifierProvider<MisePlaybackNotifier, MisePlaybackState>(
+        (ref) => MisePlaybackNotifier());

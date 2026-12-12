@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../models/scene_objects/actor.dart';
+import '../../models/scene_objects/actor_path.dart';
 import '../../models/scene_objects/camera.dart';
 import '../../models/scene_objects/fixture.dart';
 import '../../models/scene_objects/flag.dart';
@@ -60,6 +61,12 @@ class CanvasPainter extends CustomPainter {
   /// Точки калибровки подложки, уже поставленные (мировые), Этап 2.
   final List<Offset> calibrationPoints;
 
+  /// Рисовать маршруты актёров (Мизансцена, Этап 4).
+  final bool showActorPaths;
+
+  /// Позы проигрывания: actorId → (x, y, rotation для холста).
+  final Map<String, ({double x, double y, double rotation})> actorPoses;
+
   const CanvasPainter({
     required this.viewport,
     this.scene,
@@ -72,6 +79,8 @@ class CanvasPainter extends CustomPainter {
     this.hoveredNoteId,
     this.wallLengthInput,
     this.calibrationPoints = const [],
+    this.showActorPaths = false,
+    this.actorPoses = const {},
   });
 
   // ── Цвета ──────────────────────────────────────────────────────────────────
@@ -142,6 +151,7 @@ class CanvasPainter extends CustomPainter {
           .where((f) => f.floorId == null || fid == null || f.floorId == fid)
           .toList();
       _paintFurniture(canvas, size, furniture);
+      if (showActorPaths) _paintActorPaths(canvas, size, scene!.actorPaths);
       _paintFlags(canvas, size, flags);
       _paintFixtures(canvas, size, fixtures);
       _paintActors(canvas, size, actors);
@@ -789,6 +799,63 @@ class CanvasPainter extends CustomPainter {
   static const Color _actorColor = AppTheme.actor;
   static const Color _actorSelectedColor = AppTheme.actorSelected;
 
+  static const _pathColors = [
+    Color(0xFFE5534B),
+    Color(0xFF4FC3F7),
+    Color(0xFF57AB5A),
+    Color(0xFFD29922),
+    Color(0xFFB07FE8),
+    Color(0xFFE88BB0),
+  ];
+
+  /// Маршруты актёров: линия, точки, маркер паузы «II» у точки с паузой.
+  void _paintActorPaths(Canvas canvas, Size size, List<ActorPath> paths) {
+    for (var pi = 0; pi < paths.length; pi++) {
+      final path = paths[pi];
+      if (path.points.isEmpty) continue;
+      final color = _pathColors[pi % _pathColors.length];
+      final pts = path.points
+          .map((p) => viewport.worldToScreen(Offset(p.x, p.y), size))
+          .toList();
+      if (pts.length >= 2) {
+        for (var i = 0; i < pts.length - 1; i++) {
+          canvas.drawLine(
+            pts[i],
+            pts[i + 1],
+            Paint()
+              ..color = color.withValues(alpha: 0.75)
+              ..strokeWidth = 2.0
+              ..strokeCap = StrokeCap.round,
+          );
+        }
+      }
+      for (var i = 0; i < path.points.length; i++) {
+        final p = path.points[i];
+        final selected = selectedIds.contains(p.id);
+        canvas.drawCircle(
+          pts[i],
+          selected ? 7 : 5,
+          Paint()
+            ..color = selected ? Colors.white : color
+            ..style = PaintingStyle.fill,
+        );
+        canvas.drawCircle(
+          pts[i],
+          selected ? 7 : 5,
+          Paint()
+            ..color = Colors.black54
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.0,
+        );
+        if (p.pauseAfter > 0 && viewport.zoom > 0.4) {
+          _drawLabel(canvas, 'II ${p.pauseAfter.toStringAsFixed(0)}с',
+              pts[i] + const Offset(8, -8),
+              color: color);
+        }
+      }
+    }
+  }
+
   /// Рисует всех актёров как фигуры человека с направлением взгляда.
   void _paintActors(Canvas canvas, Size size, List<Actor> actors) {
     for (final actor in actors) {
@@ -798,8 +865,9 @@ class CanvasPainter extends CustomPainter {
   }
 
   void _paintActor(Canvas canvas, Size size, Actor actor, bool isSelected) {
+    final pose = actorPoses[actor.id];
     final screenPos = viewport.worldToScreen(
-      Offset(actor.position.x, actor.position.y),
+      Offset(pose?.x ?? actor.position.x, pose?.y ?? actor.position.y),
       size,
     );
 
@@ -824,7 +892,7 @@ class CanvasPainter extends CustomPainter {
     );
 
     // Стрелка направления взгляда
-    final angleRad = actor.rotation * math.pi / 180;
+    final angleRad = (pose?.rotation ?? actor.rotation) * math.pi / 180;
     final arrowLen = radius * 1.5;
     final arrowEnd = Offset(
       screenPos.dx + arrowLen * math.cos(angleRad),

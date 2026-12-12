@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:uuid/uuid.dart';
 
 import '../models/geometry/point.dart';
+import '../models/scene_objects/actor_path.dart';
 import '../models/scene_state.dart';
 import 'selection_controller.dart';
 
@@ -108,6 +109,26 @@ const double duplicateOffset = 0.3;
         result = result.addNote(copy);
         copies.add(SelectedObject(
             id: copy.id, type: sel.type, index: result.notes.length - 1));
+      case SelectionType.pathPoint:
+        // Дублирование точки маршрута: копия со сдвигом после оригинала.
+        final path = result.actorPaths
+            .where((p) => p.points.any((pt) => pt.id == sel.id))
+            .firstOrNull;
+        if (path != null) {
+          final at = path.points.indexWhere((p) => p.id == sel.id);
+          if (at >= 0) {
+            final src = path.points[at];
+            final copy = src.copyWith(
+                id: _uuid.v4(), x: src.x + duplicateOffset, y: src.y);
+            final pts = [...path.points]..insert(at + 1, copy);
+            result = result.upsertActorPath(ActorPath(
+                actorId: path.actorId, points: retimePoints(pts)));
+            copies.add(SelectedObject(
+                id: copy.id,
+                type: sel.type,
+                index: at + 1));
+          }
+        }
     }
   }
   return (result, copies);

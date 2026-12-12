@@ -2,6 +2,7 @@ import '../models/geometry/dimensions.dart';
 import '../models/geometry/point.dart';
 import '../models/geometry/point3d.dart';
 import '../models/scene_objects/actor.dart';
+import '../models/scene_objects/actor_path.dart';
 import '../models/scene_objects/camera.dart';
 import '../models/scene_objects/fixture.dart';
 import '../models/scene_objects/furniture.dart';
@@ -129,6 +130,18 @@ SceneState buildExampleProject() {
         rotation: 180,
         focalLength: 24,
       ),
+    ],
+    actorPaths: [
+      ActorPath(actorId: 'example-actor-f', points: retimePoints(const [
+        PathPoint(id: 'example-path-f-1', x: 1.8, y: 1.6, time: 0),
+        PathPoint(
+            id: 'example-path-f-2', x: 3.0, y: 1.6, time: 0, pauseAfter: 2),
+        PathPoint(id: 'example-path-f-3', x: 3.0, y: 2.6, time: 0),
+      ])),
+      ActorPath(actorId: 'example-actor-m', points: retimePoints(const [
+        PathPoint(id: 'example-path-m-1', x: 3.3, y: 2.7, time: 0),
+        PathPoint(id: 'example-path-m-2', x: 2.2, y: 2.7, time: 0),
+      ])),
     ],
     fixtures: const [
       Fixture(

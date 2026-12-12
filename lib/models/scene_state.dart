@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import 'project/floor.dart';
 import 'scene_objects/actor.dart';
+import 'scene_objects/actor_path.dart';
 import 'scene_objects/camera.dart';
 import 'scene_objects/fixture.dart';
 import 'scene_objects/flag.dart';
@@ -68,6 +69,9 @@ class SceneState {
   /// ID активного этажа; null = показывать все этажи (Requirement 55.3)
   final String? activeFloorId;
 
+  /// Маршруты актёров (Этап 4). Старые файлы без поля — пустой список.
+  final List<ActorPath> actorPaths;
+
   const SceneState({
     this.walls = const [],
     this.openings = const [],
@@ -86,6 +90,7 @@ class SceneState {
     this.backgroundImageOpacity = 1.0,
     this.floors = const [],
     this.activeFloorId,
+    this.actorPaths = const [],
   });
 
   /// Создать пустую сцену
@@ -138,6 +143,9 @@ class SceneState {
             .map((e) => Floor.fromJson(e as Map<String, dynamic>))
             .toList(),
         activeFloorId: json['activeFloorId'] as String?,
+        actorPaths: (json['actorPaths'] as List<dynamic>? ?? [])
+            .map((e) => ActorPath.fromJson(e as Map<String, dynamic>))
+            .toList(),
       );
 
   /// Сериализовать в JSON
@@ -160,6 +168,8 @@ class SceneState {
         'backgroundImageOpacity': backgroundImageOpacity,
         'floors': floors.map((f) => f.toJson()).toList(),
         if (activeFloorId != null) 'activeFloorId': activeFloorId,
+        if (actorPaths.isNotEmpty)
+          'actorPaths': actorPaths.map((e) => e.toJson()).toList(),
       };
 
   /// Вернуть копию с изменёнными полями
@@ -183,6 +193,7 @@ class SceneState {
     List<Floor>? floors,
     String? activeFloorId,
     bool clearActiveFloorId = false,
+    List<ActorPath>? actorPaths,
   }) =>
       SceneState(
         walls: walls ?? this.walls,
@@ -209,6 +220,7 @@ class SceneState {
         floors: floors ?? this.floors,
         activeFloorId:
             clearActiveFloorId ? null : activeFloorId ?? this.activeFloorId,
+        actorPaths: actorPaths ?? this.actorPaths,
       );
 
   // ── Удобные методы для работы с объектами ─────────────────────────────────
@@ -247,11 +259,34 @@ class SceneState {
   /// Добавить актёра
   SceneState addActor(Actor actor) => copyWith(actors: [...actors, actor]);
 
-  /// Удалить актёра по индексу
+  /// Удалить актёра по индексу (маршрут актёра удаляется вместе с ним)
   SceneState removeActorAt(int index) {
     if (index < 0 || index >= actors.length) return this;
-    return copyWith(actors: [...actors]..removeAt(index));
+    final removedId = actors[index].id;
+    return copyWith(
+      actors: [...actors]..removeAt(index),
+      actorPaths: actorPaths.where((p) => p.actorId != removedId).toList(),
+    );
   }
+
+  /// Маршрут актёра по его id (null — маршрута нет).
+  ActorPath? pathForActor(String actorId) {
+    for (final p in actorPaths) {
+      if (p.actorId == actorId) return p;
+    }
+    return null;
+  }
+
+  /// Создать или заменить маршрут актёра.
+  SceneState upsertActorPath(ActorPath path) {
+    final idx = actorPaths.indexWhere((p) => p.actorId == path.actorId);
+    if (idx < 0) return copyWith(actorPaths: [...actorPaths, path]);
+    return copyWith(actorPaths: [...actorPaths]..[idx] = path);
+  }
+
+  /// Убрать маршрут актёра.
+  SceneState removeActorPath(String actorId) => copyWith(
+      actorPaths: actorPaths.where((p) => p.actorId != actorId).toList());
 
   /// Обновить актёра по индексу
   SceneState updateActorAt(int index, Actor actor) {
@@ -538,6 +573,7 @@ class SceneState {
           backgroundImageOffsetY == other.backgroundImageOffsetY &&
           backgroundImageOpacity == other.backgroundImageOpacity &&
           listEquals(floors, other.floors) &&
+          listEquals(actorPaths, other.actorPaths) &&
           activeFloorId == other.activeFloorId;
 
   @override
@@ -558,6 +594,7 @@ class SceneState {
         backgroundImageOffsetY,
         backgroundImageOpacity,
         Object.hashAll(floors),
+        Object.hashAll(actorPaths),
         activeFloorId,
       );
 

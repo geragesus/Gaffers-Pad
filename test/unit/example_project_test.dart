@@ -1,9 +1,12 @@
 /// Пример проекта «Кухня» (Фаза 1): структура и целостность ссылок.
 library;
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaffers_pad/models/scene_objects/opening.dart';
 import 'package:gaffers_pad/services/example_project.dart';
+import 'package:gaffers_pad/services/project_serializer.dart';
 
 void main() {
   test('пример: комната 5x4 с дверью и окном, мебель, актёры, камеры, приборы', () {
@@ -28,10 +31,25 @@ void main() {
     expect(scene.cameras.length, 3);
     expect(scene.fixtures.length, 2);
     expect(scene.fixtures.every((f) => f.castShadow), isTrue);
+    expect(scene.actorPaths.length, 2);
+    expect(scene.pathForActor('example-actor-f')!.points.length, 3);
+    expect(scene.pathForActor('example-actor-f')!.duration,
+        greaterThan(2.0));
   });
 
   test('пример: пустой проект отличается от примера (старт-экран)', () {
     final scene = buildExampleProject();
     expect(scene.walls, isNotEmpty);
+  });
+
+  test('пример сохраняется в docs/examples/kitchen-example.gpd и загружается обратно', () async {
+    final serializer = ProjectSerializer();
+    final path = 'docs/examples/kitchen-example.gpd';
+    await Directory('docs/examples').create(recursive: true);
+    await serializer.save(buildExampleProject(), path);
+    final loaded = await ProjectDeserializer().load(path);
+    expect(loaded.scene.walls.length, 4);
+    expect(loaded.scene.actors.length, 2);
+    expect(loaded.scene.actorPaths.length, 2);
   });
 }

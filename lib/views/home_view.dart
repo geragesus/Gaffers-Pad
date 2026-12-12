@@ -39,8 +39,10 @@ import 'properties/background_image_panel.dart';
 import 'properties/fixture_properties_panel.dart';
 import 'properties/furniture_properties_panel.dart';
 import 'properties/opening_properties_panel.dart';
+import 'properties/path_point_panel.dart';
 import 'properties/wall_properties_panel.dart';
 import 'view3d/view3d_widget.dart';
+import 'widgets/mise_timeline.dart';
 import 'properties/note_properties_panel.dart';
 import 'widgets/onboarding_overlay.dart';
 import 'widgets/split_view_panel.dart';
@@ -305,13 +307,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                       ),
                                       SizedBox(
                                         height: panelSizes.timelineHeight,
-                                        child: _TimelinePanel(
-                                          expanded: timelineExpanded,
-                                          onToggle: () => ref
-                                              .read(_timelineExpandedProvider
-                                                  .notifier)
-                                              .state = !timelineExpanded,
-                                        ),
+                                        child: const MiseTimelineWidget(),
                                       ),
                                     ],
                                   ],
@@ -1169,6 +1165,14 @@ class _Toolbar extends ConsumerWidget {
                 Icons.lightbulb_outline, 'Прибор (F)', ActiveTool.fixture),
           if (section == AppSection.mise)
             toolBtn(Icons.person_outline, 'Актёр (A)', ActiveTool.actor),
+          if (section == AppSection.mise)
+            toolBtn(Icons.route, 'Путь актёра (P)', ActiveTool.actorPath),
+          if (section == AppSection.mise)
+            toolBtn(Icons.pause_circle_outline, 'Пауза в пути — клик по точке',
+                ActiveTool.pathPause),
+          if (section == AppSection.mise)
+            toolBtn(Icons.rotate_right, 'Поворот в точке пути',
+                ActiveTool.pathRotate),
           if (section == AppSection.board)
             toolBtn(
                 Icons.camera_alt_outlined, 'Камера (C)', ActiveTool.camera),
@@ -1823,6 +1827,14 @@ class _PropertiesPanel extends ConsumerWidget {
             panel = NotePropertiesPanel(noteIndex: obj.index);
           case SelectionType.furniture:
             panel = FurniturePropertiesPanel(furnitureIndex: obj.index);
+          case SelectionType.pathPoint:
+            final path = scene.actorPaths
+                .where((p) => p.points.any((pt) => pt.id == obj.id))
+                .firstOrNull;
+            if (path != null) {
+              panel = PathPointPropertiesPanel(
+                  actorId: path.actorId, pointId: obj.id);
+            }
           default:
             break;
         }
