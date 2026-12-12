@@ -13,6 +13,17 @@ enum ShotType {
   establishing, // Установочный
 }
 
+extension ShotTypeLabel on ShotType {
+  String get labelRu => switch (this) {
+        ShotType.wide => 'Общий',
+        ShotType.medium => 'Средний',
+        ShotType.closeUp => 'Крупный',
+        ShotType.insert => 'Вставка',
+        ShotType.cutaway => 'Отрезок',
+        ShotType.establishing => 'Установочный',
+      };
+}
+
 /// Шот — одна съёмочная единица.
 ///
 /// Реализует требования 35.1–35.6, 36.1–36.2.
@@ -26,6 +37,12 @@ class Shot {
   final SceneState sceneState;
   final SceneAnimation animation;
 
+  /// Начало кадра на таймлайне мизансцены, секунды (Шаг 2). Старые файлы: 0.
+  final double miseStart;
+
+  /// Формат кадра: '16:9' (по умолчанию), '4:3', '2.39:1', '1:1', '9:16'.
+  final String format;
+
   const Shot({
     required this.id,
     required this.number,
@@ -34,6 +51,8 @@ class Shot {
     this.type = ShotType.medium,
     required this.sceneState,
     this.animation = const SceneAnimation(),
+    this.miseStart = 0,
+    this.format = '16:9',
   });
 
   Shot copyWith({
@@ -44,6 +63,8 @@ class Shot {
     ShotType? type,
     SceneState? sceneState,
     SceneAnimation? animation,
+    double? miseStart,
+    String? format,
   }) =>
       Shot(
         id: id ?? this.id,
@@ -53,6 +74,8 @@ class Shot {
         type: type ?? this.type,
         sceneState: sceneState ?? this.sceneState,
         animation: animation ?? this.animation,
+        miseStart: miseStart ?? this.miseStart,
+        format: format ?? this.format,
       );
 
   factory Shot.fromJson(Map<String, dynamic> json) => Shot(
@@ -69,6 +92,8 @@ class Shot {
         animation: json['animation'] != null
             ? SceneAnimation.fromJson(json['animation'] as Map<String, dynamic>)
             : const SceneAnimation(),
+        miseStart: (json['miseStart'] as num? ?? 0).toDouble(),
+        format: json['format'] as String? ?? '16:9',
       );
 
   Map<String, dynamic> toJson() => {
@@ -79,6 +104,8 @@ class Shot {
         'type': type.name,
         'sceneState': sceneState.toJson(),
         'animation': animation.toJson(),
+        if (miseStart != 0) 'miseStart': miseStart,
+        if (format != '16:9') 'format': format,
       };
 
   @override

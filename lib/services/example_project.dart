@@ -9,6 +9,7 @@ import '../models/scene_objects/furniture.dart';
 import '../models/scene_objects/opening.dart';
 import '../models/scene_objects/photometric_data.dart';
 import '../models/scene_objects/wall.dart';
+import '../models/project/shot.dart';
 import '../models/scene_state.dart';
 
 /// Пример проекта «Кухня» для стартового экрана (Фаза 1 ночной очереди).
@@ -160,4 +161,37 @@ SceneState buildExampleProject() {
       ),
     ],
   );
+}
+
+/// Структура примера (Шаг 2): одна сцена «Кухня» и три кадра на таймлайне
+/// мизансцены (0–7 с, 7–14 с, 14–20 с). Снапшот кадра — сама сцена примера.
+Map<String, dynamic> buildExampleStructure(SceneState scene) {
+  Shot shot(String id, String number, ShotType type, double miseStart,
+          double duration, String description) =>
+      Shot(
+        id: id,
+        number: number,
+        description: description,
+        type: type,
+        durationSeconds: duration,
+        miseStart: miseStart,
+        sceneState: scene,
+      );
+  final shots = [
+    shot('example-shot-1', '1', ShotType.wide, 0, 7, 'Общий план кухни, Анна входит.'),
+    shot('example-shot-2', '2', ShotType.medium, 7, 7, 'Анна у стола, пауза.'),
+    shot('example-shot-3', '3', ShotType.closeUp, 14, 6, 'Крупно: Борис смотрит на Анну.'),
+  ];
+  return {
+    'scenes': [
+      {
+        'id': 'example-scene',
+        'name': 'Кухня',
+        'description': 'Пример сцены',
+        'shots': shots.map((s) => s.toJson()).toList(),
+      },
+    ],
+    'currentSceneId': 'example-scene',
+    'currentShotId': 'example-shot-1',
+  };
 }

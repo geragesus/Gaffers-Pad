@@ -195,6 +195,8 @@ Map<String, dynamic> buildV2({
       'lightingOverride': diffFixtures(baseFixtures, snapFixtures),
       'legacySceneState': snap,
       'animation': shot['animation'],
+      'miseStart': shot['miseStart'] ?? 0,
+      'format': shot['format'] ?? '16:9',
       'linkedBlockIds': <dynamic>[],
     });
   }
@@ -347,6 +349,8 @@ Map<String, dynamic> structureFromV2(Map<String, dynamic> v2) {
         'type': shotTypeFromScale(shot['scale']),
         'sceneState': legacy ?? reconstructedSceneJson(shot),
         'animation': shot['animation'] ?? <String, dynamic>{},
+        'miseStart': shot['miseStart'] ?? 0,
+        'format': shot['format'] ?? '16:9',
       });
     }
     scenesJson.add({

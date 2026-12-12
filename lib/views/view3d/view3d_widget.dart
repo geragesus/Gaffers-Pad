@@ -272,6 +272,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     if (!_ready) return;
     final scene = ref.read(sceneControllerProvider);
     final playback = ref.read(misePlaybackProvider);
+    // Точки окклюзии: актёры (с позами проигрывания), мебель, приборы, стойки, камеры.
     final points = <({double x, double y})>[];
     for (final actor in scene.actors) {
       final path = scene.pathForActor(actor.id);
@@ -280,6 +281,18 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       points.add(sample != null
           ? (x: sample.x, y: sample.y)
           : (x: actor.position.x, y: actor.position.y));
+    }
+    for (final f in scene.furniture) {
+      points.add((x: f.position.x, y: f.position.y));
+    }
+    for (final f in scene.fixtures) {
+      points.add((x: f.position.x, y: f.position.y));
+    }
+    for (final s in scene.stands) {
+      points.add((x: s.position.x, y: s.position.y));
+    }
+    for (final c in scene.cameras) {
+      points.add((x: c.position.x, y: c.position.y));
     }
     final ids = occludedWallIds(
       camera: _cameraPlan,

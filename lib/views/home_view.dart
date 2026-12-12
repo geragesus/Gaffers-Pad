@@ -39,10 +39,12 @@ import 'properties/background_image_panel.dart';
 import 'properties/fixture_properties_panel.dart';
 import 'properties/furniture_properties_panel.dart';
 import 'properties/opening_properties_panel.dart';
+import 'properties/shot_properties_panel.dart';
 import 'properties/path_point_panel.dart';
 import 'properties/wall_properties_panel.dart';
 import 'view3d/view3d_widget.dart';
 import 'widgets/mise_timeline.dart';
+import 'widgets/shot_filmstrip.dart';
 import 'properties/note_properties_panel.dart';
 import 'widgets/onboarding_overlay.dart';
 import 'widgets/split_view_panel.dart';
@@ -275,12 +277,20 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                                       .read(undoManagerProvider
                                                           .notifier)
                                                       .recordAction(before);
+                                                  final example =
+                                                      buildExampleProject();
                                                   ref
                                                       .read(
                                                           sceneControllerProvider
                                                               .notifier)
-                                                      .setState(
-                                                          buildExampleProject());
+                                                      .setState(example);
+                                                  ref
+                                                      .read(
+                                                          shotControllerProvider
+                                                              .notifier)
+                                                      .loadFromJson(
+                                                          buildExampleStructure(
+                                                              example));
                                                   ref
                                                       .read(
                                                           _welcomeDismissedProvider
@@ -310,6 +320,12 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                         child: const MiseTimelineWidget(),
                                       ),
                                     ],
+                                    // Лента кадров видна только в «Раскадровке» (Шаг 2)
+                                    if (section == AppSection.board)
+                                      const SizedBox(
+                                        height: 148,
+                                        child: ShotFilmstrip(),
+                                      ),
                                   ],
                                 ),
                     ),
@@ -1801,6 +1817,8 @@ class _PropertiesPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final scene = ref.watch(sceneControllerProvider);
     final isSketchActive = ref.watch(sketchToolActiveProvider);
+    final isBoard = ref.watch(appSectionProvider) == AppSection.board;
+    final boardShotId = ref.watch(shotControllerProvider).currentShotId;
 
     if (isSketchActive) return const SizedBox.shrink();
 
@@ -1841,6 +1859,9 @@ class _PropertiesPanel extends ConsumerWidget {
       }
     }
 
+    if (panel == null && isBoard && boardShotId != null) {
+      panel = ShotPropertiesPanel(shotId: boardShotId);
+    }
     if (panel == null) return const SizedBox.shrink();
 
     return SizedBox(width: double.infinity, child: panel);

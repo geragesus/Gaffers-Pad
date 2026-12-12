@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import 'scene_controller.dart';
+import 'shot_controller.dart';
 import 'selection_controller.dart';
 import 'object_actions.dart';
 import 'tools/wall_tool.dart';
@@ -93,9 +94,14 @@ class AppKeyboardShortcuts extends ConsumerWidget {
       return KeyEventResult.handled;
     }
 
-    // ── Ctrl+Z: Undo ──────────────────────────────────────────────────────
+    // ── Ctrl+Z: Undo сцены; если пусто — откат кадровой операции (Шаг 2) ─
     if (ctrl && !shift && key == LogicalKeyboardKey.keyZ) {
-      ref.read(undoManagerProvider.notifier).undo();
+      final undo = ref.read(undoManagerProvider);
+      if (undo.canUndo) {
+        ref.read(undoManagerProvider.notifier).undo();
+      } else {
+        ref.read(shotControllerProvider.notifier).undoStructure();
+      }
       return KeyEventResult.handled;
     }
 

@@ -71,13 +71,50 @@ void main() {
     );
   });
 
-  test('луч точно в угол не считается пересечением промежуточной точки', () {
-    // Луч (7.5,6.5)→(2.5,1.5) проходит точно через угол (5,4) — конец обеих стен.
+  test('луч точно в угол не считается пересечением промежуточной точки', () {    // Луч (7.5,6.5)→(2.5,1.5) проходит точно через угол (5,4) — конец обеих стен.
     final occ = occludedWallIds(
       camera: (x: 7.5, y: 6.5),
       walls: walls,
       actorPoints: const [(x: 2.5, y: 1.5)],
     );
     expect(occ, isEmpty);
+  });
+
+  group('1b: не только актёры', () {
+    test('мебель за передней стеной: стена окклюдирована без актёров', () {
+      final occ = occludedWallIds(
+        camera: (x: 2.5, y: 8.0),
+        walls: walls,
+        actorPoints: const [(x: 2.5, y: 2.0)], // позиция стола
+      );
+      expect(occ, {'front'});
+    });
+
+    test('прибор за правой стеной: окклюдирована правая стена', () {
+      final occ = occludedWallIds(
+        camera: (x: 9.0, y: 2.0),
+        walls: walls,
+        actorPoints: const [(x: 2.5, y: 2.0)],
+      );
+      expect(occ, {'right'});
+    });
+
+    test('сцена без актёров: точки только от мебели/приборов — окклюзия работает', () {
+      // Ни одного актёра: точки задают мебель (2.5,2) и прибор стойки (4.5,1).
+      final occ = occludedWallIds(
+        camera: (x: 8.0, y: 8.0),
+        walls: walls,
+        actorPoints: const [(x: 2.5, y: 2.0), (x: 4.5, y: 1.0)],
+      );
+      expect(occ, {'front', 'right'});
+    });
+
+    test('пустой список точек (нет объектов): ничего не скрывается', () {
+      expect(
+        occludedWallIds(
+            camera: (x: 8.0, y: 8.0), walls: walls, actorPoints: const []),
+        isEmpty,
+      );
+    });
   });
 }
