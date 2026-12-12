@@ -115,7 +115,24 @@ function buildWall(w,selected){
   if(selected) m.material.emissive = new THREE.Color(0x225577);
   g.position.set((w.x1+w.x2)/2, 0, (w.y1+w.y2)/2);
   g.rotation.y = -Math.atan2(w.y2-w.y1, w.x2-w.x1);
+  wallGroups.set(w.id, g);
   return tagGroup(g,w.id,'wall',false);
+}
+const wallGroups = new Map();
+let occludedWallIds = new Set();
+function setOccludedWalls(ids){
+  occludedWallIds = new Set(ids||[]);
+  for(const [id,g] of wallGroups){
+    const occ = occludedWallIds.has(id);
+    g.traverse(o=>{
+      if(o.isMesh){
+        o.material.transparent = occ;
+        o.material.opacity = occ ? 0.13 : 1;
+        o.material.depthWrite = !occ;
+        o.material.needsUpdate = true;
+      }
+    });
+  }
 }
 function buildOpening(o,wall,selected){
   if(!wall) return new THREE.Group();
@@ -300,6 +317,7 @@ function setScene(data){
   selSet = new Set(data.selectedIds||[]);
   lastPaths = data.actorPaths||[];
   actorGroups.clear();
+  wallGroups.clear();
   clearGroup(dyn);
   const wallById = new Map((data.walls||[]).map(w=>[w.id,w]));
   for(const w of data.walls||[]) dyn.add(buildWall(w, selSet.has(w.id)));
@@ -316,6 +334,7 @@ function setScene(data){
   }
   if(!framedOnce && sceneBounds){ framedOnce=true; resetCamera(); }
   refreshGizmo();
+  setOccludedWalls([...occludedWallIds]);
   post({type:'counts',dyn:dyn.children.length,heavy:heavy.children.length});
 }
 // Актёры-манекены грузятся асинхронно; до загрузки — капсулы-заглушки.
@@ -511,7 +530,7 @@ function setPlaybackTime(t){
 }
 
 const fpsEl=document.getElementById('fps');
-let frames=0, lastFps=performance.now(), lastT=performance.now();
+let frames=0, lastFps=performance.now(), lastT=performance.now(), lastCamPost=0, lastCamX=1e9, lastCamZ=1e9;
 function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(0.1,(now-lastT)/1000); lastT=now;
@@ -520,6 +539,11 @@ function loop(now){
     const fps=Math.round(frames*1000/(now-lastFps));
     fpsEl.textContent=fps; post({type:'fps',value:fps});
     frames=0; lastFps=now;
+  }
+  // Позиция камеры для окклюзии стен — не чаще чем раз в 200 мс и при сдвиге.
+  if(now-lastCamPost>200 && (Math.abs(camera.position.x-lastCamX)>0.05 || Math.abs(camera.position.z-lastCamZ)>0.05)){
+    lastCamPost=now; lastCamX=camera.position.x; lastCamZ=camera.position.z;
+    post({type:'camera',x:camera.position.x,y:camera.position.z});
   }
   applyFly(dt);
   // WebView меняют в размере панели приложения; DOM-resize при этом может не прийти —
@@ -534,6 +558,6 @@ function loop(now){
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
-window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime };
+window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls };
 post({type:'ready'});
 </script></body></html>

@@ -9,6 +9,8 @@ import '../../models/geometry/point.dart';
 import '../../models/scene_state.dart';
 import '../../services/scene_controller.dart';
 import '../../services/mise_playback.dart';
+import '../../services/occlusion.dart';
+import '../../models/scene_objects/actor_path.dart';
 import '../../services/selection_controller.dart';
 import '../../services/undo_manager.dart';
 import '../../services/view3d_scene_export.dart';
@@ -26,6 +28,9 @@ final viewModeProvider = StateProvider<ViewMode>((ref) => ViewMode.plan);
 /// Диагностические данные 3D (FPS, счётчики, тени) в шапке вьювера.
 /// По умолчанию скрыты; включаются из Справка → Диагностика.
 final showDiagnosticsProvider = StateProvider<bool>((ref) => false);
+
+/// Скрывать стены между камерой и актёрами (Шаг 1, по умолчанию включено).
+final hideWallsBetweenCameraProvider = StateProvider<bool>((ref) => true);
 
 /// Тяжёлая синтетическая сцена (20 приборов с тенями) в 3D-виде: только JS-сторона,
 /// состояние проекта не трогает. Переключается кнопкой в шапке 3D-вида или F9.
@@ -50,6 +55,8 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   int? _fps;
   String _counts = '';
   String _shadowText = '';
+  // Плановая позиция камеры (x, three z) для окклюзии; старт — начальная камера JS.
+  ({double x, double y}) _cameraPlan = (x: 6, y: 8);
   String _gizmoMode = 'move'; // 'move' | 'rotate' | 'off'
 
   @override
@@ -111,6 +118,13 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
           }).toSet();
           setState(() => _shadowText =
               'Тени: ${ids.length}${names.isEmpty ? '' : ' (${names.join(', ')})'}');
+        }
+      case 'camera':
+        final cx = (decoded['x'] as num?)?.toDouble();
+        final cy = (decoded['y'] as num?)?.toDouble();
+        if (cx != null && cy != null) {
+          _cameraPlan = (x: cx, y: cy);
+          _sendOcclusion();
         }
       case 'counts':
         if (mounted) {
@@ -254,6 +268,31 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     } catch (_) {}
   }
 
+  Future<void> _sendOcclusion() async {
+    if (!_ready) return;
+    final scene = ref.read(sceneControllerProvider);
+    final playback = ref.read(misePlaybackProvider);
+    final points = <({double x, double y})>[];
+    for (final actor in scene.actors) {
+      final path = scene.pathForActor(actor.id);
+      final sample =
+          path != null ? sampleActorPath(path, playback.time) : null;
+      points.add(sample != null
+          ? (x: sample.x, y: sample.y)
+          : (x: actor.position.x, y: actor.position.y));
+    }
+    final ids = occludedWallIds(
+      camera: _cameraPlan,
+      walls: scene.walls,
+      actorPoints: points,
+      enabled: ref.read(hideWallsBetweenCameraProvider),
+    );
+    try {
+      await _controller.executeScript(
+          'window.__gaffer3d && window.__gaffer3d.setOccludedWalls(${jsonEncode(ids.toList())});');
+    } catch (_) {}
+  }
+
   Future<void> _sendScene() async {
     if (!_ready || _error != null) return;
     final scene = ref.read(sceneControllerProvider);
@@ -262,6 +301,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     try {
       await _controller.executeScript(
           'window.__gaffer3d && window.__gaffer3d.setScene($json);');
+      _sendOcclusion();
     } catch (_) {}
   }
 
@@ -422,6 +462,18 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
                             await _controller.executeScript(
                                 'window.__gaffer3d && window.__gaffer3d.resetCamera();');
                           } catch (_) {}
+                        },
+                      ),
+                      _floatBtn(
+                        icon: Icons.visibility_outlined,
+                        tooltip: 'Скрывать стены между камерой и сценой',
+                        active: ref.watch(hideWallsBetweenCameraProvider),
+                        onTap: () {
+                          ref
+                              .read(hideWallsBetweenCameraProvider.notifier)
+                              .state = !ref.read(
+                                  hideWallsBetweenCameraProvider);
+                          _sendOcclusion();
                         },
                       ),
                     ],
