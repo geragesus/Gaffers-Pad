@@ -16,6 +16,7 @@ import 'package:gaffers_pad/models/geometry/point.dart';
 import 'package:gaffers_pad/models/scene_objects/wall.dart';
 import 'package:gaffers_pad/models/scene_state.dart';
 import 'package:gaffers_pad/services/undo_manager.dart';
+import 'package:gaffers_pad/services/shot_controller.dart';
 
 import 'test_utils.dart';
 
@@ -427,8 +428,8 @@ void main() {
       expect(emptyState.canRedo, isFalse);
 
       final withHistory = UndoState(
-        undoStack: [_sceneWithWalls(1)],
-        redoStack: [_sceneWithWalls(2)],
+        undoStack: [(scene: _sceneWithWalls(1), structure: const ProjectStructure())],
+        redoStack: [(scene: _sceneWithWalls(2), structure: const ProjectStructure())],
       );
       expect(withHistory.canUndo, isTrue);
       expect(withHistory.canRedo, isTrue);

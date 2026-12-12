@@ -4,15 +4,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/scene_state.dart';
 import 'scene_controller.dart';
 import 'selection_controller.dart';
+import 'shot_controller.dart';
+
+/// Единый снапшот проекта для общей истории отмены (Шаг 2b):
+/// состояние сцены + структура проекта (сцены/кадры). Расширение следующими
+/// подсистемами (камеры, свет по кадрам, сценарий, карточки): добавить поля
+/// сюда и заполнять их в [_snapshotNow] — без новых очередей undo.
+typedef ProjectSnapshot = ({SceneState scene, ProjectStructure structure});
 
 /// Состояние истории undo/redo.
 @immutable
 class UndoState {
   /// Стек отменённых действий (undo)
-  final List<SceneState> undoStack;
+  final List<ProjectSnapshot> undoStack;
 
   /// Стек повторённых действий (redo)
-  final List<SceneState> redoStack;
+  final List<ProjectSnapshot> redoStack;
 
   const UndoState({
     this.undoStack = const [],
@@ -26,8 +33,8 @@ class UndoState {
   bool get canRedo => redoStack.isNotEmpty;
 
   UndoState copyWith({
-    List<SceneState>? undoStack,
-    List<SceneState>? redoStack,
+    List<ProjectSnapshot>? undoStack,
+    List<ProjectSnapshot>? redoStack,
   }) =>
       UndoState(
         undoStack: undoStack ?? this.undoStack,
@@ -78,12 +85,21 @@ class UndoManager extends StateNotifier<UndoState> {
     _previewBaseline ??= sceneBeforePreview;
   }
 
-  /// Зафиксировать текущее состояние сцены перед изменением.
+  /// Снапшот текущего проекта: сцена задаётся вызывающим (до-изменение),
+  /// структура читается из ShotController в момент записи (тоже до-изменение,
+  /// т.к. recordAction вызывается перед применением правки).
+  ProjectSnapshot _snapshotNow(SceneState scene) => (
+        scene: scene,
+        structure: _ref.read(shotControllerProvider),
+      );
+
+  /// Зафиксировать текущее состояние перед изменением.
   ///
-  /// Вызывать ПЕРЕД применением изменения к сцене.
+  /// Вызывать ПЕРЕД применением изменения к сцене или структуре.
   void recordAction(SceneState previousState) {
-    final snapshot = _previewBaseline ?? previousState;
+    final scene = _previewBaseline ?? previousState;
     _previewBaseline = null;
+    final snapshot = _snapshotNow(scene);
     final undoStack = [...state.undoStack, snapshot];
 
     // Ограничиваем размер стека (Req 16.1)
@@ -113,7 +129,7 @@ class UndoManager extends StateNotifier<UndoState> {
     return target.setActiveFloor(fallback);
   }
 
-  /// Отменить последнее действие (Req 16.2).
+  /// Отменить последнее действие (Req 16.2). Единая шкала: сцена и структура.
   void undo() {
     if (!state.canUndo) return;
 
@@ -121,16 +137,16 @@ class UndoManager extends StateNotifier<UndoState> {
         _previewBaseline ?? _ref.read(sceneControllerProvider);
     _previewBaseline = null;
     final undoStack = [...state.undoStack];
-    final previousScene = undoStack.removeLast();
+    final previous = undoStack.removeLast();
 
     state = state.copyWith(
       undoStack: undoStack,
-      redoStack: [...state.redoStack, currentScene],
+      redoStack: [...state.redoStack, _snapshotNow(currentScene)],
     );
 
-    final restored =
-        _preserveActiveFloor(previousScene, currentScene);
+    final restored = _preserveActiveFloor(previous.scene, currentScene);
     _ref.read(sceneControllerProvider.notifier).setState(restored);
+    _ref.read(shotControllerProvider.notifier).restoreStructure(previous.structure);
     _ref.read(selectionControllerProvider.notifier).pruneToScene(restored);
   }
 
@@ -142,15 +158,16 @@ class UndoManager extends StateNotifier<UndoState> {
         _previewBaseline ?? _ref.read(sceneControllerProvider);
     _previewBaseline = null;
     final redoStack = [...state.redoStack];
-    final nextScene = redoStack.removeLast();
+    final next = redoStack.removeLast();
 
     state = state.copyWith(
-      undoStack: [...state.undoStack, currentScene],
+      undoStack: [...state.undoStack, _snapshotNow(currentScene)],
       redoStack: redoStack,
     );
 
-    final restored = _preserveActiveFloor(nextScene, currentScene);
+    final restored = _preserveActiveFloor(next.scene, currentScene);
     _ref.read(sceneControllerProvider.notifier).setState(restored);
+    _ref.read(shotControllerProvider.notifier).restoreStructure(next.structure);
     _ref.read(selectionControllerProvider.notifier).pruneToScene(restored);
   }
 

@@ -53,31 +53,21 @@ class ShotController extends StateNotifier<ProjectStructure> {
   static const _uuid = Uuid();
   final Ref _ref;
 
-  /// История структуры для undo кадровых операций (Шаг 2). Опреации сцены
-  /// живут в UndoManager отдельно; Ctrl+Z при пустой сцене откатывает сюда.
-  final List<ProjectStructure> _history = [];
-
   ShotController(this._ref) : super(const ProjectStructure()) {
     _initDefaultScene();
   }
 
-  bool get canUndoStructure => _history.isNotEmpty;
-
-  void _pushHistory() {
-    _history.add(state);
-    if (_history.length > 50) _history.removeAt(0);
+  /// Записать единую историю перед кадровой операцией (Шаг 2b):
+  /// сцена до изменения + текущая структура — в общий UndoManager.
+  void _recordBefore() {
+    _ref
+        .read(undoManagerProvider.notifier)
+        .recordAction(_ref.read(sceneControllerProvider));
   }
 
-  /// Откат последнего кадрового действия (создание/удаление/дубль/порядок/правки).
-  bool undoStructure() {
-    if (_history.isEmpty) return false;
-    final prev = _history.removeLast();
-    state = prev;
-    final shot = state.currentShot;
-    if (shot != null) {
-      _ref.read(sceneControllerProvider.notifier).setState(shot.sceneState);
-    }
-    return true;
+  /// Восстановить структуру из снапшота общей истории (вызывается UndoManager).
+  void restoreStructure(ProjectStructure structure) {
+    state = structure;
   }
 
   void _initDefaultScene() {
@@ -138,7 +128,7 @@ class ShotController extends StateNotifier<ProjectStructure> {
 
   /// Добавить шот в текущую сцену.
   void addShot({String? number, String? description}) {
-    _pushHistory();
+    _recordBefore();
     final sceneId = state.currentSceneId;
     if (sceneId == null) return;
 
@@ -167,7 +157,7 @@ class ShotController extends StateNotifier<ProjectStructure> {
     String? number,
     String? description,
   }) {
-    _pushHistory();
+    _recordBefore();
     final sceneId = state.currentSceneId;
     if (sceneId == null) return;
 
@@ -236,7 +226,7 @@ class ShotController extends StateNotifier<ProjectStructure> {
 
   /// Удалить шот.
   void removeShot(String shotId) {
-    _pushHistory();
+    _recordBefore();
     final scene = state.currentScene;
     if (scene == null) return;
     final idx = scene.shots.indexWhere((s) => s.id == shotId);
@@ -253,7 +243,7 @@ class ShotController extends StateNotifier<ProjectStructure> {
     if (scene == null) return;
     final idx = scene.shots.indexWhere((s) => s.id == shotId);
     if (idx < 0) return;
-    _pushHistory();
+    _recordBefore();
     final copy = scene.shots[idx].copyWith(id: _uuid.v4());
     final list = [...scene.shots]..insert(idx + 1, copy);
     _updateCurrentScene((s) => s.copyWith(shots: list));
@@ -267,7 +257,7 @@ class ShotController extends StateNotifier<ProjectStructure> {
     final idx = scene.shots.indexWhere((s) => s.id == shotId);
     final target = idx + delta;
     if (idx < 0 || target < 0 || target >= scene.shots.length) return;
-    _pushHistory();
+    _recordBefore();
     final list = [...scene.shots];
     final item = list.removeAt(idx);
     list.insert(target, item);
@@ -280,7 +270,7 @@ class ShotController extends StateNotifier<ProjectStructure> {
     if (scene == null) return;
     final idx = scene.shots.indexWhere((s) => s.id == shotId);
     if (idx < 0) return;
-    _pushHistory();
+    _recordBefore();
     _updateCurrentScene((s) => s.updateShotAt(idx, transform(s.shots[idx])));
   }
 
@@ -288,7 +278,7 @@ class ShotController extends StateNotifier<ProjectStructure> {
   ///
   /// Ожидает формат: {'scenes': [...], 'currentSceneId': '...', 'currentShotId': '...'}.
   void loadFromJson(Map<String, dynamic> json) {
-    _history.clear();
+    _ref.read(undoManagerProvider.notifier).clear();
     try {
       final scenesJson = json['scenes'] as List<dynamic>? ?? [];
       final scenes = scenesJson
@@ -311,7 +301,7 @@ class ShotController extends StateNotifier<ProjectStructure> {
 
   /// Сбросить структуру проекта к начальному состоянию (Req 12.4).
   void reset() {
-    _history.clear();
+    _ref.read(undoManagerProvider.notifier).clear();
     state = const ProjectStructure();
     _initDefaultScene();
   }

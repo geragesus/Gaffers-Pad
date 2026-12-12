@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/project/shot.dart';
 import '../../services/shot_controller.dart';
+import '../../services/undo_manager.dart';
 
 /// Лента кадров внизу «Раскадровки» (Шаг 2): карточки кадров,
 /// «+ Новый кадр», дублирование, перестановка, удаление, откат структуры.
@@ -29,11 +30,12 @@ class ShotFilmstrip extends ConsumerWidget {
               const Text('Кадры',
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
               const SizedBox(width: 10),
-              if (controller.canUndoStructure)
+              if (ref.watch(undoManagerProvider).canUndo)
                 TextButton.icon(
-                  onPressed: () => controller.undoStructure(),
+                  onPressed: () =>
+                      ref.read(undoManagerProvider.notifier).undo(),
                   icon: const Icon(Icons.undo, size: 14),
-                  label: const Text('Отменить кадровое действие',
+                  label: const Text('Отменить',
                       style: TextStyle(fontSize: 12)),
                   style: TextButton.styleFrom(
                     padding:

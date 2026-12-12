@@ -94,14 +94,9 @@ class AppKeyboardShortcuts extends ConsumerWidget {
       return KeyEventResult.handled;
     }
 
-    // ── Ctrl+Z: Undo сцены; если пусто — откат кадровой операции (Шаг 2) ─
+    // ── Ctrl+Z: Undo (единая история сцены и кадров, Шаг 2b) ─────────────
     if (ctrl && !shift && key == LogicalKeyboardKey.keyZ) {
-      final undo = ref.read(undoManagerProvider);
-      if (undo.canUndo) {
-        ref.read(undoManagerProvider.notifier).undo();
-      } else {
-        ref.read(shotControllerProvider.notifier).undoStructure();
-      }
+      ref.read(undoManagerProvider.notifier).undo();
       return KeyEventResult.handled;
     }
 

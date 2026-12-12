@@ -8,6 +8,7 @@ import 'package:gaffers_pad/models/scene_state.dart';
 import 'package:gaffers_pad/services/example_project.dart';
 import 'package:gaffers_pad/services/project_serializer.dart';
 import 'package:gaffers_pad/services/shot_controller.dart';
+import 'package:gaffers_pad/services/undo_manager.dart';
 
 void main() {
   group('Shot: новые поля', () {
@@ -85,20 +86,20 @@ void main() {
       expect(updated.type, ShotType.closeUp);
 
       // Откат метаданных, затем перестановки, затем дубля — по одному шагу.
-      expect(ctrl.undoStructure(), isTrue);
+      c.read(undoManagerProvider.notifier).undo();
       updated = c.read(shotControllerProvider).currentScene!.shots.first;
       expect(updated.miseStart, 0);
-      expect(ctrl.undoStructure(), isTrue);
+      c.read(undoManagerProvider.notifier).undo();
       shots = c.read(shotControllerProvider).currentScene!.shots;
       expect(shots.map((s) => s.number), ['1', '1', '2']);
 
       ctrl.removeShot(shots.first.id);
       expect(c.read(shotControllerProvider).currentScene!.shots.length, 2);
-      expect(ctrl.undoStructure(), isTrue);
+      c.read(undoManagerProvider.notifier).undo();
       expect(c.read(shotControllerProvider).currentScene!.shots.length, 3);
 
       // История исчерпана после всех откатов — undo снова по кадрам создания.
-      expect(ctrl.canUndoStructure, isTrue);
+      expect(c.read(undoManagerProvider).canUndo, isTrue);
     });
 
     test('moveShot на границах и дубль несуществующего — без изменений и без истории', () {
@@ -109,9 +110,9 @@ void main() {
       ctrl.moveShot(before.currentShotId!, -1);
       ctrl.duplicateShot('nonexistent');
       // История не выросла: один undo откатывает само добавление.
-      expect(ctrl.undoStructure(), isTrue);
+      c.read(undoManagerProvider.notifier).undo();
       expect(c.read(shotControllerProvider).currentScene!.shots, isEmpty);
-      expect(ctrl.canUndoStructure, isFalse);
+      expect(c.read(undoManagerProvider).canUndo, isFalse);
     });
   });
 

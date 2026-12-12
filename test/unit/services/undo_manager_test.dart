@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gaffers_pad/models/geometry/point.dart';
 import 'package:gaffers_pad/models/scene_objects/wall.dart';
 import 'package:gaffers_pad/models/scene_state.dart';
+import 'package:gaffers_pad/services/shot_controller.dart';
 import 'package:gaffers_pad/services/undo_manager.dart';
 
 SceneState _scene(int wallCount) => SceneState(
@@ -21,6 +22,9 @@ SceneState _scene(int wallCount) => SceneState(
     );
 
 void main() {
+  ProjectSnapshot _snap(int n) =>
+      (scene: _scene(n), structure: const ProjectStructure());
+
   group('UndoState model', () {
     test('initial state has empty stacks', () {
       const state = UndoState();
@@ -31,33 +35,33 @@ void main() {
     });
 
     test('canUndo is true when undo stack has entries', () {
-      final state = UndoState(undoStack: [_scene(1)]);
+      final state = UndoState(undoStack: [_snap(1)]);
       expect(state.canUndo, isTrue);
     });
 
     test('canRedo is true when redo stack has entries', () {
-      final state = UndoState(redoStack: [_scene(2)]);
+      final state = UndoState(redoStack: [_snap(2)]);
       expect(state.canRedo, isTrue);
     });
 
     test('copyWith updates undoStack', () {
       const state = UndoState();
-      final updated = state.copyWith(undoStack: [_scene(1), _scene(2)]);
+      final updated = state.copyWith(undoStack: [_snap(1), _snap(2)]);
       expect(updated.undoStack.length, 2);
       expect(updated.redoStack, isEmpty);
     });
 
     test('copyWith updates redoStack', () {
       const state = UndoState();
-      final updated = state.copyWith(redoStack: [_scene(1)]);
+      final updated = state.copyWith(redoStack: [_snap(1)]);
       expect(updated.redoStack.length, 1);
       expect(updated.undoStack, isEmpty);
     });
 
     test('copyWith preserves unchanged fields', () {
       final original =
-          UndoState(undoStack: [_scene(1)], redoStack: [_scene(2)]);
-      final updated = original.copyWith(undoStack: [_scene(3), _scene(4)]);
+          UndoState(undoStack: [_snap(1)], redoStack: [_snap(2)]);
+      final updated = original.copyWith(undoStack: [_snap(3), _snap(4)]);
       expect(updated.undoStack.length, 2);
       expect(updated.redoStack.length, 1); // preserved
     });
