@@ -93,7 +93,6 @@ void main() {
           .toList();
       expect(points, [0.0, 2.0]);
       expect(((scenes.first as Map)['durationSeconds'] ?? 60), 60);
-      await File(path).delete().catchError((_) => File(path));
     });
   });
 }
