@@ -233,16 +233,41 @@ class _ShotPropertiesPanelState extends ConsumerState<ShotPropertiesPanel> {
           ),
           items: const [
             DropdownMenuItem(value: '16:9', child: Text('16:9')),
-            DropdownMenuItem(value: '4:3', child: Text('4:3')),
             DropdownMenuItem(value: '2.39:1', child: Text('2.39:1')),
-            DropdownMenuItem(value: '1:1', child: Text('1:1')),
+            DropdownMenuItem(value: '1.85:1', child: Text('1.85:1')),
+            DropdownMenuItem(value: '4:3', child: Text('4:3')),
             DropdownMenuItem(value: '9:16', child: Text('9:16')),
+            DropdownMenuItem(value: '1:1', child: Text('1:1')),
           ],
           onChanged: (v) {
             if (v == null) return;
             ref
                 .read(shotControllerProvider.notifier)
                 .updateShot(current.id, (s) => s.copyWith(format: v));
+          },
+        ),
+        const SizedBox(height: 8),
+        TextFormField(
+          key: ValueKey('shot-fmt-custom-${current.id}-${current.format}'),
+          initialValue: current.format,
+          style: const TextStyle(fontSize: 12.5),
+          decoration: const InputDecoration(
+            labelText: 'Свой формат (2.39:1 или 2.0)',
+            labelStyle:
+                TextStyle(fontSize: 11, color: AppTheme.textDisabled),
+            isDense: true,
+            contentPadding:
+                EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+            border: OutlineInputBorder(),
+          ),
+          onFieldSubmitted: (v) {
+            final t = v.trim();
+            if (t.isEmpty) return;
+            final stored =
+                t.contains(':') ? t : '${double.tryParse(t) ?? 16}:1';
+            ref
+                .read(shotControllerProvider.notifier)
+                .updateShot(current.id, (s) => s.copyWith(format: stored));
           },
         ),
         const SizedBox(height: 16),

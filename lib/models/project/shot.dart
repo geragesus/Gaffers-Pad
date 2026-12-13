@@ -25,6 +25,31 @@ extension ShotTypeLabel on ShotType {
       };
 }
 
+/// Соотношение сторон формата кадра: '16:9', '2.39:1', 'custom:2.0' и т.п.
+double shotAspectFromFormat(String format) {
+  final t = format.trim();
+  if (t.startsWith('custom:')) {
+    final v = double.tryParse(t.substring(7));
+    return (v != null && v > 0) ? v : 16 / 9;
+  }
+  final parts = t.split(':');
+  if (parts.length == 2) {
+    final a = double.tryParse(parts[0]);
+    final b = double.tryParse(parts[1]);
+    if (a != null && b != null && b > 0) return a / b;
+  }
+  final single = double.tryParse(t);
+  return (single != null && single > 0) ? single : 16 / 9;
+}
+
+/// Кадр, накрывающий глобальное время [t] (начало включительно, конец — нет).
+Shot? shotAtGlobalTime(List<Shot> shots, double t) {
+  for (final s in shots) {
+    if (t >= s.miseStart && t < s.miseStart + s.durationSeconds) return s;
+  }
+  return null;
+}
+
 /// Способ съёмки кадра (Шаг 5).
 const String shotSupportTripod = 'tripod';
 const String shotSupportHandheld = 'handheld';

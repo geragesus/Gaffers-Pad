@@ -146,6 +146,14 @@ class AppKeyboardShortcuts extends ConsumerWidget {
       return KeyEventResult.handled;
     }
 
+    // ── Esc внутри кадра: выход на общий таймлайн (R4) ────────────────────
+    if (key == LogicalKeyboardKey.escape &&
+        ref.read(storyboardInsideShotProvider) &&
+        ref.read(appSectionProvider) == AppSection.board) {
+      ref.read(storyboardInsideShotProvider.notifier).state = false;
+      return KeyEventResult.handled;
+    }
+
     // ── Escape: всегда возвращаемся к инструменту «Выделение» ──────────
     if (key == LogicalKeyboardKey.escape) {
       ref.read(activeToolProvider.notifier).state = ActiveTool.select;

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/geometry/point.dart';
 import '../../models/project/camera_point.dart';
+import '../../models/project/shot.dart';
 import '../../models/scene_objects/camera.dart';
 import '../../models/scene_state.dart';
 import '../../services/scene_controller.dart';
@@ -138,14 +140,14 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
         }
       case 'flyEnter':
         _autoBasePose = null;
-        _autoRecorded = false;
+        _pendingAutoPose = null;
         _autoTimer?.cancel();
         ref.read(flyRuntimeProvider.notifier).enter(fallback: decoded['fallback'] == true);
         _sendFlyInfo();
         _sendFlySettings();
       case 'flyExit':
+        _flushAutoPoint();
         _autoBasePose = null;
-        _autoTimer?.cancel();
         ref.read(flyRuntimeProvider.notifier).exit();
       case 'flyPose':
         final p = decoded['pose'] as Map<String, dynamic>?;
@@ -405,14 +407,20 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
 
   int _lastFlyInfoBucket = -1;
   FlyPose? _autoBasePose;
-  bool _autoRecorded = false;
+  FlyPose? _pendingAutoPose;
   Timer? _autoTimer;
+  String? _camViewShotId;
 
-  /// Автоточка камеры (Шаг 5 по замечанию пользователя): как только свободная
-  /// камера в полёте заметно сместилась, в текущем кадре на текущем времени
-  /// появляется/обновляется точка камеры. Серия быстрых движений — одна запись undo.
+  /// Автоточка камеры (R4, правило из PROMPT_TIMELINE_REWORK §5):
+  /// ключ создаётся/обновляется, когда движение завершилось (пауза позы
+  /// 300 мс или выход из полёта), только вне проигрывания; одна запись undo на серию.
   void _maybeAutoCameraPoint(FlyPose pose) {
+    if (!ref.read(flyAutoKeyProvider)) return;
     if (!ref.read(flyRuntimeProvider).active) return;
+    if (ref.read(misePlaybackProvider).playing) {
+      _autoBasePose = pose;
+      return;
+    }
     final base = _autoBasePose;
     if (base == null) {
       _autoBasePose = pose;
@@ -424,10 +432,29 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     var dyaw = (pose.yaw - base.yaw) % 360;
     if (dyaw > 180) dyaw -= 360;
     if (dyaw < -180) dyaw += 360;
-    final moved = dx * dx + dy * dy + dz * dz > 0.0225 ||
-        dyaw.abs() > 3 ||
-        (pose.focal - base.focal).abs() > 1;
-    if (!moved) return;
+    final dist = math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (!shouldAutoKey(
+        enabled: true,
+        playing: false,
+        distMoved: dist,
+        yawDeltaDeg: dyaw)) {
+      return;
+    }
+    _pendingAutoPose = pose;
+    _autoTimer?.cancel();
+    _autoTimer = Timer(const Duration(milliseconds: 300), _commitAutoPoint);
+  }
+
+  void _flushAutoPoint() {
+    _autoTimer?.cancel();
+    _commitAutoPoint();
+  }
+
+  void _commitAutoPoint() {
+    final pose = _pendingAutoPose;
+    _pendingAutoPose = null;
+    if (pose == null) return;
+    if (ref.read(misePlaybackProvider).playing) return;
     _autoBasePose = pose;
     final shot = ref.read(shotControllerProvider).currentShot;
     if (shot == null) return;
@@ -460,13 +487,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
               sceneState: applyPoseToShotCamera(s.sceneState, point),
             );
           },
-          record: !_autoRecorded,
         );
-    _autoRecorded = true;
-    _autoTimer?.cancel();
-    _autoTimer = Timer(const Duration(milliseconds: 900), () {
-      _autoRecorded = false;
-    });
     _sendFlyInfo();
   }
 
@@ -480,7 +501,11 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       'shotNumber': shot?.number ?? '',
       'time': ref.read(misePlaybackProvider).time,
       'duration': globalMiseDuration(<T>(provider) => ref.read(provider)),
-      'points': (shot?.cameraPoints ?? const []).map((e) => e.time).toList(),
+      'points': [
+        for (final e in shot?.cameraPoints ?? const [])
+          (shot?.miseStart ?? 0) + e.time,
+      ],
+      'autoKey': ref.read(flyAutoKeyProvider),
       'focal': pose?.focal ?? cam?.effectiveFocalLength ?? 35.0,
       'sensorH': cam?.sensorSize.heightMm ?? 24.0,
     };
@@ -490,19 +515,22 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     } catch (_) {}
   }
 
-  Future<void> _sendCameraView() async {
+  Future<void> _sendCameraView({Shot? shotOverride}) async {
     if (!_ready) return;
     final active = ref.read(cameraViewProvider);
-    final shot = ref.read(shotControllerProvider).currentShot;
+    final structure = ref.read(shotControllerProvider);
+    final shot = shotOverride ??
+        shotAtGlobalTime(structure.currentScene?.shots ?? const [],
+            ref.read(misePlaybackProvider).time) ??
+        structure.currentShot;
     final cam = shot?.sceneState.cameras.firstOrNull;
     Map<String, dynamic> payload;
     if (!active || cam == null) {
+      _camViewShotId = null;
       payload = {'active': false};
     } else {
-      final parts = (shot?.format ?? '16:9').split(':');
-      final aspect = parts.length == 2
-          ? (double.tryParse(parts[0]) ?? 16) / (double.tryParse(parts[1]) ?? 9)
-          : 16 / 9;
+      _camViewShotId = shot?.id;
+      final aspect = shotAspectFromFormat(shot?.format ?? '16:9');
       payload = {
         'active': true,
         'x': cam.position.x,
@@ -619,6 +647,15 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
           .executeScript(
               'window.__gaffer3d && window.__gaffer3d.setPlaybackTime(${next.time});')
           .catchError((_) {});
+      // Монитор: вид через камеру кадра под ползунком (R4).
+      if (ref.read(cameraViewProvider)) {
+        final under = shotAtGlobalTime(
+            ref.read(shotControllerProvider).currentScene?.shots ?? const [],
+            next.time);
+        if (under != null && under.id != _camViewShotId) {
+          _sendCameraView(shotOverride: under);
+        }
+      }
       // HUD полёта: обновляем на каждой десятой доле секунды.
       final bucket = (next.time * 10).floor();
       if (bucket != _lastFlyInfoBucket &&
@@ -836,6 +873,16 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
                             await _controller.executeScript(
                                 'window.__gaffer3d && window.__gaffer3d.$fun;');
                           } catch (_) {}
+                        },
+                      ),
+                      _floatBtn(
+                        icon: Icons.auto_mode,
+                        tooltip: 'Автоключ камеры в полёте',
+                        active: ref.watch(flyAutoKeyProvider),
+                        onTap: () {
+                          ref.read(flyAutoKeyProvider.notifier).state =
+                              !ref.read(flyAutoKeyProvider);
+                          _sendFlyInfo();
                         },
                       ),
                       _floatBtn(

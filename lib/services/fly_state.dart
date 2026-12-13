@@ -55,6 +55,22 @@ final flyMoveModeProvider = StateProvider<String>((ref) => 'horizon');
 final flySensProvider = StateProvider<double>((ref) => 1.0);
 final flyInvertYProvider = StateProvider<bool>((ref) => false);
 
+/// Автоключ камеры в полёте (R4): включён по умолчанию, выключается в 3D-панели.
+final flyAutoKeyProvider = StateProvider<bool>((ref) => true);
+
+/// Внутри кадра (R4): таймлайн показывает локальный отрезок выбранного кадра.
+final storyboardInsideShotProvider = StateProvider<bool>((ref) => false);
+
+/// Правило автопOINT (R4): только вне проигрывания, только при заметном
+/// смещении позы (коммит — после паузы движения 300 мс, см. View3DWidget).
+bool shouldAutoKey({
+  required bool enabled,
+  required bool playing,
+  required double distMoved,
+  required double yawDeltaDeg,
+}) =>
+    enabled && !playing && (distMoved > 0.15 || yawDeltaDeg.abs() > 3);
+
 /// Запросы из Dart-клавиатуры в JS (когда фокус не в WebView).
 final flyExitRequestProvider = StateProvider<int>((ref) => 0);
 final flyEnterRequestProvider = StateProvider<int>((ref) => 0);

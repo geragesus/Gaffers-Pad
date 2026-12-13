@@ -535,6 +535,7 @@ function updateFlyHud() {
   flyHud.innerHTML =
     '<b>Полёт</b> · Кадр ' + (flyInfo.shotNumber || '—') + ' · ' + fmtTime(flyInfo.time) + ' / ' + fmtTime(flyInfo.duration) +
     ' · Объектив ' + Math.round(focalMm) + ' мм' +
+    (flyInfo.autoKey === false ? ' · Автоключ выкл' : ' · Автоключ вкл') +
     (pts ? '<br>Точки камеры: ' + pts : '<br>Точек пока нет — K поставит точку') +
     (flyFallback ? '<br><span style="color:#ffd54f">Захват мыши недоступен: осмотр — зажатая правая кнопка.</span>' : '') +
     '<br><span style="color:#9ecbff">Tab/Esc — выход · WASD · Space/Shift — вверх/вниз · Ctrl ×3, Alt ×0.3 · Z/X — фокус · R — горизонт · K — точка · Enter — следующий кадр</span>';

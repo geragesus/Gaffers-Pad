@@ -5,8 +5,10 @@ import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../models/project/shot.dart';
 import '../../models/scene_objects/actor_path.dart';
 import '../../models/scene_objects/timeline_marker.dart';
+import '../../services/fly_state.dart';
 import '../../services/mise_playback.dart';
 import '../../services/scene_controller.dart';
 import '../../services/shot_controller.dart';
@@ -28,7 +30,11 @@ class MiseTimelineWidget extends ConsumerStatefulWidget {
   /// Показывать блоки кадров (Раскадровка). В «Мизансцене» — только бледные метки (R3).
   final bool showShotBlocks;
 
-  const MiseTimelineWidget({super.key, this.showShotBlocks = true});
+  /// Локальное окно кадра (R4, вход в кадр): показаны только точки камеры кадра.
+  final Shot? shotWindow;
+
+  const MiseTimelineWidget(
+      {super.key, this.showShotBlocks = true, this.shotWindow});
 
   @override
   ConsumerState<MiseTimelineWidget> createState() => _MiseTimelineWidgetState();
@@ -81,6 +87,10 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
           final globalEnd = shot.miseStart + p.time;
           if (globalEnd > duration) duration = globalEnd;
         }
+      }
+      final sw = widget.shotWindow;
+      if (sw != null) {
+        duration = sw.miseStart + sw.durationSeconds;
       }
       ref.read(misePlaybackProvider.notifier).advance(dt, duration);
       // Следование окна за ползунком при зуме.
@@ -144,6 +154,9 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
       final end = s.miseStart + s.durationSeconds;
       if (end > duration) duration = end;
     }
+    // В режиме кадра дорожки актёров скрыты — строки сдвигаются вверх (R4).
+    final actorRows =
+        widget.shotWindow == null ? scene.actors.length : 0;
 
     const palette = [
       Color(0xFFE5534B),
@@ -169,8 +182,19 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                     playback.playing ? Icons.pause : Icons.play_arrow,
                     size: 18),
                 onPressed: () {
-                  if (!playback.playing && playback.time >= duration) {
-                    ref.read(misePlaybackProvider.notifier).seek(0);
+                  final sw = widget.shotWindow;
+                  if (!playback.playing) {
+                    if (sw != null) {
+                      if (playback.time < sw.miseStart ||
+                          playback.time >=
+                              sw.miseStart + sw.durationSeconds) {
+                        ref
+                            .read(misePlaybackProvider.notifier)
+                            .seek(sw.miseStart);
+                      }
+                    } else if (playback.time >= duration) {
+                      ref.read(misePlaybackProvider.notifier).seek(0);
+                    }
                   }
                   ref.read(misePlaybackProvider.notifier).toggle();
                 },
@@ -412,12 +436,20 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                 final trackWidth = constraints.maxWidth - 150;
                 _lastTrackWidth = trackWidth;
                 _lastDuration = duration;
-                final view = timelineWindow(
-                  duration: duration,
-                  zoomPxPerSec: _zoomPxPerSec,
-                  scrollSec: _scrollSec,
-                  viewportWidth: trackWidth,
-                );
+                final sw = widget.shotWindow;
+                final view = sw != null
+                    ? (
+                        start: (sw.miseStart - 1).clamp(0.0, duration),
+                        length: (sw.durationSeconds + 2)
+                            .clamp(0.5, duration)
+                            .toDouble(),
+                      )
+                    : timelineWindow(
+                        duration: duration,
+                        zoomPxPerSec: _zoomPxPerSec,
+                        scrollSec: _scrollSec,
+                        viewportWidth: trackWidth,
+                      );
                 _viewStart = view.start;
                 _viewLength = view.length;
                 double xForTime(double t) =>
@@ -492,7 +524,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                       ),
                       // Блоки кадров сцены (Раскадровка). В «Мизансцене» — только
                       // бледные метки начала/конца кадров (R3).
-                      if (widget.showShotBlocks)
+                      if (widget.showShotBlocks && widget.shotWindow == null)
                       for (final shot in allShots)
                         Positioned(
                           left: xForTime(shot.miseStart +
@@ -671,7 +703,9 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                           ),
                         ),
                       // Бледные метки начала/конца кадров — вместо блоков в «Мизансцене» (R3).
-                      if (!widget.showShotBlocks && _showShotMarkers)
+                      if (!widget.showShotBlocks &&
+                          widget.shotWindow == null &&
+                          _showShotMarkers)
                         for (final shot in allShots) ...[
                           Positioned(
                             left: xForTime(shot.miseStart),
@@ -696,6 +730,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                     fontSize: 9, color: Colors.white38)),
                           ),
                         ],
+                      if (widget.shotWindow == null)
                       for (var i = 0; i < scene.actors.length; i++)
                         Positioned(
                           left: 8,
@@ -708,6 +743,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),
+                      if (widget.shotWindow == null)
                       for (var i = 0; i < scene.actors.length; i++)
                         ..._actorTrack(
                             scene, i, palette[i % palette.length], xForTime,
@@ -717,7 +753,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                           currentShot.cameraPoints.isNotEmpty) ...[
                         Positioned(
                           left: 8,
-                          top: 44 + scene.actors.length * 26 + 4,
+                          top: 44 + actorRows * 26 + 4,
                           width: 134,
                           child: Text('Камера ${currentShot.number}',
                               maxLines: 1,
@@ -733,7 +769,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                       ? _dragCamTime!
                                       : point.time)) -
                               7,
-                            top: 44 + scene.actors.length * 26 + 1,
+                            top: 44 + actorRows * 26 + 1,
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onPanStart: (_) {
@@ -802,14 +838,17 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                           ),
                       ],
                       // Дорожка маркеров сцены (R3): флажки, тянутся по времени.
+                      // В режиме окна кадра скрыта (R4).
+                      if (widget.shotWindow == null)
                       Positioned(
                         left: 8,
-                        top: 44 + scene.actors.length * 26 + 28,
+                        top: 44 + actorRows * 26 + 28,
                         width: 134,
                         child: const Text('Маркеры',
                             style: TextStyle(
                                 fontSize: 12, color: Color(0xFF9E9E9E))),
                       ),
+                      if (widget.shotWindow == null)
                       for (final m in scene.timelineMarkers)
                         Positioned(
                           left: xForTime(_dragMarkerId == m.id &&
@@ -817,7 +856,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                               ? _dragMarkerTime!
                               : m.time) -
                               5,
-                          top: 44 + scene.actors.length * 26 + 27,
+                          top: 44 + actorRows * 26 + 27,
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: () =>
@@ -874,20 +913,23 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                           ),
                         ),
                       // Дорожка реплик (заглушки): своя строка, не перекрывает точки камеры.
+                      // Редактируются только в «Мизансцене» (R4): в окне кадра скрыты.
+                      if (widget.shotWindow == null)
                       Positioned(
                         left: 8,
-                        top: 44 + scene.actors.length * 26 + 58,
+                        top: 44 + actorRows * 26 + 58,
                         width: 134,
                         child: const Text('Реплики',
                             style: TextStyle(
                                 fontSize: 12, color: Color(0xFF9E9E9E))),
                       ),
+                      if (widget.shotWindow == null)
                       for (var ri = 0; ri < replicas.length; ri++)
                         Positioned(
                           left: xForTime(_dragReplicaIndex == ri
                               ? _dragReplicaStart
                               : replicas[ri].start),
-                          top: 44 + scene.actors.length * 26 + 57,
+                          top: 44 + actorRows * 26 + 57,
                           width: (replicas[ri].duration / duration * trackWidth)
                               .clamp(18, 400),
                           height: 18,
@@ -961,7 +1003,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
           ),
           // Мини-обзор длительности (R2): окно зума и ползунок; клик/тяга центрирует окно.
           Container(
-            height: 16,
+            height: widget.shotWindow == null ? 16 : 0,
             color: const Color(0xFF252526),
             child: LayoutBuilder(
               builder: (ctx, c) {

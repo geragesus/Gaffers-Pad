@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/project/shot.dart';
+import '../../services/fly_state.dart';
+import '../../services/mise_playback.dart';
 import '../../services/shot_controller.dart';
 import '../../services/undo_manager.dart';
 import 'mise_timeline.dart';
@@ -22,6 +24,8 @@ class ShotFilmstrip extends ConsumerWidget {
     final shots = scene?.shots ?? const <Shot>[];
     final controller = ref.read(shotControllerProvider.notifier);
     final bottomMode = ref.watch(storyboardBottomModeProvider);
+    final insideShot = ref.watch(storyboardInsideShotProvider);
+    final currentShot = structure.currentShot;
 
     return Container(
       color: const Color(0xFF1E1E1E),
@@ -36,6 +40,22 @@ class ShotFilmstrip extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+              if (insideShot && currentShot != null) ...[
+                IconButton(
+                  tooltip: 'Назад к сцене (Esc)',
+                  icon: const Icon(Icons.arrow_back, size: 17),
+                  onPressed: () => ref
+                      .read(storyboardInsideShotProvider.notifier)
+                      .state = false,
+                  constraints:
+                      const BoxConstraints(minWidth: 30, minHeight: 30),
+                  padding: EdgeInsets.zero,
+                ),
+                Text(
+                    'Сцена ${scene?.name ?? ''} › Кадр ${currentShot.number}',
+                    style: const TextStyle(
+                        fontSize: 12.5, fontWeight: FontWeight.w600)),
+              ] else ...[
               const Text('Кадры',
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
               const SizedBox(width: 10),
@@ -69,23 +89,50 @@ class ShotFilmstrip extends ConsumerWidget {
                   ),
                 ),
               const SizedBox(width: 24),
+              if (currentShot != null)
+                TextButton.icon(
+                  onPressed: () {
+                    controller.switchToShot(currentShot.id);
+                    ref
+                        .read(misePlaybackProvider.notifier)
+                        .seek(currentShot.miseStart);
+                    ref
+                        .read(storyboardInsideShotProvider.notifier)
+                        .state = true;
+                  },
+                  icon: const Icon(Icons.open_in_full, size: 14),
+                  label: const Text('Открыть кадр',
+                      style: TextStyle(fontSize: 12)),
+                  style: TextButton.styleFrom(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    minimumSize: const Size(0, 26),
+                  ),
+                ),
               OutlinedButton.icon(
-                onPressed: () => controller.addShot(),
+                onPressed: () => controller.addShotAtTime(
+                    ref.read(misePlaybackProvider).time),
                 icon: const Icon(Icons.add, size: 14),
                 label:
                     const Text('Новый кадр', style: TextStyle(fontSize: 12)),
-                style: OutlinedButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  minimumSize: const Size(0, 26),
+                  style: OutlinedButton.styleFrom(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    minimumSize: const Size(0, 26),
+                  ),
                 ),
-              ),
+              ],
                 ],
               ),
             ),
           ),
           Expanded(
-            child: bottomMode == 'timeline'
+            child: insideShot && currentShot != null
+                ? MiseTimelineWidget(
+                    showShotBlocks: false,
+                    shotWindow: currentShot,
+                  )
+                : bottomMode == 'timeline'
                 ? const MiseTimelineWidget()
                 : shots.isEmpty
                 ? const Center(
@@ -102,7 +149,8 @@ class ShotFilmstrip extends ConsumerWidget {
                     itemBuilder: (ctx, i) {
                       if (i == shots.length) {
                         return InkWell(
-                          onTap: () => controller.addShot(),
+                          onTap: () => controller.addShotAtTime(
+                              ref.read(misePlaybackProvider).time),
                           child: Container(
                             width: 72,
                             decoration: BoxDecoration(

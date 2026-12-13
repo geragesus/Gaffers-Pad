@@ -42,6 +42,7 @@ import 'properties/opening_properties_panel.dart';
 import 'properties/shot_properties_panel.dart';
 import 'properties/path_point_panel.dart';
 import 'properties/wall_properties_panel.dart';
+import '../services/fly_state.dart' show storyboardInsideShotProvider;
 import 'view3d/view3d_widget.dart';
 import 'widgets/mise_timeline.dart';
 import 'widgets/shot_filmstrip.dart';
@@ -86,6 +87,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
     final section = ref.watch(appSectionProvider);
     final viewMode = ref.watch(viewModeProvider);
     final storyboardBottomMode = ref.watch(storyboardBottomModeProvider);
+    final insideShot = ref.watch(storyboardInsideShotProvider);
     final show3D = viewMode != ViewMode.plan;
     final welcomeDismissed = ref.watch(_welcomeDismissedProvider);
     final layoutScene = ref.watch(sceneControllerProvider);
@@ -344,7 +346,9 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                     if (section == AppSection.board)
                                       SizedBox(
                                         height:
-                                            storyboardBottomMode == 'timeline'
+                                            insideShot ||
+                                                    storyboardBottomMode ==
+                                                        'timeline'
                                                 ? 245
                                                 : 148,
                                         child: const ShotFilmstrip(),

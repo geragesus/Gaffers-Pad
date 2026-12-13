@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../models/geometry/point3d.dart';
 import '../models/project/camera_point.dart';
 import '../models/project/shot.dart';
 import '../models/scene_objects/camera.dart';
@@ -323,6 +324,63 @@ class ShotController extends StateNotifier<ProjectStructure> {
     final list = [...scene.shots]..insert(idx + 1, copy);
     _updateCurrentScene((s) => s.copyWith(shots: list));
     state = state.copyWith(currentShotId: copy.id);
+  }
+
+  /// Создать кадр в точке [start] общего таймлайна (R4: «+ Кадр» ставит блок
+  /// в ползунок, длина по умолчанию 3 с). Кадры сортируются по началу.
+  String? addShotAtTime(double start, {double durationSeconds = 3}) {
+    final scene = state.currentScene;
+    if (scene == null) return null;
+    _recordBefore();
+    _saveCurrentShot();
+    final currentScene = state.currentScene;
+    if (currentScene == null) return null;
+    var maxNumber = 0;
+    for (final s in currentScene.shots) {
+      final n = int.tryParse(s.number);
+      if (n != null && n > maxNumber) maxNumber = n;
+    }
+    final from = state.currentShot;
+    final live = _ref.read(sceneControllerProvider);
+    final cam = from?.sceneState.cameras.firstOrNull ??
+        live.cameras.firstOrNull ??
+        Camera(
+          id: 'shot-cam',
+          name: 'Камера кадра',
+          position: const Point3D(2.5, 3.5, 1.55),
+          rotation: 180,
+          focalLength: 35,
+        );
+    final clampedStart = start.clamp(0.0, 3600.0).toDouble();
+    final shot = Shot(
+      id: _uuid.v4(),
+      number: '${maxNumber + 1}',
+      durationSeconds: durationSeconds.clamp(0.5, 600).toDouble(),
+      miseStart: clampedStart,
+      format: from?.format ?? currentScene.defaultFormat,
+      support: from?.support ?? shotSupportHandheld,
+      sliderLength: from?.sliderLength ?? 3,
+      craneMaxHeight: from?.craneMaxHeight ?? 8,
+      type: from?.type ?? ShotType.medium,
+      sceneState: live.copyWith(cameras: [cam]),
+      cameraPoints: [
+        CameraPoint(
+          id: _uuid.v4(),
+          time: 0,
+          x: cam.position.x,
+          y: cam.position.y,
+          height: cam.position.z,
+          yaw: cam.rotation,
+          tilt: cam.tilt,
+          focalLength: cam.focalLength,
+        ),
+      ],
+    );
+    final list = [...currentScene.shots, shot]
+      ..sort((a, b) => a.miseStart.compareTo(b.miseStart));
+    _updateCurrentScene((s) => s.copyWith(shots: list));
+    state = state.copyWith(currentShotId: shot.id);
+    return shot.id;
   }
 
   /// Удалить несколько кадров одной записью истории (R2 мульти-выбор).
