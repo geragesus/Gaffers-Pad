@@ -692,7 +692,7 @@ function _facingAt(pts,i){
 }
 function _samplePath(pts,t){
   if(!pts.length) return null;
-  if(pts.length===1) return {x:pts[0].x,y:pts[0].y,phi:_normDeg(pts[0].rotation!=null?-pts[0].rotation:0)};
+  if(pts.length===1) return {x:pts[0].x,y:pts[0].y,phi:_normDeg(pts[0].rotation!=null?pts[0].rotation:0)};
   if(t<=pts[0].time) return {x:pts[0].x,y:pts[0].y,phi:_facingAt(pts,0)};
   for(let i=0;i<pts.length-1;i++){
     const depart=pts[i].time+(pts[i].pause||0), arrive=pts[i+1].time;
@@ -702,12 +702,40 @@ function _samplePath(pts,t){
     }
     if(t<=arrive){
       const span=arrive-depart;
-      const k=span<=0?1:Math.min(1,Math.max(0,(t-depart)/span));
+      const u=span<=0?1:Math.min(1,Math.max(0,(t-depart)/span));
       const seg=_segDirDeg(pts[i].x,pts[i].y,pts[i+1].x,pts[i+1].y);
       const startRot = pts[i].rotation!=null ? _normDeg(pts[i].rotation) : seg;
       const endRot = pts[i+1].rotation!=null ? _normDeg(pts[i+1].rotation) : seg;
-      const phi=_normDeg(startRot+_shortDelta(startRot,endRot)*k);
-      return {x:pts[i].x+(pts[i+1].x-pts[i].x)*k, y:pts[i].y+(pts[i+1].y-pts[i].y)*k, phi};
+      const mode = pts[i].segmentMode || 'smooth';
+      const rotK = mode==='easeEnds' ? u*u*(3-2*u) : u;
+      const phi=_normDeg(startRot+_shortDelta(startRot,endRot)*rotK);
+      let px, py;
+      if(mode==='linear'){
+        px=pts[i].x+(pts[i+1].x-pts[i].x)*u; py=pts[i].y+(pts[i+1].y-pts[i].y)*u;
+      } else if(mode==='easeEnds'){
+        const k=u*u*(3-2*u);
+        px=pts[i].x+(pts[i+1].x-pts[i].x)*k; py=pts[i].y+(pts[i+1].y-pts[i].y)*k;
+      } else {
+        // Catmull-Rom по времени (зеркало Dart): касательные по временам прибытия.
+        const times=pts.map(e=>e.time);
+        const tang=(get)=>{
+          const v=pts.map(get); const m=new Array(pts.length).fill(0);
+          for(let j=0;j<pts.length;j++){
+            if(j===0) m[j]=(v[1]-v[0])/(times[1]-times[0]);
+            else if(j===pts.length-1) m[j]=(v[pts.length-1]-v[pts.length-2])/(times[pts.length-1]-times[pts.length-2]);
+            else m[j]=(v[j+1]-v[j-1])/(times[j+1]-times[j-1]);
+          }
+          return m;
+        };
+        const herm=(p0,p1,m0,m1)=>{
+          const u2=u*u,u3=u2*u;
+          return (2*u3-3*u2+1)*p0+(u3-2*u2+u)*span*m0+(-2*u3+3*u2)*p1+(u3-u2)*span*m1;
+        };
+        const tx=tang(e=>e.x), ty=tang(e=>e.y);
+        px=herm(pts[i].x,pts[i+1].x,tx[i],tx[i+1]);
+        py=herm(pts[i].y,pts[i+1].y,ty[i],ty[i+1]);
+      }
+      return {x:px, y:py, phi};
     }
   }
   const last=pts[pts.length-1];

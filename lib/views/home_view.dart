@@ -336,7 +336,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                       ),
                                       SizedBox(
                                         height: panelSizes.timelineHeight,
-                                        child: const MiseTimelineWidget(),
+                                        child: const MiseTimelineWidget(
+                                            showShotBlocks: false),
                                       ),
                                     ],
                                     // Лента кадров видна только в «Раскадровке» (Шаг 2)
@@ -344,7 +345,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                       SizedBox(
                                         height:
                                             storyboardBottomMode == 'timeline'
-                                                ? 225
+                                                ? 245
                                                 : 148,
                                         child: const ShotFilmstrip(),
                                       ),
@@ -2497,19 +2498,148 @@ class _ActorsPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scene = ref.watch(sceneControllerProvider);
-    if (scene.actors.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.all(12),
-        child: Text(
-            'Актёров нет. Нажмите «Актёр (A)» и кликните по плану, чтобы поставить первого.',
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E))),
-      );
-    }
+    final structure = ref.watch(shotControllerProvider);
+    final currentScene = structure.currentScene;
+    final shotsCtrl = ref.read(shotControllerProvider.notifier);
+
+    InputDecoration deco(String label) => InputDecoration(
+          labelText: label,
+          labelStyle:
+              const TextStyle(fontSize: 11, color: Color(0xFF9E9E9E)),
+          isDense: true,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          border: const OutlineInputBorder(),
+          filled: true,
+          fillColor: const Color(0xFF1A1A1A),
+        );
+
     return ListView(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(10),
       children: [
-        for (var i = 0; i < scene.actors.length; i++)
-          InkWell(
+        // ── Сцена: селектор и настройки (R3) ─────────────────────────
+        const Text('СЦЕНА',
+            style: TextStyle(
+                fontSize: 11, color: Color(0xFF9E9E9E), letterSpacing: 0.8)),
+        const SizedBox(height: 6),
+        if (structure.scenes.isNotEmpty && currentScene != null) ...[
+          DropdownButtonFormField<String>(
+            value: currentScene.id,
+            isDense: true,
+            decoration: deco('Сцена'),
+            items: [
+              for (final s in structure.scenes)
+                DropdownMenuItem(value: s.id, child: Text(s.name)),
+            ],
+            onChanged: (v) {
+              if (v != null) shotsCtrl.switchToScene(v);
+            },
+          ),
+          const SizedBox(height: 8),
+          TextFormField(
+            key: ValueKey('scene-name-${currentScene.id}-${currentScene.name}'),
+            initialValue: currentScene.name,
+            style: const TextStyle(fontSize: 12.5),
+            decoration: deco('Название'),
+            onFieldSubmitted: (v) {
+              if (v.trim().isNotEmpty) {
+                shotsCtrl.updateSceneSettings(currentScene.id,
+                    name: v.trim());
+              }
+            },
+          ),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+              child: TextFormField(
+                key: ValueKey(
+                    'scene-dur-${currentScene.id}-${currentScene.durationSeconds}'),
+                initialValue:
+                    currentScene.durationSeconds.toStringAsFixed(0),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                style: const TextStyle(fontSize: 12.5),
+                decoration: deco('Длительность, с'),
+                onFieldSubmitted: (v) {
+                  final parsed =
+                      double.tryParse(v.replaceAll(',', '.')) ?? 60;
+                  shotsCtrl.updateSceneSettings(currentScene.id,
+                      durationSeconds: parsed.clamp(1, 3600).toDouble());
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: DropdownButtonFormField<int>(
+                value: currentScene.fps,
+                isDense: true,
+                decoration: deco('FPS'),
+                items: const [
+                  DropdownMenuItem(value: 24, child: Text('24')),
+                  DropdownMenuItem(value: 25, child: Text('25')),
+                  DropdownMenuItem(value: 30, child: Text('30')),
+                ],
+                onChanged: (v) {
+                  if (v != null) {
+                    shotsCtrl.updateSceneSettings(currentScene.id, fps: v);
+                  }
+                },
+              ),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: currentScene.timeOfDay,
+            isDense: true,
+            decoration: deco('Время суток'),
+            items: const [
+              DropdownMenuItem(value: 'day', child: Text('День')),
+              DropdownMenuItem(value: 'morning', child: Text('Утро')),
+              DropdownMenuItem(value: 'evening', child: Text('Вечер')),
+              DropdownMenuItem(value: 'night', child: Text('Ночь')),
+            ],
+            onChanged: (v) {
+              if (v != null) {
+                shotsCtrl.updateSceneSettings(currentScene.id, timeOfDay: v);
+              }
+            },
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<String>(
+            value: currentScene.defaultFormat,
+            isDense: true,
+            decoration: deco('Формат по умолчанию'),
+            items: const [
+              DropdownMenuItem(value: '16:9', child: Text('16:9')),
+              DropdownMenuItem(value: '2.39:1', child: Text('2.39:1')),
+              DropdownMenuItem(value: '1.85:1', child: Text('1.85:1')),
+              DropdownMenuItem(value: '4:3', child: Text('4:3')),
+              DropdownMenuItem(value: '9:16', child: Text('9:16')),
+              DropdownMenuItem(value: '1:1', child: Text('1:1')),
+            ],
+            onChanged: (v) {
+              if (v != null) {
+                shotsCtrl.updateSceneSettings(currentScene.id,
+                    defaultFormat: v);
+              }
+            },
+          ),
+        ],
+        const SizedBox(height: 14),
+        const Text('АКТЁРЫ',
+            style: TextStyle(
+                fontSize: 11, color: Color(0xFF9E9E9E), letterSpacing: 0.8)),
+        const SizedBox(height: 4),
+        if (scene.actors.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+                'Актёров нет. Нажмите «Актёр (A)» и кликните по плану, чтобы поставить первого.',
+                style: TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E))),
+          )
+        else
+          for (var i = 0; i < scene.actors.length; i++)
+            InkWell(
             onTap: () => ref
                 .read(selectionControllerProvider.notifier)
                 .selectOne(SelectedObject(

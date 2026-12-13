@@ -134,6 +134,7 @@ Map<String, dynamic> exportSceneFor3D(
                 'time': pt.time,
                 'pause': pt.pauseAfter,
                 'rotation': pt.rotation,
+                'segmentMode': pt.segmentMode,
               },
           ],
         },

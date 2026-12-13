@@ -220,6 +220,73 @@ class _PathPointPropertiesPanelState
           );
         }),
         const SizedBox(height: 8),
+        // Кривая отрезка к следующей точке и его скорость (R3).
+        DropdownButtonFormField<String>(
+          value: point.segmentMode,
+          isDense: true,
+          decoration: const InputDecoration(
+            labelText: 'Кривая отрезка дальше',
+            labelStyle:
+                TextStyle(fontSize: 11, color: AppTheme.textDisabled),
+            isDense: true,
+            contentPadding:
+                EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+            border: OutlineInputBorder(),
+            filled: true,
+            fillColor: Color(0xFF1A1A1A),
+          ),
+          items: const [
+            DropdownMenuItem(
+                value: actorSegmentSmooth,
+                child: Text('Плавно сквозь точки')),
+            DropdownMenuItem(
+                value: actorSegmentLinear, child: Text('Линейно')),
+            DropdownMenuItem(
+                value: actorSegmentEaseEnds,
+                child: Text('С замедлением на концах')),
+          ],
+          onChanged: idx >= path.points.length - 1
+              ? null
+              : (v) {
+                  if (v == null) return;
+                  _applyPoints([
+                    for (final p in path.points)
+                      p.id == point.id ? p.copyWith(segmentMode: v) : p,
+                  ], retime: false);
+                },
+        ),
+        if (idx < path.points.length - 1) ...[
+          const SizedBox(height: 8),
+          Text(
+              'Скорость отрезка: ${segmentSpeed(path.points, idx).toStringAsFixed(2)} м/с',
+              style: const TextStyle(fontSize: 12)),
+          const SizedBox(height: 6),
+          TextFormField(
+            key: ValueKey(
+                '${point.id}-speed-${segmentSpeed(path.points, idx)}'),
+            initialValue: segmentSpeed(path.points, idx).toStringAsFixed(2),
+            keyboardType:
+                const TextInputType.numberWithOptions(decimal: true),
+            style: const TextStyle(fontSize: 12),
+            decoration: const InputDecoration(
+              labelText: 'Задать скорость, м/с',
+              suffixText: 'м/с',
+              labelStyle:
+                  TextStyle(fontSize: 11, color: AppTheme.textDisabled),
+              isDense: true,
+              contentPadding:
+                  EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              border: OutlineInputBorder(),
+            ),
+            onFieldSubmitted: (v) {
+              final speed = double.tryParse(v.replaceAll(',', '.')) ?? 0;
+              if (speed <= 0) return;
+              _applyPoints(setSegmentSpeed(path.points, idx, speed),
+                  retime: false);
+            },
+          ),
+        ],
+        const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(

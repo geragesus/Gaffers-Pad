@@ -123,7 +123,8 @@ void main() {
     c.read(sceneControllerProvider.notifier).setState(example);
     c.read(shotControllerProvider.notifier)
         .loadFromJson(buildExampleStructure(example));
-    c.read(appSectionProvider.notifier).state = AppSection.mise;
+    c.read(appSectionProvider.notifier).state = AppSection.board;
+    c.read(storyboardBottomModeProvider.notifier).state = 'timeline';
 
     await tester.pumpWidget(
       UncontrolledProviderScope(

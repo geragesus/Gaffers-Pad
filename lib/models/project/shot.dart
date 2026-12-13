@@ -200,6 +200,15 @@ class SceneItem {
   /// Частота кадров сцены (R1; по умолчанию 24).
   final int fps;
 
+  /// Локация сцены (R3): id локации проекта или null — не назначена.
+  final String? locationId;
+
+  /// Время суток (R3): day/morning/evening/night.
+  final String timeOfDay;
+
+  /// Формат по умолчанию для новых кадров сцены (R3).
+  final String defaultFormat;
+
   const SceneItem({
     required this.id,
     required this.name,
@@ -207,6 +216,9 @@ class SceneItem {
     this.shots = const [],
     this.durationSeconds = 60,
     this.fps = 24,
+    this.locationId,
+    this.timeOfDay = 'day',
+    this.defaultFormat = '16:9',
   });
 
   SceneItem copyWith({
@@ -216,6 +228,10 @@ class SceneItem {
     List<Shot>? shots,
     double? durationSeconds,
     int? fps,
+    String? locationId,
+    bool clearLocationId = false,
+    String? timeOfDay,
+    String? defaultFormat,
   }) =>
       SceneItem(
         id: id ?? this.id,
@@ -224,6 +240,9 @@ class SceneItem {
         shots: shots ?? this.shots,
         durationSeconds: durationSeconds ?? this.durationSeconds,
         fps: fps ?? this.fps,
+        locationId: clearLocationId ? null : locationId ?? this.locationId,
+        timeOfDay: timeOfDay ?? this.timeOfDay,
+        defaultFormat: defaultFormat ?? this.defaultFormat,
       );
 
   SceneItem addShot(Shot shot) => copyWith(shots: [...shots, shot]);
@@ -247,6 +266,9 @@ class SceneItem {
             .toList(),
         durationSeconds: (json['durationSeconds'] as num? ?? 60).toDouble(),
         fps: (json['fps'] as num? ?? 24).toInt(),
+        locationId: json['locationId'] as String?,
+        timeOfDay: json['timeOfDay'] as String? ?? 'day',
+        defaultFormat: json['defaultFormat'] as String? ?? '16:9',
       );
 
   Map<String, dynamic> toJson() => {
@@ -256,6 +278,9 @@ class SceneItem {
         'shots': shots.map((s) => s.toJson()).toList(),
         if (durationSeconds != 60) 'durationSeconds': durationSeconds,
         if (fps != 24) 'fps': fps,
+        if (locationId != null) 'locationId': locationId,
+        if (timeOfDay != 'day') 'timeOfDay': timeOfDay,
+        if (defaultFormat != '16:9') 'defaultFormat': defaultFormat,
       };
 
   @override

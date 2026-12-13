@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../models/scene_objects/actor_path.dart';
+import '../../models/scene_objects/timeline_marker.dart';
 import '../../services/mise_playback.dart';
 import '../../services/scene_controller.dart';
 import '../../services/shot_controller.dart';
 import '../../services/timeline_snap.dart';
+import '../../services/undo_manager.dart';
 
 /// Блок реплики-заглушки на таймлайне (Этап 4: только заглушка, текст позже).
 typedef ReplicaBlock = ({double start, double duration});
@@ -22,7 +25,10 @@ final replicaBlocksProvider =
 /// Таймлайн мизансцены: транспорт, дорожки актёров с точками маршрута,
 /// дорожка реплик-заглушек. Проигрывание двигает провайдер [misePlaybackProvider].
 class MiseTimelineWidget extends ConsumerStatefulWidget {
-  const MiseTimelineWidget({super.key});
+  /// Показывать блоки кадров (Раскадровка). В «Мизансцене» — только бледные метки (R3).
+  final bool showShotBlocks;
+
+  const MiseTimelineWidget({super.key, this.showShotBlocks = true});
 
   @override
   ConsumerState<MiseTimelineWidget> createState() => _MiseTimelineWidgetState();
@@ -50,6 +56,10 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
   double _lastDuration = 0;
   final Set<String> _selectedShotIds = {};
   List<String> _copiedShotIds = const [];
+  bool _showShotMarkers = true;
+  String? _selectedMarkerId;
+  String? _dragMarkerId;
+  double? _dragMarkerTime;
 
   @override
   void initState() {
@@ -193,6 +203,52 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                       _snap ? const Color(0xFF8EC9FF) : Colors.white70,
                 ),
               ),
+              if (!widget.showShotBlocks)
+                IconButton(
+                  tooltip: _showShotMarkers
+                      ? 'Метки кадров: показаны'
+                      : 'Метки кадров: скрыты',
+                  icon: Icon(
+                      _showShotMarkers
+                          ? Icons.bookmark
+                          : Icons.bookmark_border,
+                      size: 17),
+                  onPressed: () =>
+                      setState(() => _showShotMarkers = !_showShotMarkers),
+                  constraints:
+                      const BoxConstraints(minWidth: 30, minHeight: 30),
+                  padding: EdgeInsets.zero,
+                ),
+              OutlinedButton.icon(
+                onPressed: () {
+                  final before = ref.read(sceneControllerProvider);
+                  ref.read(undoManagerProvider.notifier).recordAction(before);
+                  ref.read(sceneControllerProvider.notifier).update(
+                      (s) => s.upsertTimelineMarker(TimelineMarker(
+                          id: const Uuid().v4(),
+                          time: playback.time)));
+                },
+                icon: const Icon(Icons.flag_outlined, size: 14),
+                label: const Text('Маркер', style: TextStyle(fontSize: 12)),
+                style: OutlinedButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  minimumSize: const Size(0, 26),
+                ),
+              ),
+              if (_selectedMarkerId != null)
+                IconButton(
+                  tooltip: 'Удалить маркер',
+                  icon: const Icon(Icons.delete_outline, size: 17),
+                  onPressed: () {
+                    ref.read(sceneControllerProvider.notifier).update(
+                        (s) => s.removeTimelineMarker(_selectedMarkerId!));
+                    setState(() => _selectedMarkerId = null);
+                  },
+                  constraints:
+                      const BoxConstraints(minWidth: 30, minHeight: 30),
+                  padding: EdgeInsets.zero,
+                ),
               IconButton(
                 tooltip: 'Отдалить',
                 icon: const Icon(Icons.zoom_out, size: 17),
@@ -434,9 +490,9 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                           },
                         ),
                       ),
-                      // Блоки кадров сцены (Шаг 5): клик выбирает кадр и ставит
-                      // ползунок в его начало; блок тянется по времени вместе
-                      // с точками камеры кадра.
+                      // Блоки кадров сцены (Раскадровка). В «Мизансцене» — только
+                      // бледные метки начала/конца кадров (R3).
+                      if (widget.showShotBlocks)
                       for (final shot in allShots)
                         Positioned(
                           left: xForTime(shot.miseStart +
@@ -614,6 +670,32 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                             ),
                           ),
                         ),
+                      // Бледные метки начала/конца кадров — вместо блоков в «Мизансцене» (R3).
+                      if (!widget.showShotBlocks && _showShotMarkers)
+                        for (final shot in allShots) ...[
+                          Positioned(
+                            left: xForTime(shot.miseStart),
+                            top: 18,
+                            width: 2,
+                            height: 20,
+                            child: Container(color: Colors.white24),
+                          ),
+                          Positioned(
+                            left: xForTime(
+                                shot.miseStart + shot.durationSeconds),
+                            top: 18,
+                            width: 2,
+                            height: 20,
+                            child: Container(color: Colors.white12),
+                          ),
+                          Positioned(
+                            left: xForTime(shot.miseStart) + 4,
+                            top: 21,
+                            child: Text(shot.number,
+                                style: const TextStyle(
+                                    fontSize: 9, color: Colors.white38)),
+                          ),
+                        ],
                       for (var i = 0; i < scene.actors.length; i++)
                         Positioned(
                           left: 8,
@@ -719,10 +801,82 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                             ),
                           ),
                       ],
+                      // Дорожка маркеров сцены (R3): флажки, тянутся по времени.
+                      Positioned(
+                        left: 8,
+                        top: 44 + scene.actors.length * 26 + 28,
+                        width: 134,
+                        child: const Text('Маркеры',
+                            style: TextStyle(
+                                fontSize: 12, color: Color(0xFF9E9E9E))),
+                      ),
+                      for (final m in scene.timelineMarkers)
+                        Positioned(
+                          left: xForTime(_dragMarkerId == m.id &&
+                                  _dragMarkerTime != null
+                              ? _dragMarkerTime!
+                              : m.time) -
+                              5,
+                          top: 44 + scene.actors.length * 26 + 27,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () =>
+                                setState(() => _selectedMarkerId = m.id),
+                            onPanStart: (_) => setState(() {
+                              _dragMarkerId = m.id;
+                              _dragMarkerTime = m.time;
+                              _selectedMarkerId = m.id;
+                            }),
+                            onPanUpdate: (d) {
+                              final box =
+                                  ctx.findRenderObject() as RenderBox;
+                              final local = box.globalToLocal(d.globalPosition);
+                              final raw = timeAtX(local.dx);
+                              setState(() => _dragMarkerTime =
+                                  snapTimelineTime(raw,
+                                      enabled: _snap,
+                                      targets: [
+                                        for (final s in allShots) ...[
+                                          s.miseStart,
+                                          s.miseStart + s.durationSeconds,
+                                        ],
+                                      ]));
+                            },
+                            onPanEnd: (_) {
+                              final mid = _dragMarkerId;
+                              final t = _dragMarkerTime;
+                              setState(() {
+                                _dragMarkerId = null;
+                                _dragMarkerTime = null;
+                              });
+                              if (mid == null || t == null) return;
+                              final before =
+                                  ref.read(sceneControllerProvider);
+                              ref
+                                  .read(undoManagerProvider.notifier)
+                                  .recordAction(before);
+                              ref.read(sceneControllerProvider.notifier).update(
+                                  (s) => s.upsertTimelineMarker(
+                                      m.copyWith(time: t)));
+                            },
+                            child: Tooltip(
+                              message: m.text,
+                              child: Icon(
+                                _selectedMarkerId == m.id
+                                    ? Icons.flag
+                                    : Icons.outlined_flag,
+                                size: 15,
+                                color: _selectedMarkerId == m.id
+                                    ? const Color(0xFF8EC9FF)
+                                    : const Color(0xFFFFD54F),
+                              ),
+                            ),
+                          ),
+                        ),
                       // Дорожка реплик (заглушки): своя строка, не перекрывает точки камеры.
                       Positioned(
                         left: 8,
-                        top: 44 + scene.actors.length * 26 + 34,
+                        top: 44 + scene.actors.length * 26 + 58,
                         width: 134,
                         child: const Text('Реплики',
                             style: TextStyle(
@@ -733,7 +887,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                           left: xForTime(_dragReplicaIndex == ri
                               ? _dragReplicaStart
                               : replicas[ri].start),
-                          top: 44 + scene.actors.length * 26 + 33,
+                          top: 44 + scene.actors.length * 26 + 57,
                           width: (replicas[ri].duration / duration * trackWidth)
                               .clamp(18, 400),
                           height: 18,

@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gaffer's Pad — световая схема съёмки за 10 минут</title>
+<meta name="description" content="Gaffer's Pad — планировщик света для кино и ТВ: план локации, приборы с фотометрией, световая ведомость и DMX-патч в один клик.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 54'%3E%3Crect width='72' height='54' rx='10' fill='%230b0b10'/%3E%3Cg transform='rotate(-10 26 10)'%3E%3Crect x='4' y='4' width='44' height='9' rx='3' fill='%23ffb454'/%3E%3Cpath d='M12 4l6 9M24 4l6 9M36 4l6 9' stroke='%230b0b10' stroke-width='4'/%3E%3C/g%3E%3Crect x='8' y='19' width='40' height='29' rx='5' fill='none' stroke='%23ffb454' stroke-width='3.5'/%3E%3Ctext x='27' y='42' font-family='Arial' font-size='23' font-weight='900' fill='%23ffb454' text-anchor='middle'%3EG%3C/text%3E%3Cpath d='M48 27l20-7v26l-20-7z' fill='%23ffb454'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#08080d;--panel:rgba(255,255,255,.045);--panel2:rgba(255,255,255,.08);--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.17);--text:#f4f1ea;--muted:#a49f94;--muted2:#6e6a62;--gold:#ffb454;--gold2:#ff8a3d;--amber:#ffd9a0;--teal:#7dd8c8;--red:#ff6b5e;--r:18px;--max:1180px}
+*{margin:0;padding:0;box-sizing:border-box}html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;line-height:1.6;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(900px 520px at 78% -10%,rgba(255,150,60,.16),transparent 60%),radial-gradient(700px 500px at -10% 30%,rgba(125,216,200,.07),transparent 60%),radial-gradient(800px 600px at 50% 115%,rgba(157,140,255,.08),transparent 60%)}
+a{color:inherit;text-decoration:none}button{font-family:inherit;cursor:pointer}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 24px;position:relative;z-index:1}
+::selection{background:var(--gold);color:#141000}::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:#2a2a35;border-radius:6px}
+header{position:fixed;top:0;left:0;right:0;z-index:100;backdrop-filter:blur(16px);background:rgba(8,8,13,.74);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:22px;height:68px}
+.logo{display:flex;align-items:center;gap:12px;font-weight:800;font-size:1.02rem;white-space:nowrap}
+.logo-mark{width:50px;height:38px;flex:none;filter:drop-shadow(0 0 10px rgba(255,160,70,.45))}
+.logo-mark svg{width:100%;height:100%}
+.logo-mark .beam{opacity:.85}
+.logo small{display:block;font-size:.58rem;font-weight:700;letter-spacing:.3em;color:var(--gold);text-transform:uppercase}
+.menu{display:flex;gap:4px;margin-left:auto}
+.menu a{padding:8px 14px;border-radius:99px;font-size:.92rem;color:var(--muted);transition:.25s;font-weight:600}
+.menu a:hover{color:var(--text);background:var(--panel)}
+.menu a.active{color:#161000;background:linear-gradient(135deg,var(--amber),var(--gold));box-shadow:0 4px 18px rgba(255,160,70,.35)}
+.btn{display:inline-flex;align-items:center;gap:9px;padding:12px 24px;border-radius:99px;font-weight:700;font-size:.95rem;border:1px solid transparent;transition:.25s;white-space:nowrap}
+.btn-gold{background:linear-gradient(135deg,var(--amber),var(--gold) 55%,var(--gold2));color:#1c1204;box-shadow:0 8px 28px rgba(255,150,60,.32)}
+.btn-gold:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(255,150,60,.45)}
+.btn-ghost{background:var(--panel);border-color:var(--line2);color:var(--text)}.btn-ghost:hover{background:var(--panel2);transform:translateY(-2px)}
+.btn-sm{padding:8px 17px;font-size:.87rem}
+.burger{display:none;margin-left:auto;background:var(--panel);border:1px solid var(--line2);border-radius:10px;width:42px;height:42px;color:var(--text);font-size:1.15rem}
+main{padding-top:68px;min-height:100vh}
+.page{display:none;animation:pg .5s cubic-bezier(.22,1,.36,1)}.page.on{display:block}
+@keyframes pg{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s,transform .7s cubic-bezier(.22,1,.36,1)}.reveal.in{opacity:1;transform:none}
+.hero{padding:80px 0 54px;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;padding:7px 16px;border:1px solid var(--line2);border-radius:99px;background:var(--panel);font-size:.78rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+.eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold);animation:pl 2s infinite}
+@keyframes pl{50%{opacity:.35}}
+h1{font-size:clamp(2.4rem,6vw,4.3rem);line-height:1.07;font-weight:900;letter-spacing:-.02em;margin:26px auto 20px;max-width:920px}
+h1 .grad,h2 .grad{background:linear-gradient(100deg,var(--amber),var(--gold) 40%,var(--gold2) 70%,var(--teal));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:clamp(1rem,2vw,1.2rem);color:var(--muted);max-width:700px;margin:0 auto 34px}
+.hero-cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.stats{display:flex;justify-content:center;margin:52px auto 0;max-width:840px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:hidden;flex-wrap:wrap}
+.stat{flex:1 1 160px;padding:22px 14px}.stat+.stat{border-left:1px solid var(--line)}
+.stat b{display:block;font-size:1.55rem;font-weight:900;background:linear-gradient(120deg,#fff,var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:.82rem;color:var(--muted)}
+.appframe{margin:54px auto 0;max-width:1040px;border:1px solid var(--line2);border-radius:22px;background:linear-gradient(180deg,#101019,#0a0a11);box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 120px rgba(255,150,60,.12);overflow:hidden;text-align:left}
+.appbar{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)}
+.win-dot{width:12px;height:12px;border-radius:50%}.appbar .title{font-size:.85rem;color:var(--muted);font-weight:700}
+.appbar .badge{margin-left:auto;font-size:.7rem;font-weight:800;letter-spacing:.12em;color:var(--gold);border:1px solid rgba(255,180,84,.4);padding:4px 11px;border-radius:99px}
+.demo-grid{display:grid;grid-template-columns:196px 1fr 228px;min-height:430px}
+.rail{border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:9px;background:rgba(255,255,255,.018)}
+.rail.right{border-right:none;border-left:1px solid var(--line)}
+.rail h4{font-size:.68rem;letter-spacing:.22em;text-transform:uppercase;color:var(--muted2);margin:4px 6px 2px}
+.tool{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:11px;border:1px solid transparent;background:transparent;color:var(--muted);font-size:.86rem;font-weight:600;text-align:left;width:100%;transition:.2s}
+.tool:hover{background:var(--panel);color:var(--text)}.tool.sel{background:rgba(255,180,84,.13);border-color:rgba(255,180,84,.35);color:var(--amber)}
+.tool kbd{margin-left:auto;font-family:inherit;font-size:.68rem;background:rgba(255,255,255,.08);border:1px solid var(--line2);border-bottom-width:2px;padding:1px 6px;border-radius:5px;color:var(--muted)}
+.stage{position:relative;background:#0a0a12}#plan{width:100%;height:430px;display:block;touch-action:none;cursor:grab}
+.stage-hint{position:absolute;left:14px;bottom:12px;font-size:.76rem;color:var(--muted);background:rgba(8,8,13,.78);border:1px solid var(--line);padding:6px 12px;border-radius:99px;pointer-events:none}
+.presets{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);background:rgba(255,255,255,.02)}
+.chip{padding:7px 15px;border-radius:99px;border:1px solid var(--line2);background:var(--panel);color:var(--muted);font-size:.82rem;font-weight:700}
+.chip:hover{color:var(--text);border-color:var(--gold)}.chip.on{background:linear-gradient(135deg,var(--amber),var(--gold));color:#1c1204;border-color:transparent}
+.slider-row{padding:5px 6px}.slider-row label{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-weight:600;margin-bottom:5px}.slider-row label b{color:var(--amber)}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.readout{margin:10px 6px 0;padding:13px;border:1px solid var(--line);border-radius:13px;background:rgba(255,180,84,.06)}
+.readout .big{font-size:1.65rem;font-weight:900;line-height:1;color:var(--amber)}.readout .lbl{font-size:.72rem;color:var(--muted);text-transform:uppercase;margin-top:4px}
+.readout .sub{font-size:.8rem;color:var(--muted);margin-top:8px}.readout .sub b{color:var(--teal)}
+.marquee{overflow:hidden;margin:64px 0 6px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:20px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.marquee-track{display:flex;gap:56px;width:max-content;animation:sl 30s linear infinite;color:var(--muted2);font-weight:800;letter-spacing:.24em;font-size:.88rem;text-transform:uppercase;white-space:nowrap}
+@keyframes sl{to{transform:translateX(-50%)}}
+section.blk{padding:84px 0 10px}.kicker{font-size:.78rem;font-weight:800;letter-spacing:.26em;text-transform:uppercase;color:var(--gold);margin-bottom:14px}
+h2{font-size:clamp(1.7rem,3.6vw,2.5rem);font-weight:900;letter-spacing:-.015em;line-height:1.15;max-width:780px}
+.sub{color:var(--muted);max-width:660px;margin-top:14px}
+.grid{display:grid;gap:18px;margin-top:42px}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+.card{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:28px 24px;transition:.3s;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(420px 200px at var(--mx,50%) -10%,rgba(255,180,84,.14),transparent 65%);opacity:0;transition:.3s;pointer-events:none}
+.card:hover{transform:translateY(-4px);border-color:rgba(255,180,84,.35)}.card:hover::before{opacity:1}
+.card .ic{width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;background:rgba(255,180,84,.12);border:1px solid rgba(255,180,84,.3);margin-bottom:17px}
+.card h3{font-size:1.06rem;font-weight:800;margin-bottom:8px}.card p{color:var(--muted);font-size:.93rem}
+.card .tag{display:inline-block;margin-top:14px;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);border:1px solid rgba(125,216,200,.35);padding:4px 10px;border-radius:99px}
+.phero{padding:66px 0 8px}.phero h1{margin:18px 0 16px;font-size:clamp(2rem,5vw,3.2rem);text-align:left;max-width:860px}.phero .lede{margin:0}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:46px;counter-reset:st}
+.step{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:26px 22px;position:relative}
+.step::before{counter-increment:st;content:"0" counter(st);position:absolute;top:-16px;left:20px;background:linear-gradient(135deg,var(--amber),var(--gold2));color:#1c1204;font-weight:900;font-size:.8rem;padding:5px 12px;border-radius:99px}
+.step h3{margin:10px 0 8px;font-size:1.02rem}.step p{color:var(--muted);font-size:.9rem}.step .time{display:inline-block;margin-top:13px;font-size:.78rem;font-weight:700;color:var(--amber)}
+.tablebox{margin-top:40px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel);overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:640px}
+th{text-align:left;padding:15px 18px;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line2);background:rgba(255,255,255,.03)}
+td{padding:14px 18px;border-bottom:1px solid var(--line);color:var(--muted)}tr:last-child td{border-bottom:none}
+tbody tr:hover{background:rgba(255,180,84,.05)}td strong,td b{color:var(--text)}
+kbd.key{font-family:inherit;font-size:.78rem;font-weight:700;background:rgba(255,255,255,.08);border:1px solid var(--line2);border-bottom-width:2px;padding:2px 8px;border-radius:6px;color:var(--amber);white-space:nowrap}
+.lib-tools{display:flex;gap:12px;margin-top:36px;flex-wrap:wrap;align-items:center}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:10px;border:1px solid var(--line2);border-radius:99px;background:var(--panel);padding:11px 18px}
+.search input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:.95rem;font-family:inherit}
+.fchip{padding:9px 17px;border-radius:99px;border:1px solid var(--line2);background:var(--panel);color:var(--muted);font-size:.85rem;font-weight:700}
+.fchip.on{background:linear-gradient(135deg,var(--amber),var(--gold));color:#1c1204;border-color:transparent}
+.fix-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
+.fix{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:24px;transition:.3s}
+.fix:hover{transform:translateY(-4px);border-color:rgba(255,180,84,.4)}
+.fix .brand{font-size:.7rem;font-weight:800;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.fix h3{font-size:1.12rem;font-weight:800;margin:6px 0 4px}.fix .cat{color:var(--muted);font-size:.87rem}
+.fix .specs{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.spec{font-size:.76rem;font-weight:700;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:5px 10px;border-radius:8px;color:var(--muted)}.spec b{color:var(--amber)}
+.fix .addbtn{margin-top:18px;width:100%;padding:10px;border-radius:11px;border:1px solid rgba(255,180,84,.45);background:rgba(255,180,84,.08);color:var(--amber);font-weight:700;font-size:.87rem}
+.fix .addbtn:hover{background:linear-gradient(135deg,var(--amber),var(--gold));color:#1c1204}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:44px;border:1px dashed var(--line2);border-radius:var(--r)}
+.acc{margin-top:38px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--panel)}
+.acc-item+.acc-item{border-top:1px solid var(--line)}
+.acc-q{width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 24px;background:none;border:none;color:var(--text);font-size:1rem;font-weight:700;text-align:left}
+.acc-q .plus{flex:none;width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;color:var(--gold);transition:.3s}
+.acc-item.open .plus{transform:rotate(45deg);background:rgba(255,180,84,.15)}
+.acc-a{max-height:0;overflow:hidden;transition:max-height .4s}.acc-a p{padding:0 24px 22px;color:var(--muted);font-size:.94rem;max-width:780px}
+.formbox{border:1px solid var(--line2);border-radius:22px;background:linear-gradient(160deg,rgba(255,180,84,.09),rgba(255,255,255,.03));padding:36px;margin-top:44px}
+.formbox h3{font-size:1.3rem;font-weight:900;margin-bottom:8px}.formbox p{color:var(--muted);font-size:.94rem;max-width:580px}
+.frow{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap}
+.frow input,.frow textarea,.frow select{flex:1 1 230px;background:rgba(8,8,13,.55);border:1px solid var(--line2);border-radius:13px;padding:14px 17px;color:var(--text);font-family:inherit;font-size:.95rem;outline:none}
+.frow input:focus,.frow textarea:focus,.frow select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,180,84,.18)}
+select option{background:#14141e}.fineprint{font-size:.8rem;color:var(--muted2);margin-top:14px}
+.toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,120px);background:linear-gradient(135deg,var(--amber),var(--gold));color:#1c1204;font-weight:800;padding:14px 26px;border-radius:99px;box-shadow:0 16px 44px rgba(255,150,60,.45);z-index:300;transition:transform .45s cubic-bezier(.22,1,.36,1);font-size:.93rem;max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+.sysreq{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:40px}
+.req{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);padding:24px}
+.req h4{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+.req li{list-style:none;color:var(--muted);font-size:.92rem;padding:5px 0;border-bottom:1px dashed var(--line)}.req li:last-child{border-bottom:none}.req li b{color:var(--text)}
+footer{margin-top:110px;border-top:1px solid var(--line);background:rgba(255,255,255,.018);position:relative;z-index:1}
+.foot{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:34px;padding:56px 0 40px}
+.foot p{color:var(--muted);font-size:.9rem;max-width:310px;margin-top:14px}
+.foot h5{font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;margin-bottom:16px}
+.foot a{display:block;color:var(--muted);font-size:.92rem;padding:5px 0}.foot a:hover{color:var(--gold)}
+.foot-bottom{border-top:1px solid var(--line);padding:20px 0;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;color:var(--muted2);font-size:.84rem}
+.cta-band{margin-top:84px;border:1px solid rgba(255,180,84,.35);border-radius:26px;padding:56px 40px;text-align:center;background:radial-gradient(600px 280px at 50% -20%,rgba(255,160,70,.22),transparent),var(--panel)}
+.cta-band h2{margin:0 auto}.cta-band p{color:var(--muted);margin:16px auto 30px;max-width:560px}
+.phone-tip{display:none}
+@media(max-width:1020px){.g3,.fix-grid{grid-template-columns:repeat(2,1fr)}.steps{grid-template-columns:repeat(2,1fr)}.demo-grid{grid-template-columns:1fr}.rail{flex-direction:row;flex-wrap:wrap;border-right:none;border-bottom:1px solid var(--line)}.rail.right{border-left:none;border-top:1px solid var(--line)}.rail h4{width:100%}.tool{width:auto}.tool kbd{display:none}.sysreq{grid-template-columns:1fr}.foot{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){.menu{display:none;position:absolute;top:68px;left:14px;right:14px;flex-direction:column;background:rgba(13,13,21,.97);border:1px solid var(--line2);border-radius:16px;padding:10px}.menu.open{display:flex}.menu a{padding:12px 16px}.nav .btn{display:none}.burger{display:flex;align-items:center;justify-content:center}.g3,.g2,.fix-grid,.steps{grid-template-columns:1fr}.stat+.stat{border-left:none}.stat{border-top:1px solid var(--line)}.foot{grid-template-columns:1fr}.stage-hint{display:none}.phone-tip{display:block}.hero{padding-top:54px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+@media print{header,.toast,.hero-cta,.presets{display:none}.page{display:none!important}.page.on{display:block}}
+/* ===== v2 futurist layer (ui-ux-pro-max: ambient motion, reduced-motion, pause offscreen) ===== */
+#fxParticles{position:fixed;inset:0;z-index:0;pointer-events:none}
+#cursorGlow{position:fixed;width:520px;height:520px;border-radius:50%;pointer-events:none;z-index:2;left:0;top:0;background:radial-gradient(circle,rgba(255,170,80,.13),transparent 65%);mix-blend-mode:screen;transform:translate(-50%,-50%)}
+#scrollProg{position:fixed;top:0;left:0;height:3px;width:100%;z-index:200;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--amber),var(--gold),var(--teal))}
+.aurora{position:fixed;border-radius:50%;filter:blur(70px);pointer-events:none;z-index:0;opacity:.5}
+.aurora.a1{width:480px;height:480px;left:-120px;top:-80px;background:radial-gradient(circle,rgba(255,150,60,.22),transparent 70%);animation:drift1 16s ease-in-out infinite alternate}
+.aurora.a2{width:540px;height:540px;right:-160px;top:34%;background:radial-gradient(circle,rgba(125,216,200,.14),transparent 70%);animation:drift2 20s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate(120px,90px) scale(1.15)}}
+@keyframes drift2{to{transform:translate(-110px,-70px) scale(1.1)}}
+h1 .grad{background-size:220% 100%;animation:sheen 7s linear infinite}
+@keyframes sheen{to{background-position:220% 0}}
+.word{display:inline-block;animation:wIn .8s cubic-bezier(.22,1,.36,1) both}
+@keyframes wIn{from{opacity:0;transform:translateY(26px) rotateX(-50deg);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+.stat b{background-size:200% 100%;animation:sheen 9s linear infinite}
+.appframe{animation:framePulse 5s ease-in-out infinite}
+@keyframes framePulse{0%,100%{box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 80px rgba(255,150,60,.10)}50%{box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 150px rgba(255,150,60,.22)}}
+.card,.fix{transform-style:preserve-3d;will-change:transform}
+#fxToggle{position:fixed;right:18px;bottom:18px;z-index:150;display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:99px;border:1px solid var(--line2);background:rgba(13,13,21,.85);color:var(--muted);font-size:.8rem;font-weight:700;backdrop-filter:blur(8px)}
+#fxToggle.on{color:var(--amber);border-color:rgba(255,180,84,.5)}
+.viewbar{position:absolute;top:12px;left:14px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.vbtn{padding:8px 16px;border-radius:99px;border:1px solid var(--line2);background:rgba(8,8,13,.8);color:var(--muted);font-size:.82rem;font-weight:700;backdrop-filter:blur(6px);transition:.2s;min-height:38px}
+.vbtn:hover{color:var(--text);border-color:var(--gold)}
+.vbtn.on{background:linear-gradient(135deg,var(--amber),var(--gold));color:#1c1204;border-color:transparent}
+#view3d{position:absolute;inset:0;width:100%;height:100%;display:none;cursor:grab;touch-action:none}
+#view3d:active{cursor:grabbing}
+.v3d-note{position:absolute;right:14px;top:12px;z-index:5;max-width:250px;font-size:.72rem;color:var(--muted);background:rgba(8,8,13,.82);border:1px solid var(--line);padding:8px 12px;border-radius:12px;display:none;line-height:1.45}
+.v3d-note b{color:var(--amber)}
+@media(max-width:760px){.v3d-note{display:none!important}}
+@media(prefers-reduced-motion:reduce){.aurora,.appframe,h1 .grad,.stat b,.word,.marquee-track{animation:none!important}}
+/* ===== v3 PREMIUM MINIMAL (Swiss/editorial): один акцент, воздух, никакой шум ===== */
+:root{--gold:#e2a84f;--amber:#e8c88f;--gold2:#c98a3d;--teal:#8fb8ad;--muted:#9c988f;--muted2:#6d6a63;--line:rgba(244,241,234,.08);--line2:rgba(244,241,234,.14)}
+body{background:#09090b;font-family:-apple-system,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:.002em}
+body::before,.aurora,#cursorGlow,.marquee,#fxToggle{display:none!important}
+header{background:rgba(9,9,11,.82);border-bottom:1px solid var(--line)}
+.logo{font-weight:650;letter-spacing:-.01em}.logo-mark{width:42px;height:32px;filter:none}
+.menu a{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;font-weight:600;padding:8px 11px;color:#8f8b82}
+.menu a.active{background:none;color:var(--amber);box-shadow:none}
+.menu a.active::after{content:"";display:block;height:1px;background:var(--gold);margin-top:3px}
+.btn{border-radius:9px;font-weight:600;letter-spacing:.01em}
+.btn-gold{background:#e9c07a;color:#171205;box-shadow:none}.btn-gold:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(226,168,79,.25)}
+.btn-ghost{background:transparent;border-color:var(--line2)}.btn-ghost:hover{background:rgba(255,255,255,.04);transform:translateY(-1px)}
+.eyebrow{background:none;border:none;color:var(--gold);letter-spacing:.3em;font-weight:600}
+.eyebrow .dot{display:none}
+h1{font-weight:600;letter-spacing:-.035em;font-size:clamp(2.9rem,7vw,5.1rem);line-height:1.02}
+h1 .grad{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:400;letter-spacing:-.01em;background:linear-gradient(100deg,#f0d5a8,#e2a84f 60%,#c98a3d);-webkit-background-clip:text;background-clip:text;animation:none}
+.word{animation:wIn2 .9s cubic-bezier(.22,1,.36,1) both}
+@keyframes wIn2{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.lede{color:#a09c92;font-size:1.06rem;font-weight:400;max-width:600px}
+.stats{border:none;border-top:1px solid var(--line);background:none;max-width:760px}
+.stat b{background:none;-webkit-text-fill-color:#f2eee4;color:#f2eee4;font-weight:300;font-size:2rem;letter-spacing:-.02em;animation:none}
+.stat span{color:#7d7a72;font-size:.8rem;letter-spacing:.04em}
+.stat+.stat{border-left:1px solid var(--line)}
+.appframe{border:1px solid var(--line2);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.45);animation:none}
+.chip{border-radius:8px;background:transparent}.chip.on{background:#e9c07a;color:#171205}
+.kicker{color:var(--gold);letter-spacing:.3em;font-weight:600}
+h2{font-weight:600;letter-spacing:-.025em;font-size:clamp(1.6rem,3.2vw,2.2rem)}
+.card,.fix,.step,.req{border:1px solid var(--line);background:rgba(255,255,255,.018);border-radius:12px}
+.card:hover,.fix:hover{transform:none;border-color:rgba(226,168,79,.4)}
+.card .ic{background:none;border:none;width:auto;height:auto;font-size:.8rem;color:var(--gold);font-weight:600;letter-spacing:.2em;margin-bottom:20px}
+.card p,.fix .cat{color:#97938a}
+.spec b,.readout .big{color:var(--amber)}
+.formbox{border:1px solid var(--line);background:rgba(255,255,255,.02);border-radius:14px}
+.cta-band{border:1px solid var(--line);background:none;border-radius:16px}
+.vbtn{border-radius:8px;background:rgba(9,9,11,.85)}
+.vbtn.on{background:#e9c07a;color:#171205}
+.locSel{padding:8px 12px;border-radius:8px;border:1px solid var(--line2);background:rgba(9,9,11,.9);color:var(--amber);font-size:.82rem;font-weight:700;min-height:38px;font-family:inherit}
+/* Экскурсия */
+#tourRing{position:fixed;z-index:180;border:1.5px solid var(--gold);border-radius:14px;pointer-events:none;box-shadow:0 0 0 9999px rgba(5,5,8,.62),0 0 34px rgba(226,168,79,.35);transition:all .55s cubic-bezier(.22,1,.36,1);display:none}
+#tourBar{position:fixed;left:50%;transform:translate(-50%,24px);bottom:22px;z-index:190;width:min(560px,92vw);background:rgba(14,14,18,.92);border:1px solid var(--line2);border-radius:16px;padding:22px 24px 18px;backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:.45s cubic-bezier(.22,1,.36,1);box-shadow:0 30px 70px rgba(0,0,0,.6)}
+#tourBar.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#tourBar .tk{font-size:.68rem;letter-spacing:.26em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:8px}
+#tourBar h3{font-size:1.18rem;font-weight:650;letter-spacing:-.015em;margin-bottom:7px}
+#tourBar p{color:#a3a099;font-size:.93rem;line-height:1.55}
+#tourBar .trow{display:flex;gap:9px;align-items:center;margin-top:17px}
+#tourBar .tp{flex:1;height:2px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden;margin-right:4px}
+#tourBar .tp i{display:block;height:100%;width:0;background:var(--gold)}
+#tourBar button{padding:9px 17px;border-radius:8px;font-size:.85rem;font-weight:650}
+.tour-next{background:#e9c07a;color:#171205;border:none}
+.tour-ghost{background:transparent;border:1px solid var(--line2);color:var(--muted)}
+@media(prefers-reduced-motion:reduce){.word{animation:none}#tourRing{transition:none}}
+/* ===== ЭТАП 1: фиксы ===== */
+header{background:rgba(9,9,11,.94);backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3)}
+.nav{gap:16px}.menu a{white-space:nowrap;font-size:.7rem;padding:8px 9px}
+.nav .btn{white-space:nowrap;flex:none}
+@media(max-width:1140px){
+  .menu{display:none;position:absolute;top:68px;left:14px;right:14px;flex-direction:column;background:rgba(10,10,13,.98);border:1px solid var(--line2);border-radius:14px;padding:10px;box-shadow:0 24px 60px rgba(0,0,0,.7)}
+  .menu.open{display:flex}.menu a{padding:12px 16px;font-size:.85rem}.burger{display:flex;align-items:center;justify-content:center}
+}
+@media(max-width:560px){.nav .btn{display:none}.logo small{display:none}}
+.stats{border:none!important}.stat{border:none!important}.stat+.stat{border-left:none!important}
+.stat b span{font-size:inherit}
+.stat>span{display:block}
+h1,h2{text-wrap:balance}
+.kicker{margin-left:0;text-align:left}
+.phero .eyebrow{margin-left:0}
+h1 .grad,.phero h1 .grad,h2 .grad{background:none;-webkit-background-clip:initial;background-clip:initial;-webkit-text-fill-color:#f2eee4;color:#f2eee4;font-family:inherit;font-style:normal}
+.card .ic{display:none}
+.hero-cta .btn-ghost{background:none;border:none;color:var(--amber);text-decoration:underline;text-underline-offset:5px;padding:12px 6px}
+.hero-cta .btn-ghost:hover{background:none;transform:none;color:#f0d5a8}
+.v3d-note{top:auto;bottom:46px;right:14px;max-width:240px}
+</style></head><body>
+<canvas id="fxParticles" aria-hidden="true"></canvas><div class="aurora a1"></div><div class="aurora a2"></div><div id="cursorGlow"></div><div id="scrollProg"></div>
+
+<!-- LOGO: золотая хлопушка с G-проектором (фирменный знак из присланных вариаций) -->
+<script>
+const LOGO_SVG=`<svg viewBox="0 0 72 54" role="img" aria-label="Gaffer's Pad">
+<defs><linearGradient id="lgBeam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb454"/><stop offset="1" stop-color="#ffb454" stop-opacity="0"/></linearGradient></defs>
+<g transform="rotate(-10 26 10)">
+<rect x="4" y="4" width="44" height="9" rx="3" fill="#ffb454"/>
+<path d="M13 4l6 9M24 4l6 9M35 4l6 9" stroke="#0b0b10" stroke-width="4"/>
+<rect x="4" y="4" width="44" height="9" rx="3" fill="none" stroke="#ffb454" stroke-width="1"/>
+</g>
+<rect x="8" y="19" width="40" height="29" rx="5" fill="#0d0d15" stroke="#ffb454" stroke-width="3.5"/>
+<rect x="8" y="19" width="40" height="7" fill="none"/>
+<path d="M16 22.5l5 0M24 22.5l5 0M32 22.5l5 0M40 22.5l5 0" stroke="#ffb454" stroke-width="2.4"/>
+<text x="27" y="44" font-family="Arial, sans-serif" font-size="22" font-weight="900" fill="#ffb454" text-anchor="middle">G</text>
+<path class="beam" d="M48 27l22-8v25l-22-7z" fill="url(#lgBeam)"/>
+<path d="M48 27l13-4v21l-13-5z" fill="#ffb454"/>
+<ellipse cx="61.5" cy="33.5" rx="2.2" ry="7" fill="#ffd9a0"/>
+</svg>`;
+document.querySelectorAll(".logo-mark").forEach(el=>el.innerHTML=LOGO_SVG);
+</script>
+
+<header><div class="wrap nav">
+<a class="logo" href="#/"><span class="logo-mark"></span><span>Gaffer's Pad<small>Lighting Planner</small></span></a>
+<nav class="menu" id="menu">
+<a href="#/" data-nav="/">Главная</a><a href="#/features" data-nav="/features">Возможности</a><a href="#/library" data-nav="/library">Библиотека приборов</a><a href="#/workflow" data-nav="/workflow">Как это работает</a><a href="#/export" data-nav="/export">Экспорт</a><a href="#/get" data-nav="/get">Получить доступ</a>
+</nav>
+<a class="btn btn-gold btn-sm" href="#/get" style="margin-left:14px">Скачать для Windows</a>
+<button class="burger" id="burger" aria-label="Меню">☰</button>
+</div></header>
+
+<main>
+<!-- HOME -->
+<section class="page" data-page="/">
+<div class="hero wrap">
+<span class="eyebrow"><span class="dot"></span>Для кино · ТВ · рекламы</span>
+<h1>От пустой комнаты —<br><span class="grad">до готовой смены.</span></h1>
+<p class="lede">Световая схема, ведомость и DMX-патч — в одном окне. То, на что уходили недели предпродакшена, собирается за вечер. Весь цикл подготовки смены — меньше чем за неделю.</p>
+<div class="hero-cta"><a class="btn btn-gold" href="#/get">Скачать бесплатно →</a><a class="btn btn-ghost" href="#/workflow">Как это работает</a></div>
+<div class="stats reveal">
+<div class="stat"><b><span data-count="10">0</span> мин</b><span>от листа — до схемы</span></div>
+<div class="stat"><b>&lt;7 дней</b><span>весь предпродакшен</span></div>
+<div class="stat"><b>1 клик</b><span>ведомости, план и DMX-патч</span></div>
+</div>
+
+<div class="appframe reveal" id="demo">
+<div class="appbar"><span class="win-dot" style="background:#ff5f57"></span><span class="win-dot" style="background:#febc2e"></span><span class="win-dot" style="background:#28c840"></span><span class="title">Gaffer's Pad — демо · Сцена 1-1 «Интерьер»</span><span class="badge">Live-демо</span></div>
+<div class="demo-grid">
+<div class="rail"><h4>Инструменты</h4>
+<button class="tool sel" data-tool="move">✋ Выбор <kbd>V</kbd></button>
+<button class="tool" data-tool="wall">🧱 Стена <kbd>W</kbd></button>
+<button class="tool" data-tool="light">💡 Прибор <kbd>F</kbd></button>
+<button class="tool" data-tool="actor">🎬 Актёр <kbd>A</kbd></button>
+<button class="tool" data-tool="camera">🎥 Камера <kbd>C</kbd></button>
+<h4 style="margin-top:14px">Добавить прибор</h4>
+<button class="tool" id="addSky">▣ SkyPanel S60</button>
+<button class="tool" id="addFres">◐ Fresnel 2 kW</button>
+<button class="tool" id="addSpot">◎ LED Spot</button></div>
+<div class="stage"><canvas id="plan" width="760" height="430"></canvas><span class="stage-hint">✦ Тяните приборы мышью · выберите прибор и крутите поворот справа</span></div>
+<div class="rail right"><h4>Свойства прибора</h4>
+<div class="slider-row"><label>Поворот <b id="rotVal">35°</b></label><input type="range" id="rot" min="0" max="360" value="35"></div>
+<div class="slider-row"><label>Мощность <b id="powVal">100%</b></label><input type="range" id="pow" min="0" max="100" value="100"></div>
+<div class="slider-row"><label>Температура <b id="tempVal">5600K</b></label><input type="range" id="temp" min="2700" max="6500" step="100" value="5600"></div>
+<div class="slider-row"><label>Ширина луча <b id="beamVal">55°</b></label><input type="range" id="beam" min="15" max="120" value="55"></div>
+<div class="readout"><div class="big" id="luxVal">— лк</div><div class="lbl">Освещённость у актёра</div><div class="sub" id="fstopVal">Диафрагма: —</div><div class="sub" id="selInfo">Выбран: SkyPanel S60-C</div></div>
+<button class="tool" id="delLight" style="margin-top:12px;border-color:rgba(255,107,94,.4);color:var(--red)">🗑 Удалить прибор</button>
+</div></div>
+<div class="presets"><span style="font-size:.82rem;color:var(--muted);font-weight:700;align-self:center">Пресеты:</span>
+<button class="chip preset on" data-preset="interview">🎙 Интервью</button>
+<button class="chip preset" data-preset="night">🌙 Ночная сцена</button>
+<button class="chip preset" data-preset="window">🪟 Свет из окна</button>
+<button class="chip preset" data-preset="empty">Пустая локация</button></div>
+</div>
+<p class="phone-tip" style="color:var(--muted);font-size:.85rem;margin-top:12px">На телефоне демо-схема тоже работает — тяните приборы пальцем.</p>
+</div>
+<div class="marquee"><div class="marquee-track" id="brands"></div></div>
+<div class="wrap"><section class="blk reveal">
+<div class="kicker">Почему это удобно</div><h2>Вся подготовка смены — в одном окне</h2>
+<p class="sub">Больше никаких схем от руки на распечатках, таблиц в трёх файлах и звонков «а какой адрес у этого прибора?».</p>
+<div class="grid g3">
+<div class="card"><div class="ic">📐</div><h3>Точный план локации</h3><p>Стены, проёмы, мебель и сетка 10 см. Клик — и у вас план с размерами, а не набросок «примерно здесь».</p></div>
+<div class="card"><div class="ic">💡</div><h3>Свет как в реальности</h3><p>Лумы, углы рассеивания, цветовая температура и гели. Лучи на плане обновляются в реальном времени.</p><span class="tag">Фотометрия</span></div>
+<div class="card"><div class="ic">📋</div><h3>Ведомость в один клик</h3><p>Приборы, стойки, кабели и суммарная мощность — готовый документ Excel или PDF для рентала и продюсера.</p></div>
+<div class="card"><div class="ic">🎛</div><h3>DMX-патч без боли</h3><p>Юниверсы, адреса и каналы экспортируются в grandMA2/3 XML и CSV — пульт программируется за минуты.</p></div>
+<div class="card"><div class="ic">🎬</div><h3>Камера и актёры</h3><p>Конус поля зрения камеры и траектории актёров на таймлайне: свет всегда попадает в кадр — и только туда, куда надо.</p></div>
+<div class="card"><div class="ic">🤖</div><h3>AI-ассистент</h3><p>Опишите сцену словами — ассистент соберёт стартовую схему. Модель подключается любая: локальная на вашем железе или облачная — как удобнее именно для ИИ.</p></div>
+</div><div style="text-align:center;margin-top:42px"><a class="btn btn-ghost" href="#/features">Все возможности →</a></div>
+</section></div>
+</section>
+
+<!-- FEATURES -->
+<section class="page" data-page="/features"><div class="wrap">
+<div class="phero"><span class="eyebrow"><span class="dot"></span>Инструменты гафера</span>
+<h1>Возможности, которые <span class="grad">экономят смену</span></h1>
+<p class="lede">Gaffer's Pad закрывает весь цикл подготовки света: от первого плана локации до DMX-патча, который уходит осветителю на пульт.</p></div>
+<div class="grid g3">
+<div class="card reveal"><div class="ic">🧱</div><h3>Редактор стен</h3><p>Рисуйте стены двумя кликами: привязка к сетке 10 см, углы 0°/45°/90°, двери и окна автоматически крепятся к ближайшей стене. Поддержка многоэтажных планов.</p></div>
+<div class="card reveal"><div class="ic">🔦</div><h3>Фотометрический движок</h3><p>Клик инструментом измерения — и на плане суммарная освещённость в люксах в любой точке, вклад каждого прибора и рекомендованная диафрагма под ваши ISO и угол затвора.</p></div>
+<div class="card reveal"><div class="ic">📚</div><h3>Библиотека оборудования</h3><p>Приборы ARRI, Kino Flo, Aputure, Litepanels и других брендов, стойки C-stands и комбо, гели и объективы. Собственные приборы добавляются импортом IES-файлов.</p></div>
+<div class="card reveal"><div class="ic">⏱</div><h3>Анимация и таймлайн</h3><p>Двигайте приборы и актёров по времени смены: ключевые кадры ставятся автоматически. Видно, как свет «едет» вместе с героем.</p></div>
+<div class="card reveal"><div class="ic">🗂</div><h3>Сцена → шоты → расписание</h3><p>Проекты организованы по сценам и шотам, рядом — производственное расписание и список арендованного оборудования по дням.</p></div>
+<div class="card reveal"><div class="ic">💾</div><h3>Локальные проекты .gpd</h3><p>Всё хранится на вашем диске в открытом JSON — никаких аккаунтов и серверов. Облачная синхронизация и мобильная версия появятся после первой бета-версии для Windows.</p><span class="tag">Roadmap после беты</span></div>
+<div class="card reveal"><div class="ic">⌨️</div><h3>Горячие клавиши везде</h3><p>W — стена, F — прибор, C — камера, M — измерение. Руки не отрываются от мыши, схема собирается в разы быстрее.</p></div>
+<div class="card reveal"><div class="ic">🖨</div><h3>Печать на всю стену</h3><p>Тайловая печать плана любого размера: сетка страниц с нумерацией и инструкцией по сборке — план вешается прямо в павильоне.</p></div>
+<div class="card reveal"><div class="ic">💾</div><h3>Свой формат .gpd</h3><p>Проекты хранятся в открытом JSON: версии, бэкапы и перенос между машинами — без проприетарных ловушек.</p></div>
+</div>
+<section class="blk reveal"><div class="kicker">Горячие клавиши</div><h2>Половина работы — с клавиатуры</h2>
+<div class="tablebox"><table><thead><tr><th>Клавиша</th><th>Действие</th><th>Клавиша</th><th>Действие</th></tr></thead><tbody>
+<tr><td><kbd class="key">W</kbd></td><td>Стена</td><td><kbd class="key">Ctrl</kbd>+<kbd class="key">S</kbd></td><td>Сохранить проект</td></tr>
+<tr><td><kbd class="key">F</kbd></td><td>Прибор из библиотеки</td><td><kbd class="key">Ctrl</kbd>+<kbd class="key">Z</kbd> / <kbd class="key">Y</kbd></td><td>Отменить / повторить (50 шагов)</td></tr>
+<tr><td><kbd class="key">C</kbd> · <kbd class="key">A</kbd></td><td>Камера · Актёр</td><td><kbd class="key">Ctrl</kbd>+<kbd class="key">D</kbd></td><td>Дублировать выбранное</td></tr>
+<tr><td><kbd class="key">M</kbd></td><td>Измерение и люксы</td><td><kbd class="key">R</kbd></td><td>Режим поворота</td></tr>
+<tr><td><kbd class="key">O</kbd> · <kbd class="key">N</kbd> · <kbd class="key">S</kbd></td><td>Проём · Заметка · Набросок</td><td><kbd class="key">0</kbd></td><td>Сбросить вид</td></tr>
+</tbody></table></div></section>
+</div></section>
+
+<!-- LIBRARY -->
+<section class="page" data-page="/library"><div class="wrap">
+<div class="phero"><span class="eyebrow"><span class="dot"></span>Встроенная библиотека</span>
+<h1>Приборы, которые <span class="grad">уже на складе</span></h1>
+<p class="lede">Каждый прибор — с реальной фотометрией: поток в люменах, углы луча и поля, цветовая температура, CRI и энергопотребление. Нужного нет? Импортируйте IES-файл производителя.</p></div>
+<div class="lib-tools"><label class="search">🔍 <input id="libSearch" type="search" placeholder="Поиск: SkyPanel, Aputure, Fresnel…"></label><div id="libFilters" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
+<div class="fix-grid" id="fixGrid"></div><p id="libCount" style="color:var(--muted2);font-size:.87rem;margin-top:16px"></p>
+<div class="formbox reveal"><h3>Не хватает именно вашего прибора? 🧩</h3><p>Импорт IES (IESNA86/91/95/02) автоматически рассчитает углы луча/поля и световой поток. Пришлите карточку прибора — добавим в следующую версию библиотеки.</p>
+<div class="frow"><a class="btn btn-gold" href="#/get">Запросить прибор</a><a class="btn btn-ghost" href="#/workflow">Как считается свет →</a></div></div>
+</div></section>
+
+<!-- WORKFLOW -->
+<section class="page" data-page="/workflow"><div class="wrap">
+<div class="phero"><span class="eyebrow"><span class="dot"></span>От идеи до смены</span>
+<h1>Четыре шага — <span class="grad">и схема готова</span></h1>
+<p class="lede">Типовой вечер накануне смены: от фотографии пустой комнаты — до документов, которые уезжают на площадку вместе с оборудованием.</p></div>
+<div class="steps">
+<div class="step reveal"><h3>План локации</h3><p>Нарисуйте стены по сетке 10 см, расставьте двери, окна и мебель. Точные размеры — сразу на плане.</p><span class="time">⏱ ~3 минуты</span></div>
+<div class="step reveal"><h3>Расстановка приборов</h3><p>Перетащите приборы из библиотеки, выставьте стойки, поворот, мощность и гели. Лучи и люксы обновляются живьём.</p><span class="time">⏱ ~4 минуты</span></div>
+<div class="step reveal"><h3>Камера и движение</h3><p>Добавьте камеру с конусом обзора и актёров, анимируйте движение по таймлайну. Проверьте ключевые шоты заранее.</p><span class="time">⏱ ~2 минуты</span></div>
+<div class="step reveal"><h3>Экспорт группе</h3><p>Ведомость для рентала, план для площадки, DMX-патч для пульта и список шотов — одним пакетом документов.</p><span class="time">⏱ ~1 клик</span></div>
+</div>
+<section class="blk reveal"><div class="kicker">Фотометрия</div><h2>Цифры, которым можно верить на площадке</h2>
+<p class="sub">Инструмент измерения (M) показывает освещённость в любой точке плана и подсказывает диафрагму. Попробуйте изменить мощность в демо на главной.</p>
+<div class="tablebox"><table><thead><tr><th>Точка замера</th><th>Освещённость</th><th>Диафрагма (ISO 800)</th><th>Вывод</th></tr></thead><tbody>
+<tr><td><strong>Лицо актёра, крупный план</strong></td><td>≈ 800–1200 лк</td><td>T2.8 – T4</td><td>Комфортная экспозиция, запас по мощности есть</td></tr>
+<tr><td><strong>Фон за 3 м от прибора</strong></td><td>≈ 150–250 лк</td><td>—</td><td>Фон на 2 стопа темнее героя — классический контраст</td></tr>
+<tr><td><strong>Источник за окном (день)</strong></td><td>≈ 2000+ лк</td><td>T5.6</td><td>Интерьер работает «от окна», приборы — поддержка</td></tr>
+</tbody></table></div></section>
+<section class="blk reveal"><div class="kicker">Таймлайн</div><h2>Свет, который движется вместе со сценой</h2>
+<p class="sub">Перемещаете ползунок времени — приборы и актёры едут по своим траекториям, ключевые кадры добавляются автоматически.</p>
+<div class="card" style="margin-top:36px;padding:30px">
+<div style="display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);font-weight:700;margin-bottom:12px"><span>▶ 00:00</span><span>Кадр: проходка актёра</span><span>00:12</span></div>
+<input type="range" id="tlRange" min="0" max="100" value="30" style="width:100%" aria-label="Таймлайн">
+<div style="display:flex;justify-content:space-between;margin-top:10px;flex-wrap:wrap;gap:8px"><span class="spec">Шот 1-1 · <b>начало</b></span><span class="spec">Шот 1-2 · <b>поворот</b></span><span class="spec">Шот 1-3 · <b>выход</b></span></div>
+<p id="tlNote" style="color:var(--muted);font-size:.9rem;margin-top:16px">00:03 — актёр входит в конус ключевого света, контровой прибор ещё вне кадра.</p>
+</div></section>
+</div></section>
+
+<!-- EXPORT -->
+<section class="page" data-page="/export"><div class="wrap">
+<div class="phero"><span class="eyebrow"><span class="dot"></span>Документы за один клик</span>
+<h1>Экспорт, который <span class="grad">понимает вся группа</span></h1>
+<p class="lede">Схема в приложении — только начало. Gaffer's Pad собирает из неё пакет документов под каждого участника смены.</p></div>
+<div class="grid g3">
+<div class="card reveal"><div class="ic">📋</div><h3>Световая ведомость</h3><p>Excel и PDF: все приборы, стойки, кабели, гели и итоговая потребляемая мощность — то, что нужно ренталу и электрику.</p><span class="tag">.xlsx · .pdf</span></div>
+<div class="card reveal"><div class="ic">🗺</div><h3>План сцены</h3><p>PNG для мессенджеров и векторный PDF для печати: масштабная линейка, легенда приборов, размеры стен.</p><span class="tag">.png · .pdf</span></div>
+<div class="card reveal"><div class="ic">🎛</div><h3>DMX-патч</h3><p>ID прибора, тип, юниверс, адрес и число каналов — в CSV, Excel и готовых XML для grandMA2 и grandMA3.</p><span class="tag">grandMA2/3 · CSV</span></div>
+<div class="card reveal"><div class="ic">🎬</div><h3>Список шотов</h3><p>PDF с миниатюрами кадров, альбомная версия и Excel: сцена, шот, камера, свет — вся раскадровка смены в одном месте.</p><span class="tag">.pdf · .xlsx</span></div>
+<div class="card reveal"><div class="ic">🖨</div><h3>Тайловая печать</h3><p>Большой план собирается из листов A4/A3: сетка 2×2, 3×3 и больше, страницы пронумерованы с инструкцией по сборке.</p><span class="tag">A4 · A3</span></div>
+<div class="card reveal"><div class="ic">💾</div><h3>Проект .gpd</h3><p>Исходник смены в открытом JSON: передавайте коллеге, храните версии, открывайте на другой машине без потерь.</p><span class="tag">JSON</span></div>
+</div>
+<section class="blk reveal"><div class="kicker">Пример</div><h2>Так выглядит DMX-патч из схемы</h2>
+<div class="tablebox"><table><thead><tr><th>ID</th><th>Прибор</th><th>Тип</th><th>Юниверс</th><th>Адрес</th><th>Каналов</th><th>Мощность</th></tr></thead><tbody id="dmxBody"></tbody></table></div>
+<div class="frow" style="margin-top:22px"><button class="btn btn-gold" id="dlCsv">⬇ Скачать этот патч (.csv)</button><button class="btn btn-ghost" id="copyCsv">📋 Скопировать в буфер</button></div>
+<p class="fineprint">Файл собирается прямо в браузере из таблицы выше — так же приложение экспортирует патч из вашей схемы.</p></section>
+</div></section>
+
+<!-- GET -->
+<section class="page" data-page="/get"><div class="wrap">
+<div class="phero"><span class="eyebrow"><span class="dot"></span>Ранний доступ</span>
+<h1>Получите Gaffer's Pad <span class="grad">первыми</span></h1>
+<p class="lede">Сейчас приложение раздаётся друзьям и коллегам по смене для тестирования. Оставьте заявку — пришлём сборку для Windows и доступ к обновлениям библиотеки приборов.</p></div>
+<div class="grid g3" style="margin-top:36px">
+<div class="card reveal"><div class="ic">🪟</div><h3>Windows 10 / 11</h3><p>Нативная сборка под десктоп: большие планы, несколько мониторов, печать на весь павильон.</p></div>
+<div class="card reveal"><div class="ic">⚡</div><h3>Запуск за минуту</h3><p>Скачал, открыл, нажал W — стена готова. Никаких серверов и подписок для начала работы.</p></div>
+<div class="card reveal"><div class="ic">🔒</div><h3>Офлайн по умолчанию</h3><p>Проекты живут на вашем диске в открытом формате .gpd. Синхронизация и Android-версия — в планах после первой беты, сейчас их нет.</p></div>
+</div>
+<div class="sysreq">
+<div class="req reveal"><h4>Система</h4><ul><li><b>ОС:</b> Windows 10/11 (64-бит)</li><li><b>ОЗУ:</b> от 4 ГБ</li><li><b>Диск:</b> ~200 МБ</li></ul></div>
+<div class="req reveal"><h4>Проект</h4><ul><li><b>Формат:</b> .gpd (JSON)</li><li><b>Undo:</b> до 50 шагов</li><li><b>Этажи:</b> без ограничений</li></ul></div>
+<div class="req reveal"><h4>Экспорт</h4><ul><li><b>Документы:</b> PDF, Excel, PNG</li><li><b>DMX:</b> grandMA2/3 XML, CSV</li><li><b>Печать:</b> тайловая, A4/A3</li></ul></div>
+</div>
+<div class="formbox reveal"><h3>Запросить доступ 🚀</h3><p>Расскажите, кто вы и что снимаете — так отправим именно ту сборку и примеры под ваш тип проектов.</p>
+<form id="reqForm">
+<div class="frow"><input id="fName" required placeholder="Ваше имя *" autocomplete="name"><input id="fContact" required placeholder="Email или Telegram *" autocomplete="email"></div>
+<div class="frow"><select id="fRole"><option>Гафер / осветитель</option><option>Оператор-постановщик</option><option>Режиссёр</option><option>Продюсер / директор смены</option><option>Студент киношколы</option><option>Другое</option></select><input id="fProj" placeholder="Ближайший проект (необязательно)"></div>
+<div class="frow"><textarea id="fMsg" rows="3" placeholder="Чего не хватает в текущих инструментах? Какими приборами пользуетесь?"></textarea></div>
+<div class="frow"><button class="btn btn-gold" type="submit">Отправить заявку</button><button class="btn btn-ghost" type="button" id="copyReq">📋 Скопировать заявку как текст</button></div>
+<p class="fineprint">Заявка сформируется письмом — или скопируйте её текстом и отправьте любым удобным способом. Никакого спама: только сборка и новости библиотеки.</p>
+</form></div>
+<section class="blk reveal"><div class="kicker">Вопросы</div><h2>Частые вопросы</h2><div class="acc" id="faq"></div></section>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+<div class="cta-band reveal"><div class="kicker">Попробуйте сегодня</div><h2>Ваша следующая смена может начаться<br>с готовой световой схемы</h2><p>Скажите «да» тесту: пришлём сборку для Windows, пример проекта и чек-лист первой смены.</p><a class="btn btn-gold" href="#/get">Получить доступ →</a></div>
+<div class="foot">
+<div><a class="logo" href="#/"><span class="logo-mark"></span><span>Gaffer's Pad<small>Lighting Planner</small></span></a><p>Профессиональный планировщик света для кино, ТВ и рекламы. План локации, фотометрия, ведомости и DMX-патчи — в одном приложении для Windows.</p></div>
+<div><h5>Продукт</h5><a href="#/features">Возможности</a><a href="#/library">Библиотека приборов</a><a href="#/workflow">Как это работает</a><a href="#/export">Экспорт</a></div>
+<div><h5>Начать</h5><a href="#/get">Получить доступ</a><a href="#/get">Системные требования</a><a href="#/workflow">Горячие клавиши</a><a href="#/features">Фотометрия</a></div>
+<div><h5>Демо</h5><a href="#/" id="footDemo">Интерактивная схема</a><a href="#/export">Пример DMX-патча</a><a href="#/library">Поиск прибора</a></div>
+</div>
+<div class="foot-bottom"><span>© 2026 Gaffer's Pad. Сделано гаферами для гаферов.</span><span>Windows · .gpd · PDF / Excel / grandMA</span></div>
+</div></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+document.querySelectorAll(".logo-mark").forEach(el=>el.innerHTML=LOGO_SVG);
+const pages=[...document.querySelectorAll(".page")],navLinks=[...document.querySelectorAll("[data-nav]")];
+let io=null;
+function observeReveals(){const els=document.querySelectorAll(".page.on .reveal:not(.in)");if(!els.length)return;io&&io.disconnect();io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12});els.forEach(el=>io.observe(el));}
+function route(){const h=(location.hash.replace(/^#/,"")||"/"),path=h.startsWith("/")?h:"/"+h;let f=false;pages.forEach(p=>{const on=p.dataset.page===path;p.classList.toggle("on",on);if(on)f=true});if(!f)pages[0].classList.add("on");navLinks.forEach(a=>a.classList.toggle("active",a.dataset.nav===path));document.getElementById("menu").classList.remove("open");window.scrollTo({top:0,behavior:"instant"});requestAnimationFrame(observeReveals);}
+addEventListener("hashchange",route);
+document.getElementById("burger").addEventListener("click",()=>document.getElementById("menu").classList.toggle("open"));
+const cio=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;cio.unobserve(e.target);const end=+e.target.dataset.count,t0=performance.now();(function tick(t){const k=Math.min(1,(t-t0)/1100);e.target.textContent=Math.round(end*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(tick)})(t0)}),{threshold:.4});
+document.querySelectorAll("[data-count]").forEach(el=>cio.observe(el));
+document.addEventListener("pointermove",e=>{const c=e.target.closest&&e.target.closest(".card,.fix");if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty("--mx",((e.clientX-r.left)/r.width*100)+"%")});
+const brands=["ARRI","Kino Flo","Aputure","Litepanels","Nanlite","Dedolight","Broncolor","Profoto"];
+document.getElementById("brands").innerHTML=[...brands,...brands].map(b=>"<span>"+b+"</span>").join("<span style='color:var(--gold)'>✦</span>");
+let tt=null;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),3200)}
+document.getElementById("footDemo").addEventListener("click",()=>setTimeout(()=>document.getElementById("demo").scrollIntoView({behavior:"smooth"}),80));
+
+const FIXTURES=[
+{brand:"ARRI",model:"SkyPanel S60-C",cat:"LED Panel",w:475,lux:12000,beam:115,field:130,temp:5600,cri:95},
+{brand:"ARRI",model:"SkyPanel S30-C",cat:"LED Panel",w:230,lux:5500,beam:115,field:130,temp:5600,cri:95},
+{brand:"Kino Flo",model:"Celeb 450 DMX",cat:"LED Panel",w:100,lux:8000,beam:120,field:140,temp:5600,cri:95},
+{brand:"Kino Flo",model:"Celeb 250 DMX",cat:"LED Panel",w:55,lux:4000,beam:120,field:140,temp:5600,cri:95},
+{brand:"Aputure",model:"LS 600d Pro",cat:"LED Fresnel",w:600,lux:65000,beam:15,field:55,temp:5600,cri:96},
+{brand:"Aputure",model:"LS 300x",cat:"LED Fresnel",w:340,lux:30000,beam:15,field:55,temp:5600,cri:96},
+{brand:"Aputure",model:"LS 120d II",cat:"LED Point",w:135,lux:12000,beam:105,field:150,temp:5600,cri:96},
+{brand:"ARRI",model:"Fresnel 2 kW",cat:"Tungsten Fresnel",w:2000,lux:110000,beam:15,field:55,temp:3200,cri:100},
+{brand:"ARRI",model:"Fresnel 1 kW",cat:"Tungsten Fresnel",w:1000,lux:52000,beam:15,field:55,temp:3200,cri:100},
+{brand:"Litepanels",model:"Gemini 2x1",cat:"LED Panel",w:250,lux:7000,beam:100,field:120,temp:5600,cri:97},
+{brand:"Nanlite",model:"Forza 500B",cat:"LED Spot",w:500,lux:40000,beam:25,field:65,temp:5600,cri:96},
+{brand:"Dedolight",model:"DLED4",cat:"LED Spot",w:40,lux:6000,beam:12,field:45,temp:5600,cri:97}];
+const fmt=n=>n.toLocaleString("ru-RU");let libCat="Все",libQ="";
+const cats=["Все",...new Set(FIXTURES.map(f=>f.cat))];
+const libFilters=document.getElementById("libFilters");
+libFilters.innerHTML=cats.map(c=>`<button class="fchip${c==="Все"?" on":""}" data-cat="${c}">${c}</button>`).join("");
+libFilters.addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;libCat=b.dataset.cat;libFilters.querySelectorAll(".fchip").forEach(x=>x.classList.toggle("on",x===b));renderLib()});
+document.getElementById("libSearch").addEventListener("input",e=>{libQ=e.target.value.trim().toLowerCase();renderLib()});
+function renderLib(){const list=FIXTURES.filter(f=>(libCat==="Все"||f.cat===libCat)&&(!libQ||(f.brand+" "+f.model+" "+f.cat).toLowerCase().includes(libQ)));
+document.getElementById("fixGrid").innerHTML=list.length?list.map(f=>`<article class="fix"><div class="brand">${f.brand}</div><h3>${f.model}</h3><div class="cat">${f.cat}</div><div class="specs"><span class="spec"><b>${f.w}</b> Вт</span><span class="spec"><b>${fmt(f.lux)}</b> лм</span><span class="spec">Луч <b>${f.beam}°</b></span><span class="spec"><b>${f.temp}K</b></span><span class="spec">CRI <b>${f.cri}</b></span></div><button class="addbtn" data-add="${f.model}">＋ На план в демо</button></article>`).join(""):`<div class="empty">🔍 Ничего не нашлось. Попробуйте «ARRI» или «Fresnel».</div>`;
+document.getElementById("libCount").textContent=`Показано ${list.length} из ${FIXTURES.length} приборов встроенной библиотеки.`}
+renderLib();
+document.getElementById("fixGrid").addEventListener("click",e=>{const b=e.target.closest("[data-add]");if(!b)return;addLightByModel(b.dataset.add);location.hash="#/";setTimeout(()=>toast("✓ «"+b.dataset.add+"» добавлен на демо-план"),80)});
+
+const DMX=[["001","SkyPanel S60-C","LED Panel",1,1,16,475],["002","SkyPanel S30-C","LED Panel",1,26,16,230],["003","Celeb 450 DMX","LED Panel",1,51,8,100],["004","LS 600d Pro","LED Fresnel",1,101,5,600],["005","Fresnel 2 kW","Tungsten Fresnel",1,201,1,2000],["006","Forza 500B","LED Spot",1,301,4,500],["007","Gemini 2x1","LED Panel",1,401,10,250],["008","DLED4","LED Spot",2,1,3,40]];
+document.getElementById("dmxBody").innerHTML=DMX.map(r=>`<tr>${r.map(c=>`<td><strong>${c}</strong></td>`).join("")}</tr>`).join("");
+const csvText=()=>["ID;Прибор;Тип;Юниверс;Адрес;Каналов;Мощность, Вт",...DMX.map(r=>r.join(";"))].join("\r\n");
+document.getElementById("dlCsv").addEventListener("click",()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csvText()],{type:"text/csv;charset=utf-8"}));a.download="gaffers-pad-dmx-patch.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast("✓ DMX-патч сохранён: gaffers-pad-dmx-patch.csv")});
+document.getElementById("copyCsv").addEventListener("click",()=>{navigator.clipboard&&navigator.clipboard.writeText(csvText()).then(()=>toast("✓ Патч скопирован в буфер обмена"))});
+
+const FAQ=[
+["На чём работает Gaffer's Pad?","Приложение — нативная программа для Windows 10/11. Она открывает проекты .gpd и собирается для десктопа: большие планы, тайловая печать и работа с несколькими мониторами из коробки."],
+["Нужен ли интернет?","Нет. План, приборы и экспорт работают полностью офлайн, проекты хранятся локально в формате .gpd. Облачная синхронизация пока не реализована: она запланирована вместе с мобильной версией после выхода первой бета-версии для Windows."],
+["Откуда берутся приборы и их фотометрия?","Встроенная библиотека содержит модели ARRI, Kino Flo, Aputure, Litepanels, Nanlite и Dedolight с люменами, углами луча/поля, температурой и CRI. Свой прибор добавляется импортом IES-файла производителя — углы и поток рассчитаются автоматически."],
+["Что считается в люксах и диафрагме?","Инструмент измерения суммирует вклад каждого прибора в выбранной точке плана и показывает освещённость. По ISO и углу затвора приложение подсказывает рабочую диафрагму — как в примере на странице «Как это работает»."],
+["Куда уходит результат?","В световую ведомость (Excel/PDF) для рентала, план сцены (PNG/PDF) для площадки, список шотов и DMX-патч (CSV, grandMA2/3 XML) для осветителя за пультом. Также доступна тайловая печать плана на стену павильона."],
+["А ИИ работает без интернета?","ИИ-ассистент — единственная необязательная часть: к нему можно подключить любую модель, локальную на вашем компьютере или облачную. Всё остальное — план, приборы, 3D и экспорт документов — работает полностью офлайн."],
+["Как получить сборку?","Оставьте заявку на странице «Получить доступ»: сборка раздаётся вручную коллегам по смене, вместе с примером проекта и чек-листом. Это бесплатно на этапе тестирования."]];
+document.getElementById("faq").innerHTML=FAQ.map(([q,a],i)=>`<div class="acc-item${i===0?" open":""}"><button class="acc-q">${q}<span class="plus">+</span></button><div class="acc-a"><p>${a}</p></div></div>`).join("");
+document.querySelectorAll(".acc-q").forEach(btn=>btn.addEventListener("click",()=>{const it=btn.parentElement,o=it.classList.toggle("open"),a=it.querySelector(".acc-a");a.style.maxHeight=o?a.scrollHeight+"px":"0px"}));
+requestAnimationFrame(()=>{const f=document.querySelector(".acc-item.open .acc-a");if(f)f.style.maxHeight=f.scrollHeight+"px"});
+
+function reqText(){return["Заявка на доступ к Gaffer's Pad","Имя: "+document.getElementById("fName").value.trim(),"Контакт: "+document.getElementById("fContact").value.trim(),"Роль: "+document.getElementById("fRole").value,"Проект: "+(document.getElementById("fProj").value.trim()||"—"),"Комментарий: "+(document.getElementById("fMsg").value.trim()||"—")].join("\n")}
+document.getElementById("copyReq").addEventListener("click",()=>{navigator.clipboard&&navigator.clipboard.writeText(reqText()).then(()=>toast("✓ Заявка скопирована — отправьте её команде любым способом"))});
+document.getElementById("reqForm").addEventListener("submit",e=>{e.preventDefault();toast("✓ Заявка готова! Открываем почту — просто нажмите «Отправить»");setTimeout(()=>location.href="mailto:?subject="+encodeURIComponent("Gaffer's Pad — заявка на доступ")+"&body="+encodeURIComponent(reqText()),700)});
+
+const tlNotes=[[0,"00:00 — актёр в тени у двери. Ключевой прибор ещё выключен по таймлайну."],[22,"00:03 — герой входит в конус ключевого света, контровой прибор пока вне кадра."],[48,"00:06 — поворот к камере: лицо полностью в ключе, фон на 2 стопа темнее."],[74,"00:09 — выход из света: только контровой и практический источник в кадре."],[95,"00:12 — конец шота. Схема готова к следующему дублу."]];
+const tlR=document.getElementById("tlRange");if(tlR)tlR.addEventListener("input",()=>{const v=+tlR.value;let n=tlNotes[0][1];tlNotes.forEach(x=>{if(v>=x[0])n=x[1]});document.getElementById("tlNote").textContent=n});
+
+/* Canvas demo */
+const cv=document.getElementById("plan"),ctx=cv.getContext("2d");
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let lights=[],selected=null,drag=null,room={x:64,y:46,w:600,h:300},actor={x:0,y:0},cam={x:0,y:0};
+function Wpx(){return cv.parentElement.getBoundingClientRect().width||760}
+function fitCanvas(){const dpr=Math.min(2,devicePixelRatio||1);cv.width=Wpx()*dpr;cv.height=430*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+function layout(){room={x:64,y:46,w:Wpx()-128,h:430-92};actor.x=room.x+room.w*.52;actor.y=room.y+room.h*.5;cam.x=room.x+room.w*.08;cam.y=room.y+room.h*.5}
+function tempColor(t){const s=clamp((t-2700)/3800,0,1);return `rgba(255,${Math.round(150+80*s)},${Math.round(40+170*s)},`}
+function addLight(o){const l=Object.assign({name:"SkyPanel S60-C",x:room.x+60,y:room.y+50,rot:35,pow:100,temp:5600,beam:55,lumens:12000},o||{});lights.push(l);selected=l;syncControls();draw();return l}
+function addLightByModel(model){const f=FIXTURES.find(x=>x.model===model),off=lights.length*26;addLight({name:model,x:clamp(room.x+70+off,room.x+24,room.x+room.w-24),y:clamp(room.y+60+off,room.y+24,room.y+room.h-24),rot:35+lights.length*12,temp:f?f.temp:5600,beam:f?Math.min(120,f.field||55):55,lumens:f?f.lux:12000})}
+function preset(kind){lights=[];
+if(kind==="interview"){addLight({name:"SkyPanel S60-C",x:room.x+room.w*.30,y:room.y+room.h*.18,rot:55,pow:80,temp:5600,beam:70,lumens:12000});addLight({name:"LS 600d Pro",x:room.x+room.w*.82,y:room.y+room.h*.24,rot:145,pow:70,temp:5600,beam:35,lumens:65000});addLight({name:"Forza 500B",x:room.x+room.w*.78,y:room.y+room.h*.82,rot:225,pow:35,temp:3200,beam:50,lumens:40000})}
+else if(kind==="night"){addLight({name:"DLED4",x:room.x+room.w*.16,y:room.y+room.h*.12,rot:40,pow:100,temp:2700,beam:24,lumens:6000});addLight({name:"Fresnel 2 kW",x:room.x+room.w*.88,y:room.y+room.h*.85,rot:235,pow:55,temp:3200,beam:28,lumens:110000})}
+else if(kind==="window"){addLight({name:"SkyPanel S60-C",x:room.x+room.w*.5,y:room.y+16,rot:90,pow:100,temp:5600,beam:110,lumens:12000});addLight({name:"Celeb 450 DMX",x:room.x+room.w*.62,y:room.y+room.h*.7,rot:200,pow:45,temp:4300,beam:80,lumens:8000})}
+selected=lights[0]||null;syncControls();draw()}
+function draw(){const w=Wpx(),h=430;ctx.clearRect(0,0,w,h);ctx.fillStyle="#0a0a12";ctx.fillRect(0,0,w,h);
+ctx.strokeStyle="rgba(255,255,255,.045)";ctx.lineWidth=1;ctx.beginPath();for(let x=room.x;x<=room.x+room.w;x+=34){ctx.moveTo(x,room.y);ctx.lineTo(x,room.y+room.h)}for(let y=room.y;y<=room.y+room.h;y+=34){ctx.moveTo(room.x,y);ctx.lineTo(room.x+room.w,y)}ctx.stroke();
+const fg=ctx.createLinearGradient(room.x,room.y,room.x+room.w,room.y+room.h);fg.addColorStop(0,"#14141f");fg.addColorStop(1,"#101018");ctx.fillStyle=fg;ctx.fillRect(room.x,room.y,room.w,room.h);
+const wg=ctx.createLinearGradient(room.x+room.w*.35,room.y,room.x+room.w*.65,room.y+room.h*.7);wg.addColorStop(0,"rgba(160,210,255,.16)");wg.addColorStop(1,"rgba(160,210,255,0)");ctx.fillStyle=wg;ctx.fillRect(room.x+room.w*.35,room.y,room.w*.3,room.h*.7);
+lights.forEach(l=>{const a=(l.rot-90)*Math.PI/180,half=l.beam*Math.PI/360,len=210,c1=tempColor(l.temp),al=.34*(l.pow/100);const g=ctx.createRadialGradient(l.x,l.y,8,l.x,l.y,len);g.addColorStop(0,c1+al+")");g.addColorStop(1,c1+"0)");ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.arc(l.x,l.y,len,a-half,a+half);ctx.closePath();ctx.fill();ctx.strokeStyle=c1+(al*.7)+")";ctx.stroke()});
+ctx.fillStyle="rgba(125,216,200,.10)";ctx.beginPath();ctx.moveTo(cam.x,cam.y);ctx.arc(cam.x,cam.y,room.w*.62,-.42,.42);ctx.closePath();ctx.fill();
+ctx.strokeStyle="rgba(125,216,200,.5)";ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);
+ctx.fillStyle="#7dd8c8";ctx.beginPath();ctx.arc(cam.x,cam.y,9,0,7);ctx.fill();ctx.fillStyle="#04231d";ctx.font="bold 10px Segoe UI";ctx.textAlign="center";ctx.fillText("CAM",cam.x,cam.y+3.5);
+ctx.strokeStyle="#e8e2d4";ctx.lineWidth=7;ctx.lineJoin="round";ctx.strokeRect(room.x,room.y,room.w,room.h);
+ctx.strokeStyle="#8fd0ff";ctx.beginPath();ctx.moveTo(room.x+room.w*.35,room.y);ctx.lineTo(room.x+room.w*.65,room.y);ctx.stroke();
+ctx.fillStyle="#8fd0ff";ctx.font="700 10px Segoe UI";ctx.textAlign="center";ctx.fillText("ОКНО",room.x+room.w*.5,room.y-12);
+ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(room.x,room.y+room.h+26);ctx.lineTo(room.x+170,room.y+room.h+26);ctx.stroke();
+ctx.fillStyle="rgba(255,255,255,.55)";ctx.font="11px Segoe UI";ctx.textAlign="left";ctx.fillText("5 м",room.x+72,room.y+room.h+42);
+ctx.fillStyle="#ff6b5e";ctx.beginPath();ctx.arc(actor.x,actor.y,15,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.font="bold 9px Segoe UI";ctx.textAlign="center";ctx.fillText("★",actor.x,actor.y+3);
+ctx.fillStyle="rgba(255,107,94,.9)";ctx.font="700 10px Segoe UI";ctx.fillText("АКТЁР",actor.x,actor.y-22);
+lights.forEach(l=>{const sel=l===selected;ctx.save();ctx.translate(l.x,l.y);ctx.rotate((l.rot-90)*Math.PI/180);ctx.fillStyle=sel?"#ffb454":"#d8d2c4";ctx.shadowColor="rgba(255,170,70,.8)";ctx.shadowBlur=sel?22:10;ctx.beginPath();ctx.moveTo(0,-13);ctx.lineTo(10,9);ctx.lineTo(-10,9);ctx.closePath();ctx.fill();ctx.restore();
+if(sel){ctx.strokeStyle="rgba(255,180,84,.95)";ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(l.x,l.y,21,0,7);ctx.stroke()}
+ctx.fillStyle="rgba(244,241,234,.92)";ctx.font="700 10px Segoe UI";ctx.textAlign="center";ctx.fillText(l.name,l.x,l.y+32)});
+if(!lights.length){ctx.fillStyle="rgba(255,255,255,.4)";ctx.font="600 13px Segoe UI";ctx.textAlign="center";ctx.fillText("Пустая локация — нажмите «Интервью» или добавьте прибор слева",w/2,h/2)}
+updateLux()}
+function luxAtActor(){let s=0;lights.forEach(l=>{const d=Math.hypot(l.x-actor.x,l.y-actor.y)/34,a=Math.atan2(actor.y-l.y,actor.x-l.x),la=(l.rot-90)*Math.PI/180;let diff=Math.abs(((a-la+Math.PI*3)%(Math.PI*2))-Math.PI);if(d>0.2&&diff<=l.beam*Math.PI/360)s+=l.lumens*(l.pow/100)/(4*Math.PI*d*d)});return s}
+function updateLux(){const lux=luxAtActor(),el=document.getElementById("luxVal");if(!el)return;el.textContent=fmt(Math.round(lux))+" лк";
+const ev=Math.log2(Math.max(1,lux)/2.5)+Math.log2(100/800),f=Math.pow(2,ev/2)/Math.sqrt(50/3.2);
+document.getElementById("fstopVal").innerHTML=lux>5?("Диафрагма ≈ <b>T"+clamp(f,1.2,22).toFixed(1)+"</b> · ISO 800"):('<span style="color:var(--red)">Темно — нет света на актёре</span>');
+document.getElementById("selInfo").textContent=selected?("Выбран: "+selected.name):"Выберите прибор на плане"}
+function syncControls(){if(!selected)return;const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v};set("rot",selected.rot);set("pow",selected.pow);set("temp",selected.temp);set("beam",selected.beam);
+document.getElementById("rotVal").textContent=selected.rot+"°";document.getElementById("powVal").textContent=selected.pow+"%";document.getElementById("tempVal").textContent=selected.temp+"K";document.getElementById("beamVal").textContent=selected.beam+"°"}
+["rot","pow","temp","beam"].forEach(id=>{document.getElementById(id).addEventListener("input",e=>{if(!selected)return;const m={rot:"rotVal",pow:"powVal",temp:"tempVal",beam:"beamVal"},s={rot:"°",pow:"%",temp:"K",beam:"°"};selected[id]=+e.target.value;document.getElementById(m[id]).textContent=e.target.value+s[id];draw()})});
+function pos(e){const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function pick(p){for(let i=lights.length-1;i>=0;i--){if(Math.hypot(lights[i].x-p.x,lights[i].y-p.y)<26)return lights[i]}return null}
+cv.addEventListener("pointerdown",e=>{const l=pick(pos(e));if(l){selected=l;drag={l,dx:l.x-pos(e).x,dy:l.y-pos(e).y};syncControls();try{cv.setPointerCapture(e.pointerId)}catch(_){}}draw()});
+cv.addEventListener("pointermove",e=>{if(!drag)return;const p=pos(e);drag.l.x=clamp(p.x+drag.dx,room.x+14,room.x+room.w-14);drag.l.y=clamp(p.y+drag.dy,room.y+14,room.y+room.h-14);draw()});
+cv.addEventListener("pointerup",()=>drag=null);cv.addEventListener("pointercancel",()=>drag=null);
+document.getElementById("addSky").addEventListener("click",()=>{addLightByModel("SkyPanel S60-C");toast("✓ SkyPanel S60-C добавлен — тяните его по плану")});
+document.getElementById("addFres").addEventListener("click",()=>{addLightByModel("Fresnel 2 kW");toast("✓ Fresnel 2 kW добавлен")});
+document.getElementById("addSpot").addEventListener("click",()=>{addLightByModel("Forza 500B");toast("✓ LED Spot добавлен")});
+document.getElementById("delLight").addEventListener("click",()=>{if(!selected){toast("Сначала выберите прибор на плане");return}const n=selected.name;lights=lights.filter(l=>l!==selected);selected=lights[0]||null;syncControls();draw();toast("🗑 «"+n+"» удалён")});
+document.querySelectorAll(".preset").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".preset").forEach(x=>x.classList.toggle("on",x===b));preset(b.dataset.preset)}));
+document.querySelectorAll("[data-tool]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("sel",x===b));const t=b.dataset.tool;
+if(t==="light"){addLightByModel("SkyPanel S60-C");toast("💡 Прибор на плане — настройте его справа")}
+else if(t==="wall")toast("🧱 В полной версии: стена строится двумя кликами (W)");
+else if(t==="actor")toast("🎬 Актёр уже на плане — свет считается именно по нему");
+else if(t==="camera")toast("🎥 Конус камеры показан бирюзовым пунктиром");
+else toast("✋ Тяните приборы мышью или пальцем")}));
+fitCanvas();layout();preset("interview");
+addEventListener("resize",()=>{fitCanvas();layout();lights.forEach(l=>{l.x=clamp(l.x,room.x+14,room.x+room.w-14);l.y=clamp(l.y,room.y+14,room.y+room.h-14)});draw()});
+setInterval(()=>{if(document.querySelector('[data-page="/"].on'))draw()},2400);
+route();
+</script>
+<script>
+/* ================= v2: particles, futurist motion, 3D view =================
+   Ссылается на состояние 2D-демо (lights/selected/room/actor/cam, syncControls)
+   из основного скрипта — 2D-план и 3D-вид работают с одними и теми же приборами. */
+(function(){
+"use strict";
+const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $=s=>document.querySelector(s);
+
+/* --- прогресс скролла --- */
+const prog=document.getElementById("scrollProg");
+addEventListener("scroll",()=>{const h=document.documentElement;prog.style.transform="scaleX("+(h.scrollTop/Math.max(1,h.scrollHeight-h.clientHeight))+")";},{passive:true});
+
+/* --- свечение за курсором (инерция) --- */
+const glow=document.getElementById("cursorGlow");let gx=innerWidth/2,gy=innerHeight/3,tx=gx,ty=gy;
+addEventListener("pointermove",e=>{tx=e.clientX;ty=e.clientY;},{passive:true});
+
+/* --- hero: анимация слов заголовка --- */
+const h1=document.querySelector('[data-page="/"] h1');
+if(h1&&!REDUCED){
+  let wi=0;
+  (function walk(node){
+    [...node.childNodes].forEach(n=>{
+      if(n.nodeType===3){
+        const frag=document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach(part=>{
+          if(!part)return;
+          if(/^\s+$/.test(part)){frag.appendChild(document.createTextNode(" "));}
+          else{const s=document.createElement("span");s.className="word";s.style.animationDelay=(wi++*70)+"ms";s.textContent=part;frag.appendChild(s);}
+        });
+        node.replaceChild(frag,n);
+      }else if(n.nodeType===1&&n.tagName!=="BR")walk(n);
+    });
+  })(h1);
+}
+
+/* --- stagger для reveal-карточек --- */
+document.querySelectorAll(".grid,.fix-grid").forEach(g=>{
+  [...g.children].forEach((c,i)=>{c.style.transitionDelay=((i%3)*90)+"ms";});
+});
+
+/* --- 3D-tilt карточек --- */
+if(!REDUCED&&matchMedia("(pointer:fine)").matches){
+  document.addEventListener("pointermove",e=>{
+    const c=e.target.closest&&e.target.closest(".card,.fix");
+    document.querySelectorAll(".card.tilting,.fix.tilting").forEach(x=>{if(x!==c){x.classList.remove("tilting");x.style.transform="";}});
+    if(!c)return;const r=c.getBoundingClientRect();
+    const px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;
+    c.classList.add("tilting");
+    c.style.transform=`translateY(-4px) perspective(800px) rotateY(${px*7}deg) rotateX(${-py*7}deg)`;
+  },{passive:true});
+}
+
+/* --- частицы: 2 слоя (пыль + нити), пауза вне экрана/вкладки, тумблер --- */
+const pc=$("#fxParticles"),pctx=pc.getContext("2d");
+let PW=0,PH=0,particles=[],fxOn=!REDUCED,onScreen=true;
+function sizeParticles(){
+  const dpr=Math.min(1.5,devicePixelRatio||1);
+  PW=innerWidth;PH=innerHeight;pc.width=PW*dpr;pc.height=PH*dpr;pctx.setTransform(dpr,0,0,dpr,0,0);
+  const N=Math.min(95,Math.floor(PW*PH/16000));
+  particles=Array.from({length:N},(_,i)=>({
+    x:Math.random()*PW,y:Math.random()*PH,
+    vx:(Math.random()-.5)*.35,vy:(Math.random()-.5)*.35-.08,
+    r:.7+Math.random()*1.9,layer:i%3,ph:Math.random()*6.28
+  }));
+}
+sizeParticles();addEventListener("resize",sizeParticles);
+const fxBtn=document.createElement("button");fxBtn.id="fxToggle";fxBtn.type="button";
+fxBtn.setAttribute("aria-pressed",String(fxOn));fxBtn.innerHTML="✦ Частицы <b>"+(fxOn?"вкл":"выкл")+"</b>";
+document.body.appendChild(fxBtn);
+fxBtn.classList.toggle("on",fxOn);
+fxBtn.addEventListener("click",()=>{fxOn=!fxOn;fxBtn.classList.toggle("on",fxOn);fxBtn.setAttribute("aria-pressed",String(fxOn));fxBtn.innerHTML="✦ Частицы <b>"+(fxOn?"вкл":"выкл")+"</b>";pc.style.display=fxOn?"block":"none";});
+if(!fxOn)pc.style.display="none";
+new IntersectionObserver(es=>es.forEach(e=>onScreen=e.isIntersecting)).observe(pc);
+function fxLoop(t){
+  requestAnimationFrame(fxLoop);
+  gx+=(tx-gx)*.08;gy+=(ty-gy)*.08;glow.style.left=gx+"px";glow.style.top=gy+"px";
+  if(!fxOn||document.hidden||!onScreen)return;
+  pctx.clearRect(0,0,PW,PH);
+  for(const p of particles){
+    p.x+=p.vx+(tx-p.x)*0.00006;p.y+=p.vy;
+    if(p.x<-10)p.x=PW+10;if(p.x>PW+10)p.x=-10;if(p.y<-10)p.y=PH+10;if(p.y>PH+10)p.y=-10;
+    const tw=.45+.55*Math.abs(Math.sin(t*.001+p.ph));
+    pctx.fillStyle=p.layer===0?`rgba(255,205,130,${.65*tw})`:(p.layer===1?`rgba(255,180,84,${.4*tw})`:`rgba(125,216,200,${.35*tw})`);
+    pctx.beginPath();pctx.arc(p.x,p.y,p.r,0,7);pctx.fill();
+  }
+  pctx.lineWidth=1;
+  for(let i=0;i<particles.length;i++)for(let j=i+1;j<particles.length;j++){
+    const a=particles[i],b=particles[j],dx=a.x-b.x,dy=a.y-b.y,d2=dx*dx+dy*dy;
+    if(d2<11500){pctx.strokeStyle=`rgba(255,180,84,${(1-Math.sqrt(d2)/107)*.16})`;pctx.beginPath();pctx.moveTo(a.x,a.y);pctx.lineTo(b.x,b.y);pctx.stroke();}
+  }
+}
+requestAnimationFrame(fxLoop);
+
+/* ================= 3D-ВИД (программный рендер по формам моделей пака) =================
+   Формы головок — по категориям Film Lighting Pack (docs/MODEL_PACK_REPORT.md):
+   01_tripod_stand/02_cstand — стойка; 04_led_panel — плоская панель;
+   03_fresnel — конусная головка; 06/07 spot — цилиндр.
+   Актёр — манекен (в приложении: CC0 Quaternius, см. web3d). */
+const stage=$(".stage");if(!stage)return;
+const bar=document.createElement("div");bar.className="viewbar";
+bar.innerHTML=`<button class="vbtn on" id="v2d" type="button">▦ План 2D</button><button class="vbtn" id="v3d" type="button">⬢ 3D-вид</button><button class="vbtn on" id="vRot" type="button">⟳ Автовращение</button>`;
+stage.prepend(bar);
+const c3=document.createElement("canvas");c3.id="view3d";c3.setAttribute("aria-label","3D-вид сцены: тяните, чтобы вращать");
+stage.appendChild(c3);
+const note=document.createElement("div");note.className="v3d-note";
+note.innerHTML="<b>Film Lighting Pack</b> · 184 модели<br>03_fresnel · 04_led_panel · 01_tripod_stand<br>Превью-схемы; GLB-конвертация — фаза B.";
+stage.appendChild(note);
+const hint=$(".stage-hint"),hintTxt=hint?hint.textContent:"";
+const g3=c3.getContext("2d");
+let mode3d=false,autoRot=!REDUCED;
+let yaw=-0.75,pitch=0.62,dist=13,drag3=null;
+const vRotBtn=document.getElementById("vRot");vRotBtn.classList.toggle("on",autoRot);
+function setMode3d(on){
+  mode3d=on;
+  document.getElementById("v2d").classList.toggle("on",!on);
+  document.getElementById("v3d").classList.toggle("on",on);
+  c3.style.display=on?"block":"none";note.style.display=on?"block":"none";
+  if(hint)hint.textContent=on?"✦ Тяните — вращение сцены · колесо — зум · клик по прибору — выбрать его":"✦ Тяните приборы мышью · выберите прибор и крутите поворот справа";
+  if(on){size3d();if(!selected&&lights[0]){selected=lights[0];syncControls();}}
+}
+document.getElementById("v2d").addEventListener("click",()=>setMode3d(false));
+document.getElementById("v3d").addEventListener("click",()=>setMode3d(true));
+vRotBtn.addEventListener("click",()=>{autoRot=!autoRot;vRotBtn.classList.toggle("on",autoRot);});
+function size3d(){const r=stage.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);c3.width=Math.max(320,r.width)*d;c3.height=430*d;g3.setTransform(d,0,0,d,0,0);}
+addEventListener("resize",()=>{if(mode3d)size3d();});
+const M=70; /* px плана = 1 м (масштаб сцены) */
+const toM=(px,py,h)=>[(px-room.x)/M,h||0,(py-room.y)/M];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const norm=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l];};
+const add=(a,b,s)=>[a[0]+b[0]*(s||1),a[1]+b[1]*(s||1),a[2]+b[2]*(s||1)];
+const rad=d=>d*Math.PI/180;
+let CAM=null;
+function project(p){
+  const r=sub(p,CAM.pos),x=dot(r,CAM.right),y=dot(r,CAM.up),z=dot(r,CAM.fwd);
+  if(z<0.15)return null;
+  const f=(430/2)/Math.tan(rad(26));
+  return{x:stage.clientWidth/2+x*f/z,y:430/2-y*f/z,z,s:f/z};
+}
+function draw3d(now){
+  const Wm=room.w/M,Hm=room.h/M,T=[Wm/2,0.9,Hm/2];
+  const pos=[T[0]+dist*Math.sin(yaw)*Math.cos(pitch),T[1]+dist*Math.sin(pitch),T[2]+dist*Math.cos(yaw)*Math.cos(pitch)];
+  const fwd=norm(sub(T,pos)),right=norm(cross(fwd,[0,1,0])),up=cross(right,fwd);
+  CAM={pos,fwd,right,up};
+  g3.clearRect(0,0,stage.clientWidth,430);
+  const THEME=window.__locTheme||"room";window.__headsGlow=[];
+  const bg=g3.createLinearGradient(0,0,0,430);
+  if(THEME==="street"){bg.addColorStop(0,"#070b16");bg.addColorStop(1,"#0a0d14");}
+  else if(THEME==="pavilion"){bg.addColorStop(0,"#10131a");bg.addColorStop(1,"#0b0d12");}
+  else{bg.addColorStop(0,"#0c0d16");bg.addColorStop(1,"#08080f");}
+  g3.fillStyle=bg;g3.fillRect(0,0,stage.clientWidth,430);
+  const faces=[];
+  const P=(pts,fill,stroke,lw,composite)=>faces.push({pts:pts.map(project),fill,stroke,lw,composite,depth:pts.reduce((s,p)=>s+(project(p)?.z||99),0)/pts.length});
+  const line=(a,b,color,width)=>faces.push({pts:[project(a),project(b)],fill:null,stroke:color,lw:width,line:true,depth:((project(a)?.z||99)+(project(b)?.z||99))/2});
+  /* пол + сетка */
+  P([[0,0,0],[Wm,0,0],[Wm,0,Hm],[0,0,Hm]],"#14141f","rgba(255,255,255,.18)",1);
+  for(let x=0;x<=Wm;x+=1)line([x,0.01,0],[x,0.01,Hm],"rgba(255,255,255,.05)",1);
+  for(let z=0;z<=Hm;z+=1)line([0,0.01,z],[Wm,0.01,z],"rgba(255,255,255,.05)",1);
+  /* задняя и левая стены (dollhouse) */
+  P([[0,0,0],[Wm,0,0],[Wm,2.7,0],[0,2.7,0]],"rgba(190,185,175,.16)","rgba(232,226,212,.55)",2);
+  P([[0,0,0],[0,0,Hm],[0,2.7,Hm],[0,2.7,0]],"rgba(190,185,175,.10)","rgba(232,226,212,.4)",2);
+  /* окно на задней стене */
+  P([[Wm*.35,.9,0],[Wm*.65,.9,0],[Wm*.65,2.2,0],[Wm*.35,2.2,0]],"rgba(140,200,255,.35)","#8fd0ff",2);
+  /* --- ТЕМЫ ЛОКАЦИЙ (пак: CityLocationPack / EpochHomes / фермы 49–61, фрострамы 09) --- */
+  if(THEME==="street"){
+    /* дорога по центру и тротуары */
+    P([[Wm*.22,0.012,0],[Wm*.78,0.012,0],[Wm*.78,0.012,Hm],[Wm*.22,0.012,Hm]],"#1a1d24",null,0);
+    for(let z=0.4;z<Hm;z+=1.6)line([Wm*.5,0.02,z],[Wm*.5,0.02,z+0.8],"rgba(240,220,150,.5)",2);
+    /* здания по бокам: фасады с окнами (EpochHomes-секции, схематично) */
+    const rnd=(i)=>{const v=Math.sin(i*127.1)*43758.5;return v-Math.floor(v);};
+    [-1,1].forEach(side=>{
+      const bx=side<0?-2.2:Wm+2.2;
+      for(let s=0;s<4;s++){
+        const z0=s*(Hm/4),bh=5.5+rnd(s*3+side)*3.5;
+        const face=side<0?[[bx,0,z0],[bx,0,z0+Hm/4],[bx,bh,z0+Hm/4],[bx,bh,z0]]:[[bx,0,z0+Hm/4],[bx,0,z0],[bx,bh,z0],[bx,bh,z0+Hm/4]];
+        P(face,"#12151d","rgba(180,190,210,.28)",1);
+        for(let fy=0.7;fy<bh-0.4;fy+=0.85)for(let fz=z0+0.5;fz<z0+Hm/4-0.4;fz+=0.9){
+          const lit=rnd(fy*7+fz*13+s)>0.45;
+          P([[bx, fy, fz],[bx, fy, fz+0.45],[bx, fy+0.55, fz+0.45],[bx, fy+0.55, fz]],lit?"rgba(255,205,120,.55)":"rgba(120,140,170,.18)",null,0);
+        }
+      }
+    });
+    /* деревья и фонари вдоль дороги */
+    for(let z=1;z<Hm;z+=2.6){
+      [.14,.86].forEach(fx=>{
+        const tx=Wm*fx,tz=z+((fx<.5)?0:.7);
+        line([tx,0,tz],[tx,1.7,tz],"#2c2620",3);
+        const cone=[];
+        for(let i=0;i<8;i++){const a=i/8*6.283;cone.push([tx+Math.cos(a)*0.75,2.55,tz+Math.sin(a)*0.75]);}
+        P(cone,"rgba(38,62,44,.85)","rgba(90,140,100,.3)",1);
+        P([[tx,1.7,tz],[tx+0.75,2.55,tz],[tx,3.1,tz],[tx-0.75,2.55,tz]],"rgba(44,70,50,.7)",null,0);
+      });
+    }
+    for(let z=1.6;z<Hm;z+=3.4){
+      [.05,.95].forEach(fx=>{
+        const lx=Wm*fx;
+        line([lx,0,z],[lx,3.4,z],"#3a3f47",2.5);
+        line([lx,3.4,z],[lx+(fx<.5?0.7:-0.7),3.45,z],"#3a3f47",2);
+        const lp=[];for(let i=0;i<10;i++){const a=i/10*6.283;lp.push([lx+(fx<.5?0.7:-0.7)+Math.cos(a)*0.8,0.02,z+Math.sin(a)*0.8]);}
+        P(lp,"rgba(255,190,110,.16)",null,0,"lighter");
+      });
+    }
+  }
+  if(THEME==="pavilion"){
+    /* циклорама: дуга на задней стене */
+    for(let i=0;i<9;i++){
+      const a1=i/9*Math.PI*0.48,a2=(i+1)/9*Math.PI*0.48;
+      const cx=Wm/2,r=Wm*0.42;
+      P([[cx-Math.cos(a1)*r,0,1.4-Math.sin(a1)*1.4],[cx-Math.cos(a2)*r,0,1.4-Math.sin(a2)*1.4],[cx-Math.cos(a2)*r,3.4,1.4-Math.sin(a2)*1.4],[cx-Math.cos(a1)*r,3.4,1.4-Math.sin(a1)*1.4]],"rgba(210,208,202,.13)","rgba(220,218,210,.22)",1);
+    }
+    /* фермы-конструктор над сценой: две продольные + поперечины (пак 49–61) */
+    [1.1,Wm-1.1].forEach(fx=>{
+      line([fx,4.6,0],[fx,4.6,Hm],"rgba(200,205,215,.75)",3);
+      line([fx,5.15,0],[fx,5.15,Hm],"rgba(200,205,215,.55)",2);
+      for(let z=0;z<=Hm;z+=1.1){
+        line([fx,4.6,z],[fx,5.15,z],"rgba(200,205,215,.5)",1.5);
+        if(z<Hm)line([fx,4.6,z],[fx,5.15,Math.min(Hm,z+1.1)],"rgba(200,205,215,.35)",1);
+      }
+      [0,Hm].forEach(z=>line([fx,5.15,z],[fx,6.2,z],"rgba(200,205,215,.4)",2));
+    });
+    for(let z=0.6;z<Hm;z+=2.2)line([1.1,4.9,z],[Wm-1.1,4.9,z],"rgba(200,205,215,.45)",2);
+    /* фрострамы 09a–c на стойках */
+    [[Wm*.18,Hm*.3],[Wm*.82,Hm*.62]].forEach(([fx,fz])=>{
+      line([fx,0,fz],[fx,1.5,fz],"#8a857a",2.5);
+      P([[fx-0.9,0.7,fz],[fx+0.9,0.7,fz],[fx+0.9,2.3,fz],[fx-0.9,2.3,fz]],"rgba(240,242,245,.16)","rgba(240,242,245,.45)",1.5);
+      line([fx-0.9,2.3,fz],[fx+0.9,0.7,fz],"rgba(240,242,245,.2)",1);
+    });
+    /* ворота павильона на задней стене */
+    P([[Wm*.42,0,0],[Wm*.58,0,0],[Wm*.58,2.6,0],[Wm*.42,2.6,0]],"rgba(150,160,175,.22)","rgba(200,205,215,.5)",1.5);
+  }
+  /* пятна света на полу */
+  lights.forEach(l=>{
+    if(l.pow<=0)return;
+    const head=headPos(l),dir=lightDir(l);
+    if(dir[1]>=-0.05)return;
+    const t=head[1]/-dir[1],pool=add(head,dir,t);
+    const pr=Math.tan(rad(l.beam/2))*head[1]*0.9+0.4,pts=[];
+    for(let i=0;i<14;i++){const a=i/14*6.283;pts.push([pool[0]+Math.cos(a)*pr,0.02,pool[2]+Math.sin(a)*pr]);}
+    P(pts,tempColor(l.temp)+(0.20*(l.pow/100))+")",null,0,"lighter");
+  });
+  /* актёр-манекен */
+  drawActor(P,line);
+  /* приборы: стойка + головка по типу модели пака */
+  const labels=[];
+  lights.forEach(l=>{
+    const hp=headPos(l),dir=lightDir(l),sel=l===selected;
+    /* тень на полу */
+    const shpts=[];for(let i=0;i<12;i++){const a=i/12*6.283;shpts.push([hp[0]+Math.cos(a)*0.45,0.015,hp[2]+Math.sin(a)*0.45]);}
+    P(shpts,"rgba(0,0,0,.35)",null,0);
+    /* стойка 01_tripod_stand */
+    line([hp[0],0,hp[2]],[hp[0],hp[1],hp[2]],sel?"#ffb454":"#9a958a",3);
+    for(let i=0;i<3;i++){const a=rad(l.rot)+i*2.09;line([hp[0],0,hp[2]],[hp[0]+Math.cos(a)*0.55,0,hp[2]+Math.sin(a)*0.55],"#8a857a",2.5);}
+    const front=add(hp,dir,0.22),rgt=norm(cross(dir,[0,1,0])),upv=norm(cross(rgt,dir));
+    const glow=tempColor(l.temp),bright=glow+(0.25+0.75*(l.pow/100))+")";
+    if(/panel|skypanel|celeb|gemini/i.test(l.name)){
+      const hw=0.42,hh=0.3;
+      const c=[add(add(front,rgt,-hw),upv,-hh),add(add(front,rgt,hw),upv,-hh),add(add(front,rgt,hw),upv,hh),add(add(front,rgt,-hw),upv,hh)];
+      P(c,bright,sel?"#ffb454":"rgba(255,255,255,.35)",sel?2:1);
+      const back=c.map(p=>add(p,dir,-0.09));
+      P(back,"#24242c","rgba(255,255,255,.2)",1);
+    }else{
+      const n=10,fc=[],bc=[];
+      for(let i=0;i<n;i++){const a=i/n*6.283,ra=0.02,rb=0.24;
+        fc.push(add(add(front,rgt,Math.cos(a)*ra),upv,Math.sin(a)*ra));
+        bc.push(add(add(hp,rgt,Math.cos(a)*rb),upv,Math.sin(a)*rb));}
+      P(bc,"#2b2b33","rgba(255,255,255,.25)",1);
+      P(fc,bright,sel?"#ffb454":"rgba(255,255,255,.35)",sel?2:1);
+      line(bc[0],fc[0],"rgba(255,255,255,.25)",1);line(bc[Math.floor(n/2)],fc[Math.floor(n/2)],"rgba(255,255,255,.25)",1);
+    }
+    if(sel){const sp=project(hp);if(sp)faces.push({pts:[sp],ring:true,depth:sp.z-0.01});}
+    const lp=project([hp[0],hp[1]+0.55,hp[2]]);if(lp)labels.push({x:lp.x,y:lp.y,t:l.name,c:sel?"#ffb454":"rgba(244,241,234,.9)"});
+    /* конус света: объёмный луч с полутенью (слои: внешняя дымка → ядро → ось) */
+    if(l.pow>0){
+      const apex=front,len=3.6+1.8*(l.pow/100),base=add(front,dir,len);
+      const u2=norm(cross(dir,rgt));
+      const ringPts=(sc)=>{const rr=Math.tan(rad(l.beam/2))*len*sc,pts=[];for(let i=0;i<14;i++){const a=i/14*6.283;pts.push(add(add(base,rgt,Math.cos(a)*rr),u2,Math.sin(a)*rr));}return pts;};
+      const pa=project(apex),pb=project(base);
+      const layer=(sc,a0,a1,strokeA)=>{
+        const pts=ringPts(sc).map(project);
+        if(!pa||!pb||pts.some(p=>!p))return;
+        const grd=g3.createLinearGradient(pa.x,pa.y,pb.x,pb.y);
+        grd.addColorStop(0,tempColor(l.temp)+(a0*(l.pow/100))+")");
+        grd.addColorStop(1,tempColor(l.temp)+(a1*(l.pow/100))+")");
+        faces.push({pts:[pa,...pts],fill:grd,stroke:tempColor(l.temp)+(strokeA*(l.pow/100))+")",lw:1,depth:pb.z,composite:"lighter"});
+      };
+      layer(1.0,0.16,0.0,0.20);   /* полутень */
+      layer(0.68,0.24,0.02,0.25); /* тело луча */
+      layer(0.38,0.34,0.05,0.3);  /* ядро */
+      if(pa&&pb)faces.push({pts:[pa,pb],fill:null,stroke:tempColor(l.temp)+(0.5*(l.pow/100))+")",lw:1.4,line:true,depth:pb.z-0.02,composite:"lighter"});
+      const fp=project(front);if(fp)window.__headsGlow.push({x:fp.x,y:fp.y,s:fp.s,temp:l.temp,pow:l.pow/100});
+    }
+  });
+  faces.sort((a,b)=>b.depth-a.depth);
+  for(const f of faces){
+    g3.save();if(f.composite)g3.globalCompositeOperation=f.composite;
+    if(f.ring){g3.strokeStyle="#ffb454";g3.lineWidth=2;g3.beginPath();g3.arc(f.pts[0].x,f.pts[0].y,26+3*Math.sin(now*.005),0,7);g3.stroke();g3.restore();continue;}
+    const pts=f.pts;if(pts.some(p=>!p))continue;
+    g3.beginPath();g3.moveTo(pts[0].x,pts[0].y);for(let i=1;i<pts.length;i++)g3.lineTo(pts[i].x,pts[i].y);
+    if(!f.line)g3.closePath();
+    if(f.fill){g3.fillStyle=f.fill;g3.fill();}
+    if(f.stroke){g3.strokeStyle=f.stroke;g3.lineWidth=f.lw||1;g3.stroke();}
+    g3.restore();
+  }
+  /* свечение линз приборов */
+  g3.save();g3.globalCompositeOperation="lighter";
+  (window.__headsGlow||[]).forEach(h=>{
+    const R=Math.max(14,34*h.s*h.pow+10*h.s);
+    const rg=g3.createRadialGradient(h.x,h.y,0,h.x,h.y,R);
+    rg.addColorStop(0,tempColor(h.temp)+(0.55*h.pow)+")");rg.addColorStop(0.35,tempColor(h.temp)+(0.22*h.pow)+")");rg.addColorStop(1,tempColor(h.temp)+"0)");
+    g3.fillStyle=rg;g3.beginPath();g3.arc(h.x,h.y,R,0,7);g3.fill();
+  });
+  g3.restore();
+  g3.font="700 11px Segoe UI";g3.textAlign="center";
+  labels.forEach(L=>{g3.fillStyle=L.c;g3.fillText(L.t,L.x,L.y);});
+  const ap=project([actor.x? (actor.x-room.x)/M:0,2.05,actor.y?(actor.y-room.y)/M:0]);
+  if(ap){g3.fillStyle="#ff8a7a";g3.fillText("АКТЁР",ap.x,ap.y);}
+  g3.fillStyle="rgba(255,255,255,.45)";g3.font="600 11px Segoe UI";g3.textAlign="left";
+  const Wm2=room.w/M;g3.fillText("3D · комната ≈ "+Wm2.toFixed(0)+"×"+(room.h/M).toFixed(0)+" м · приборы: "+lights.length,Wm2?14:14,418);
+}
+function headPos(l){const h=/panel|skypanel|celeb|gemini/i.test(l.name)?1.9:1.6;const m=toM(l.x,l.y);return[m[0],h,m[2]];}
+function lightDir(l){const r=rad(l.rot),tilt=-0.55;return norm([Math.cos(r)*Math.cos(tilt),Math.sin(tilt),Math.sin(r)*Math.cos(tilt)]);}
+function drawActor(P,line){
+  const m=toM(actor.x,actor.y),[x,,z]=m;
+  const hip=[x,0.98,z],neck=[x,1.42,z],headC=[x,1.63,z];
+  const side=0.21;
+  /* торс */
+  P([[x-side,0.98,z],[x+side,0.98,z],[x+side*0.85,1.44,z],[x-side*0.85,1.44,z]],"#b7b0a2","rgba(255,255,255,.25)",1);
+  /* ноги и руки — манекен CC0-стиля */
+  const limb=(a,b,c)=>{line(a,b,"#c9c2b2",5);line(b,c,"#bfb8a8",4);};
+  limb([x-side*0.5,0.98,z],[x-side*0.55,0.5,z],[x-side*0.6,0.03,z]);
+  limb([x+side*0.5,0.98,z],[x+side*0.6,0.5,z],[x+side*0.62,0.03,z]);
+  limb([x-side*0.85,1.42,z],[x-side-0.08,1.05,z],[x-side-0.02,0.78,z]);
+  limb([x+side*0.85,1.42,z],[x+side+0.08,1.05,z],[x+side+0.02,0.78,z]);
+  const hp=project(headC);
+  if(hp){g3.fillStyle="#d9c6a5";g3.beginPath();g3.arc(hp.x,hp.y,Math.max(4,0.115*hp.s),0,7);g3.fill();g3.strokeStyle="rgba(0,0,0,.25)";g3.stroke();}
+  const sh=[];for(let i=0;i<12;i++){const a=i/12*6.283;sh.push([x+Math.cos(a)*0.42,0.015,z+Math.sin(a)*0.32]);}
+  P(sh,"rgba(0,0,0,.35)",null,0);
+}
+let last3=-1;
+function loop3d(now){
+  requestAnimationFrame(loop3d);
+  if(!mode3d||document.hidden)return;
+  if(autoRot&&!drag3)yaw+=0.0035;
+  draw3d(now);last3=now;
+}
+requestAnimationFrame(loop3d);
+/* --- управление 3D --- */
+c3.addEventListener("pointerdown",e=>{drag3={x:e.clientX,y:e.clientY,moved:false};try{c3.setPointerCapture(e.pointerId)}catch(_){}});
+c3.addEventListener("pointermove",e=>{
+  if(!drag3)return;const dx=e.clientX-drag3.x,dy=e.clientY-drag3.y;
+  if(Math.hypot(dx,dy)>3)drag3.moved=true;
+  yaw-=dx*0.008;pitch=clamp(pitch+dy*0.006,0.18,1.25);drag3.x=e.clientX;drag3.y=e.clientY;
+});
+c3.addEventListener("pointerup",e=>{
+  if(drag3&&!drag3.moved){
+    const r=c3.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+    let best=null,bd=36;
+    lights.forEach(l=>{const p=project(headPos(l));if(!p)return;const d=Math.hypot(p.x-mx,p.y-my);if(d<bd){bd=d;best=l;}});
+    if(best){selected=best;syncControls();toast("✓ Выбран: "+best.name);}
+  }
+  drag3=null;
+});
+c3.addEventListener("wheel",e=>{e.preventDefault();dist=clamp(dist*Math.exp(e.deltaY*0.001),5,30);},{passive:false});
+})();
+</script>
+<script>
+/* ================= v3: премиум-минимум + экскурсия + локации ================= */
+(function(){
+"use strict";
+const REDUCED=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $=s=>document.querySelector(s);
+/* визуальный шум — выключить: частицы по умолчанию молчат */
+const fb=document.getElementById("fxToggle");if(fb&&!document.getElementById("fxParticles").style.display)fb.click();
+/* иконки-эмодзи → строгие номера 01 02 03 */
+document.querySelectorAll(".card").forEach((c,i)=>{
+  const ic=c.querySelector(".ic");if(ic)ic.textContent=String(i+1).padStart(2,"0");
+});
+
+/* --- Локации 3D: интерьер / улица / павильон с фермами --- */
+window.__locTheme="room";
+const bar=$(".viewbar");
+const sel=document.createElement("select");sel.className="locSel";sel.id="locSel";
+sel.setAttribute("aria-label","Локация 3D-вида");
+sel.innerHTML=`<option value="room">Интерьер</option><option value="street">Улица</option><option value="pavilion">Павильон · фермы</option>`;
+if(bar)bar.appendChild(sel);
+function applyTheme(t){
+  window.__locTheme=t;sel.value=t;
+  const note=$(".v3d-note");
+  const names={room:"<b>Интерьер</b> · 05×04 м<br>03_fresnel · 04_led_panel · 01_tripod_stand",
+    street:"<b>Улица</b> · ночь<br>CityLocationPack: здания, деревья, фонари",
+    pavilion:"<b>Павильон</b> · фермы 49–61<br>Циклорама · фрострамы 09a–c на стойках"};
+  if(note)note.innerHTML=names[t]+"<br>Превью-схемы; GLB — фаза B.";
+  if(t==="street"){document.querySelectorAll(".preset").forEach(x=>x.classList.toggle("on",x.dataset.preset==="night"));preset("night");}
+  else if(t==="pavilion"){
+    document.querySelectorAll(".preset").forEach(x=>x.classList.remove("on"));
+    lights.length=0;
+    addLight({name:"SkyPanel S60-C",x:room.x+room.w*.5,y:room.y+room.h*.16,rot:80,pow:90,temp:5600,beam:95,lumens:12000});
+    addLight({name:"LS 600d Pro",x:room.x+room.w*.14,y:room.y+room.h*.3,rot:30,pow:80,temp:5600,beam:32,lumens:65000});
+    addLight({name:"Fresnel 2 kW",x:room.x+room.w*.86,y:room.y+room.h*.68,rot:205,pow:70,temp:3200,beam:30,lumens:110000});
+    if(typeof syncControls==="function")syncControls();draw();
+  }
+  else{document.querySelectorAll(".preset").forEach(x=>x.classList.toggle("on",x.dataset.preset==="interview"));preset("interview");}
+}
+sel.addEventListener("change",()=>{
+  applyTheme(sel.value);
+  const v3=document.getElementById("v3d");if(v3&&locIs2d())v3.click();
+  toast("Локация: "+sel.options[sel.selectedIndex].text);
+});
+function locIs2d(){const c=document.getElementById("view3d");return !c||c.style.display==="none";}
+
+/* --- ЭКСКУРСИЯ: ведёт человека за руку и сама двигает демо --- */
+const ring=document.createElement("div");ring.id="tourRing";document.body.appendChild(ring);
+const tourBar=document.createElement("div");tourBar.id="tourBar";tourBar.setAttribute("role","dialog");tourBar.setAttribute("aria-label","Экскурсия по Gaffer's Pad");
+tourBar.innerHTML=`<div class="tk" id="tourK">Экскурсия · 1/5</div><h3 id="tourT"></h3><p id="tourP"></p>
+<div class="trow"><button class="tour-ghost" id="tourSkip" type="button">Пропустить ✕</button><button class="tour-ghost" id="tourBack" type="button">← Назад</button><div class="tp"><i id="tourProg"></i></div><button class="tour-next" id="tourNext" type="button">Дальше →</button></div>`;
+document.body.appendChild(tourBar);
+const tourBtn=document.createElement("button");tourBtn.className="btn btn-ghost";tourBtn.type="button";
+tourBtn.innerHTML="▶ Экскурсия · 30 секунд";
+const cta=$(".hero-cta");if(cta)cta.appendChild(tourBtn);
+let step=0,tourTimer=null,tourAdded=false,tourTween=null;
+function faceActorTween(){
+  const l=selected||lights[0];if(!l)return;selected=l;
+  const target=((Math.atan2(actor.y-l.y,actor.x-l.x)*180/Math.PI)+360)%360;
+  let from=l.rot;let d=((target-from+540)%360)-180;
+  const t0=performance.now(),dur=REDUCED?1:1100;
+  cancelAnimationFrame(tourTween);
+  (function tw(t){
+    const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3);
+    l.rot=((from+d*e)%360+360)%360;l.pow=Math.min(100,l.pow+ (k<.5?2:2));
+    if(typeof syncControls==="function")syncControls();draw();
+    if(k<1)tourTween=requestAnimationFrame(tw);
+  })(t0);
+}
+const STEPS=[
+ {sel:"#demo",t:"Пустая комната",p:"Это план локации сверху. Красная точка — актёр. Его нужно осветить так, чтобы он жил в кадре. Сейчас — пусто.",a(){preset("empty");}},
+ {sel:".rail.right",t:"Ставим прибор",p:"Один клик — и на плане уже SkyPanel с настоящей фотометрией: люмены, угол луча, температура.",a(){if(!tourAdded){addLightByModel("SkyPanel S60-C");tourAdded=true;}else if(!selected&&lights[0]){selected=lights[0];syncControls();draw();}}},
+ {sel:".stage",t:"Направляем свет",p:"Смотрите: прибор сам поворачивается на актёра, а справа растёт освещённость в люксах и подсказка по диафрагме.",a(){faceActorTween();}},
+ {sel:".appframe",t:"Смотрим объёмно",p:"Так выглядит сцена в 3D: стойки, конусы света, павильон с фермами. Тяните мышью — камера крутится вокруг сцены.",a(){const v3=document.getElementById("v3d");if(v3)applyThemeAnd3d();}},
+ {sel:".presets",t:"И готово к смене",p:"Дальше — один клик: световая ведомость для рентала, план для площадки и DMX-патч для пульта. Недели предпродакшена — в один вечер.",a(){const v2=document.getElementById("v2d");if(v2)v2.click();}}
+];
+function applyThemeAnd3d(){
+  window.__locTheme="pavilion";sel.value="pavilion";
+  const note=$(".v3d-note");if(note)note.innerHTML="<b>Павильон</b> · фермы 49–61<br>Циклорама · фрострамы 09a–c на стойках<br>Превью-схемы; GLB — фаза B.";
+  const v3=document.getElementById("v3d");if(v3)v3.click();
+}
+function placeRing(el){
+  if(!el){ring.style.display="none";return;}
+  const r=el.getBoundingClientRect(),pad=10;
+  ring.style.display="block";
+  ring.style.left=(r.left-pad)+"px";ring.style.top=(r.top-pad)+"px";
+  ring.style.width=(r.width+pad*2)+"px";ring.style.height=(r.height+pad*2)+"px";
+}
+function showStep(i){
+  step=Math.max(0,Math.min(STEPS.length-1,i));
+  const s=STEPS[step];
+  $("#tourK").textContent="Экскурсия · "+(step+1)+"/"+STEPS.length;
+  $("#tourT").textContent=s.t;$("#tourP").textContent=s.p;
+  $("#tourNext").textContent=step===STEPS.length-1?"Готово ✓":"Дальше →";
+  $("#tourBack").style.visibility=step===0?"hidden":"visible";
+  s.a&&s.a();
+  const el=$(s.sel);
+  if(el)el.scrollIntoView({behavior:REDUCED?"auto":"smooth",block:"center"});
+  setTimeout(()=>placeRing(el),REDUCED?60:520);
+  const prog=$("#tourProg");prog.style.transition="none";prog.style.width="0";
+  void prog.offsetWidth;prog.style.transition="width 6s linear";prog.style.width="100%";
+  clearTimeout(tourTimer);
+  if(!REDUCED)tourTimer=setTimeout(()=>{step<STEPS.length-1?showStep(step+1):endTour(true);},6200);
+}
+function endTour(done){
+  clearTimeout(tourTimer);cancelAnimationFrame(tourTween);
+  tourBar.classList.remove("on");ring.style.display="none";
+  if(done)toast("🎬 Экскурсия окончена — теперь попробуйте сами: тяните приборы");
+}
+function startTour(){
+  if(location.hash!=="#/"&&location.hash!=="")location.hash="#/";
+  tourAdded=false;
+  setTimeout(()=>{tourBar.classList.add("on");showStep(0);},120);
+}
+tourBtn.addEventListener("click",startTour);
+$("#tourNext").addEventListener("click",()=>step<STEPS.length-1?showStep(step+1):endTour(true));
+$("#tourBack").addEventListener("click",()=>showStep(step-1));
+$("#tourSkip").addEventListener("click",()=>endTour(false));
+addEventListener("resize",()=>{if(tourBar.classList.contains("on"))placeRing($(STEPS[step].sel));});
+addEventListener("keydown",e=>{
+  if(!tourBar.classList.contains("on"))return;
+  if(e.key==="Escape")endTour(false);
+  if(e.key==="ArrowRight")$("#tourNext").click();
+  if(e.key==="ArrowLeft")showStep(step-1);
+});
+})();
+</script>
+</body></html>

@@ -1,7 +1,16 @@
 import 'dart:math' as math;
 
-/// Маршрут актёра (Этап 4): точки на плане с временем прибытия, паузами
+/// Маршрут актёра (Этап 4, R3): точки на плане с временем прибытия, паузами
 /// и необязательным явным направлением взгляда в точке.
+const String actorSegmentSmooth = 'smooth';
+const String actorSegmentLinear = 'linear';
+const String actorSegmentEaseEnds = 'easeEnds';
+
+String actorSegmentLabel(String mode) => switch (mode) {
+      actorSegmentLinear => 'Линейно',
+      actorSegmentEaseEnds => 'С замедлением на концах',
+      _ => 'Плавно сквозь точки',
+    };
 class PathPoint {
   final String id;
   final double x;
@@ -16,6 +25,9 @@ class PathPoint {
   /// Явное направление взгляда в точке, градусы; null — смотреть по ходу движения.
   final double? rotation;
 
+  /// Режим кривой отрезка от этой точки к следующей (R3).
+  final String segmentMode;
+
   const PathPoint({
     required this.id,
     required this.x,
@@ -23,6 +35,7 @@ class PathPoint {
     required this.time,
     this.pauseAfter = 0,
     this.rotation,
+    this.segmentMode = actorSegmentSmooth,
   });
 
   PathPoint copyWith({
@@ -33,6 +46,7 @@ class PathPoint {
     double? pauseAfter,
     double? rotation,
     bool clearRotation = false,
+    String? segmentMode,
   }) =>
       PathPoint(
         id: id ?? this.id,
@@ -41,6 +55,7 @@ class PathPoint {
         time: time ?? this.time,
         pauseAfter: pauseAfter ?? this.pauseAfter,
         rotation: clearRotation ? null : rotation ?? this.rotation,
+        segmentMode: segmentMode ?? this.segmentMode,
       );
 
   Map<String, dynamic> toJson() => {
@@ -50,6 +65,7 @@ class PathPoint {
         'time': time,
         if (pauseAfter != 0) 'pause': pauseAfter,
         if (rotation != null) 'rotation': rotation,
+        if (segmentMode != actorSegmentSmooth) 'segmentMode': segmentMode,
       };
 
   factory PathPoint.fromJson(Map<String, dynamic> json) => PathPoint(
@@ -59,6 +75,11 @@ class PathPoint {
         time: (json['time'] as num? ?? 0).toDouble(),
         pauseAfter: (json['pause'] as num? ?? 0).toDouble(),
         rotation: (json['rotation'] as num?)?.toDouble(),
+        segmentMode: switch (json['segmentMode'] as String?) {
+          actorSegmentLinear => actorSegmentLinear,
+          actorSegmentEaseEnds => actorSegmentEaseEnds,
+          _ => actorSegmentSmooth,
+        },
       );
 
   @override
@@ -69,10 +90,12 @@ class PathPoint {
       y == other.y &&
       time == other.time &&
       pauseAfter == other.pauseAfter &&
-      rotation == other.rotation;
+      rotation == other.rotation &&
+      segmentMode == other.segmentMode;
 
   @override
-  int get hashCode => Object.hash(id, x, y, time, pauseAfter, rotation);
+  int get hashCode =>
+      Object.hash(id, x, y, time, pauseAfter, rotation, segmentMode);
 }
 
 /// Путь одного актёра: упорядоченные точки маршрута.
@@ -130,6 +153,63 @@ List<PathPoint> retimePoints(List<PathPoint> points,
 }
 
 double normalizeDeg(double deg) => ((deg % 360) + 360) % 360;
+
+/// Длина отрезка i→i+1 в метрах.
+double segmentDistance(PathPoint a, PathPoint b) {
+  final dx = b.x - a.x;
+  final dy = b.y - a.y;
+  return math.sqrt(dx * dx + dy * dy);
+}
+
+/// Скорость отрезка i→i+1, м/с (расстояние / время движения без паузы).
+double segmentSpeed(List<PathPoint> pts, int i) {
+  if (i < 0 || i + 1 >= pts.length) return 0;
+  final depart = pts[i].time + pts[i].pauseAfter;
+  final span = pts[i + 1].time - depart;
+  if (span <= 0) return 0;
+  return segmentDistance(pts[i], pts[i + 1]) / span;
+}
+
+/// Задать скорость отрезка i→i+1: время прибытия пересчитывается,
+/// последующие точки сдвигаются на ту же дельту (паузы сохраняются).
+List<PathPoint> setSegmentSpeed(List<PathPoint> pts, int i, double speed) {
+  if (i < 0 || i + 1 >= pts.length || speed <= 0) return pts;
+  final depart = pts[i].time + pts[i].pauseAfter;
+  final dist = segmentDistance(pts[i], pts[i + 1]);
+  final newArrive = math.max(depart + 0.01, depart + dist / speed);
+  final delta = newArrive - pts[i + 1].time;
+  return [
+    for (var j = 0; j < pts.length; j++)
+      j <= i ? pts[j] : pts[j].copyWith(time: pts[j].time + delta),
+  ];
+}
+
+List<double> _actorTangents(List<double> v, List<double> t) {
+  final n = v.length;
+  if (n < 2) return List.filled(n, 0);
+  final m = List<double>.filled(n, 0);
+  for (var i = 0; i < n; i++) {
+    if (i == 0) {
+      m[i] = (v[1] - v[0]) / (t[1] - t[0]);
+    } else if (i == n - 1) {
+      m[i] = (v[n - 1] - v[n - 2]) / (t[n - 1] - t[n - 2]);
+    } else {
+      m[i] = (v[i + 1] - v[i - 1]) / (t[i + 1] - t[i - 1]);
+    }
+  }
+  return m;
+}
+
+double _actorHermite(
+    double p0, double p1, double m0, double m1, double dt, double u) {
+  final u2 = u * u;
+  final u3 = u2 * u;
+  final h00 = 2 * u3 - 3 * u2 + 1;
+  final h10 = u3 - 2 * u2 + u;
+  final h01 = -2 * u3 + 3 * u2;
+  final h11 = u3 - u2;
+  return h00 * p0 + h10 * dt * m0 + h01 * p1 + h11 * dt * m1;
+}
 
 /// Точка маршрута после перетаскивания актёра в момент [time] (Шаг 5):
 /// пустой маршрут получает стартовую точку (старая позиция, t=0), затем точка
@@ -217,7 +297,7 @@ PathSample? sampleActorPath(ActorPath path, double t) {
     }
     if (t <= arrive) {
       final span = arrive - depart;
-      final k = span <= 0 ? 1.0 : ((t - depart) / span).clamp(0.0, 1.0);
+      final u = span <= 0 ? 1.0 : ((t - depart) / span).clamp(0.0, 1.0);
       final segDir =
           segmentDirectionDeg(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
       final startRot = pts[i].rotation != null
@@ -226,14 +306,31 @@ PathSample? sampleActorPath(ActorPath path, double t) {
       final endRot = pts[i + 1].rotation != null
           ? normalizeDeg(pts[i + 1].rotation!)
           : segDir;
+      final rotK =
+          pts[i].segmentMode == actorSegmentEaseEnds ? u * u * (3 - 2 * u) : u;
       final rot = normalizeDeg(
-          startRot + shortestAngleDelta(startRot, endRot) * k);
-      return (
-        x: pts[i].x + (pts[i + 1].x - pts[i].x) * k,
-        y: pts[i].y + (pts[i + 1].y - pts[i].y) * k,
-        rotation: rot,
-        moving: true,
-      );
+          startRot + shortestAngleDelta(startRot, endRot) * rotK);
+      // Положение по режиму отрезка (R3): smooth — Catmull-Rom по времени,
+      // linear — прямая, easeEnds — smoothstep.
+      double px;
+      double py;
+      if (pts[i].segmentMode == actorSegmentLinear) {
+        px = pts[i].x + (pts[i + 1].x - pts[i].x) * u;
+        py = pts[i].y + (pts[i + 1].y - pts[i].y) * u;
+      } else if (pts[i].segmentMode == actorSegmentEaseEnds) {
+        final k = u * u * (3 - 2 * u);
+        px = pts[i].x + (pts[i + 1].x - pts[i].x) * k;
+        py = pts[i].y + (pts[i + 1].y - pts[i].y) * k;
+      } else {
+        final times = pts.map((e) => e.time).toList();
+        final tx = _actorTangents(pts.map((e) => e.x).toList(), times);
+        final ty = _actorTangents(pts.map((e) => e.y).toList(), times);
+        px = _actorHermite(
+            pts[i].x, pts[i + 1].x, tx[i], tx[i + 1], span, u);
+        py = _actorHermite(
+            pts[i].y, pts[i + 1].y, ty[i], ty[i + 1], span, u);
+      }
+      return (x: px, y: py, rotation: rot, moving: true);
     }
   }
 

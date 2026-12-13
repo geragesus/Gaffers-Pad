@@ -71,6 +71,7 @@ class ShotController extends StateNotifier<ProjectStructure> {
       !identical(a.openings, b.openings) ||
       !identical(a.furniture, b.furniture) ||
       !identical(a.floors, b.floors) ||
+      !identical(a.timelineMarkers, b.timelineMarkers) ||
       a.backgroundImagePath != b.backgroundImagePath ||
       a.backgroundImageScale != b.backgroundImageScale ||
       a.backgroundImageOffsetX != b.backgroundImageOffsetX ||
@@ -91,6 +92,7 @@ class ShotController extends StateNotifier<ProjectStructure> {
                 openings: next.openings,
                 furniture: next.furniture,
                 floors: next.floors,
+                timelineMarkers: next.timelineMarkers,
                 backgroundImagePath: next.backgroundImagePath,
                 backgroundImageScale: next.backgroundImageScale,
                 backgroundImageOffsetX: next.backgroundImageOffsetX,
@@ -143,6 +145,33 @@ class ShotController extends StateNotifier<ProjectStructure> {
     final idx = state.scenes.indexWhere((s) => s.id == sceneId);
     if (idx < 0) return;
     final updated = state.scenes[idx].copyWith(name: newName);
+    final list = [...state.scenes]..[idx] = updated;
+    state = state.copyWith(scenes: list);
+  }
+
+  /// Настройки сцены (R3): название, длительность, fps, локация, время суток, формат.
+  void updateSceneSettings(
+    String sceneId, {
+    String? name,
+    double? durationSeconds,
+    int? fps,
+    String? locationId,
+    bool clearLocationId = false,
+    String? timeOfDay,
+    String? defaultFormat,
+  }) {
+    final idx = state.scenes.indexWhere((s) => s.id == sceneId);
+    if (idx < 0) return;
+    _recordBefore();
+    final updated = state.scenes[idx].copyWith(
+      name: name,
+      durationSeconds: durationSeconds,
+      fps: fps,
+      locationId: locationId,
+      clearLocationId: clearLocationId,
+      timeOfDay: timeOfDay,
+      defaultFormat: defaultFormat,
+    );
     final list = [...state.scenes]..[idx] = updated;
     state = state.copyWith(scenes: list);
   }

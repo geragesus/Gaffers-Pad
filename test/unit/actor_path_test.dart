@@ -41,11 +41,12 @@ void main() {
       expect(s.moving, isFalse);
     });
 
-    test('в движении: середина сегмента, взгляд по ходу', () {
+    test('в движении: середина сегмента по Catmull-Rom, взгляд по ходу', () {
       // Сегмент a→b: старт 1.0, прибытие 1+2.0=3.0; t=2 — середина.
+      // CR с касательными по времени даёт x≈1.28 (будущая точка влияет).
       final s = sampleActorPath(path, 2.0)!;
-      expect(s.x, closeTo(1.2, 1e-9));
-      expect(s.y, 0);
+      expect(s.x, closeTo(1.28, 1e-9));
+      expect(s.y, closeTo(-0.12, 0.02)); // CR заранее загибает к следующему повороту
       expect(s.moving, isTrue);
       expect(s.rotation, 0);
     });
@@ -55,8 +56,8 @@ void main() {
       final depart = path.points[1].time + path.points[1].pauseAfter;
       final arrive = path.points[2].time;
       final mid = sampleActorPath(path, (depart + arrive) / 2)!;
-      expect(mid.x, closeTo(2.4, 1e-9));
-      expect(mid.y, closeTo(1.2, 1e-9));
+      expect(mid.x, closeTo(2.52, 0.02)); // CR-середина с будущим влиянием
+      expect(mid.y, closeTo(1.02, 0.02)); // CR-середина с будущим касательным влиянием
       expect(mid.rotation, closeTo(90, 1e-6));
       expect(mid.moving, isTrue);
     });
@@ -87,6 +88,47 @@ void main() {
       ]);
       final mid = sampleActorPath(p, 0.5)!;
       expect(mid.rotation, closeTo(0, 1e-9));
+    });
+  });
+
+  group('кривые и скорость отрезков (R3)', () {
+    test('linear-режим: середина ровно посередине', () {
+      final p = ActorPath(actorId: 'a', points: const [
+        PathPoint(id: 'a', x: 0, y: 0, time: 0, segmentMode: actorSegmentLinear),
+        PathPoint(id: 'b', x: 2, y: 0, time: 2),
+      ]);
+      expect(sampleActorPath(p, 1)!.x, 1.0);
+    });
+
+    test('скорость отрезка считается из расстояния и времени без паузы', () {
+      const pts = [
+        PathPoint(id: 'a', x: 0, y: 0, time: 0, pauseAfter: 1),
+        PathPoint(id: 'b', x: 3, y: 4, time: 3.5),
+      ];
+      // dist=5, движение 3.5−1=2.5 с → 2 м/с.
+      expect(segmentSpeed(pts, 0), closeTo(2.0, 1e-9));
+      expect(segmentSpeed(pts, 5), 0);
+    });
+
+    test('setSegmentSpeed пересчитывает прибытие и сдвигает последующие точки', () {
+      const pts = [
+        PathPoint(id: 'a', x: 0, y: 0, time: 0),
+        PathPoint(id: 'b', x: 3, y: 4, time: 5),
+        PathPoint(id: 'c', x: 6, y: 8, time: 10),
+      ];
+      // Скорость 2.5 м/с на отрезке 0→1: время 5/2.5=2 с (было 5), сдвиг −3.
+      final out = setSegmentSpeed(pts, 0, 2.5);
+      expect(out.map((e) => e.time), [0.0, 2.0, 7.0]);
+      expect(segmentSpeed(out, 0), closeTo(2.5, 1e-9));
+    });
+
+    test('segmentMode пишется только когда не smooth', () {
+      const p = PathPoint(id: 'a', x: 0, y: 0, time: 0);
+      expect(p.toJson().containsKey('segmentMode'), isFalse);
+      const locked = PathPoint(
+          id: 'a', x: 0, y: 0, time: 0, segmentMode: actorSegmentLinear);
+      expect(PathPoint.fromJson(locked.toJson()).segmentMode,
+          actorSegmentLinear);
     });
   });
 

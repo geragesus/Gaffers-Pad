@@ -834,16 +834,33 @@ class CanvasPainter extends CustomPainter {
           .map((p) => viewport.worldToScreen(Offset(p.x, p.y), size))
           .toList();
       if (pts.length >= 2) {
-        for (var i = 0; i < pts.length - 1; i++) {
-          canvas.drawLine(
-            pts[i],
-            pts[i + 1],
-            Paint()
-              ..color = color.withValues(alpha: 0.75)
-              ..strokeWidth = 2.0
-              ..strokeCap = StrokeCap.round,
-          );
+        // Линия по сэмплам кривой (R3): Catmull-Rom/линейно/ease — как в анимации.
+        final curvePath = Path();
+        var curveFirst = true;
+        const samples = 64;
+        final t0 = path.points.first.time;
+        final t1 = path.points.last.time;
+        for (var s = 0; s <= samples; s++) {
+          final sample =
+              sampleActorPath(path, t0 + (t1 - t0) * s / samples);
+          if (sample == null) continue;
+          final sp =
+              viewport.worldToScreen(Offset(sample.x, sample.y), size);
+          if (curveFirst) {
+            curvePath.moveTo(sp.dx, sp.dy);
+            curveFirst = false;
+          } else {
+            curvePath.lineTo(sp.dx, sp.dy);
+          }
         }
+        canvas.drawPath(
+          curvePath,
+          Paint()
+            ..color = color.withValues(alpha: 0.75)
+            ..strokeWidth = 2.0
+            ..strokeCap = StrokeCap.round
+            ..style = PaintingStyle.stroke,
+        );
       }
       for (var i = 0; i < path.points.length; i++) {
         final p = path.points[i];

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'project/floor.dart';
 import 'scene_objects/actor.dart';
 import 'scene_objects/actor_path.dart';
+import 'scene_objects/timeline_marker.dart';
 import 'scene_objects/camera.dart';
 import 'scene_objects/fixture.dart';
 import 'scene_objects/flag.dart';
@@ -72,6 +73,9 @@ class SceneState {
   /// Маршруты актёров (Этап 4). Старые файлы без поля — пустой список.
   final List<ActorPath> actorPaths;
 
+  /// Маркеры общего таймлайна сцены (R3). Старые файлы — пустой список.
+  final List<TimelineMarker> timelineMarkers;
+
   const SceneState({
     this.walls = const [],
     this.openings = const [],
@@ -91,6 +95,7 @@ class SceneState {
     this.floors = const [],
     this.activeFloorId,
     this.actorPaths = const [],
+    this.timelineMarkers = const [],
   });
 
   /// Создать пустую сцену
@@ -146,6 +151,9 @@ class SceneState {
         actorPaths: (json['actorPaths'] as List<dynamic>? ?? [])
             .map((e) => ActorPath.fromJson(e as Map<String, dynamic>))
             .toList(),
+        timelineMarkers: (json['timelineMarkers'] as List<dynamic>? ?? [])
+            .map((e) => TimelineMarker.fromJson(e as Map<String, dynamic>))
+            .toList(),
       );
 
   /// Сериализовать в JSON
@@ -170,6 +178,8 @@ class SceneState {
         if (activeFloorId != null) 'activeFloorId': activeFloorId,
         if (actorPaths.isNotEmpty)
           'actorPaths': actorPaths.map((e) => e.toJson()).toList(),
+        if (timelineMarkers.isNotEmpty)
+          'timelineMarkers': timelineMarkers.map((e) => e.toJson()).toList(),
       };
 
   /// Вернуть копию с изменёнными полями
@@ -194,6 +204,7 @@ class SceneState {
     String? activeFloorId,
     bool clearActiveFloorId = false,
     List<ActorPath>? actorPaths,
+    List<TimelineMarker>? timelineMarkers,
   }) =>
       SceneState(
         walls: walls ?? this.walls,
@@ -221,6 +232,7 @@ class SceneState {
         activeFloorId:
             clearActiveFloorId ? null : activeFloorId ?? this.activeFloorId,
         actorPaths: actorPaths ?? this.actorPaths,
+        timelineMarkers: timelineMarkers ?? this.timelineMarkers,
       );
 
   // ── Удобные методы для работы с объектами ─────────────────────────────────
@@ -287,6 +299,23 @@ class SceneState {
   /// Убрать маршрут актёра.
   SceneState removeActorPath(String actorId) => copyWith(
       actorPaths: actorPaths.where((p) => p.actorId != actorId).toList());
+
+  /// Добавить или заменить маркер таймлайна (R3).
+  SceneState upsertTimelineMarker(TimelineMarker marker) {
+    final idx = timelineMarkers.indexWhere((m) => m.id == marker.id);
+    if (idx < 0) {
+      final list = [...timelineMarkers, marker]
+        ..sort((a, b) => a.time.compareTo(b.time));
+      return copyWith(timelineMarkers: list);
+    }
+    return copyWith(
+        timelineMarkers: [...timelineMarkers]..[idx] = marker);
+  }
+
+  /// Убрать маркер таймлайна.
+  SceneState removeTimelineMarker(String markerId) => copyWith(
+      timelineMarkers:
+          timelineMarkers.where((m) => m.id != markerId).toList());
 
   /// Обновить актёра по индексу
   SceneState updateActorAt(int index, Actor actor) {
@@ -574,6 +603,7 @@ class SceneState {
           backgroundImageOpacity == other.backgroundImageOpacity &&
           listEquals(floors, other.floors) &&
           listEquals(actorPaths, other.actorPaths) &&
+          listEquals(timelineMarkers, other.timelineMarkers) &&
           activeFloorId == other.activeFloorId;
 
   @override
@@ -595,6 +625,7 @@ class SceneState {
         backgroundImageOpacity,
         Object.hashAll(floors),
         Object.hashAll(actorPaths),
+        Object.hashAll(timelineMarkers),
         activeFloorId,
       );
 
