@@ -1,0 +1,31 @@
+{
+ "Body": {
+  "verts": 146,
+  "tris": 312,
+  "thickness": 0.2
+ },
+ "LetterG": {
+  "verts": 122,
+  "tris": 240,
+  "thickness": 0.26
+ },
+ "SlatTop": {
+  "verts": 86,
+  "tris": 188,
+  "thickness": 0.18
+ },
+ "Lens": {
+  "verts": 24,
+  "tris": 44,
+  "thickness": 0.12
+ },
+ "Beam": {
+  "verts": 14,
+  "tris": 22,
+  "thickness": 0.02
+ },
+ "_hinge": [
+  -1.6204918032786884,
+  0.8557377049180327
+ ]
+}

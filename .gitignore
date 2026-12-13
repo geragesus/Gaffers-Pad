@@ -81,3 +81,13 @@ secrets/
 # Local scratch
 .flutter_reload_trigger
 test_dxf_debug.dart
+
+# --- Added 2026-12-13 (night session step 0) ---
+# Project backups created next to .gpd files
+*.bak
+*.gpd.bak*
+backups/
+# Local databases / caches some tools may drop in the tree
+*.db
+*.sqlite
+*.sqlite3
