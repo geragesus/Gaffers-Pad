@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/project/shot.dart';
 import '../../models/scene_objects/actor_path.dart';
+import '../../models/scene_objects/body_block.dart';
 import '../../models/scene_objects/replica.dart';
 import '../../models/scene_objects/timeline_marker.dart';
 import '../../services/fly_state.dart';
@@ -54,6 +55,10 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
   double _dragReplicaStart = 0;
   int? _resizeReplicaIndex;
   double _resizeReplicaDuration = 0;
+  String? _dragBodyBlockId;
+  double _dragBodyStart = 0;
+  String? _resizeBodyBlockId;
+  double _resizeBodyDuration = 0;
   double _zoomPxPerSec = 0; // 0 = fit
   double _scrollSec = 0;
   double _lastTrackWidth = 0;
@@ -1220,10 +1225,23 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
   ) {
     final actor = scene.actors[actorIndex];
     final path = scene.pathForActor(actor.id) as ActorPath?;
-    if (path == null || path.points.isEmpty) return const [];
+    final blocks = (scene.bodyBlocks as List)
+        .cast<BodyBlock>()
+        .where((b) => b.actorId == actor.id)
+        .toList();
+    if ((path == null || path.points.isEmpty) && blocks.isEmpty) {
+      return const [];
+    }
     final y = 44 + actorIndex * 26;
+    const groupColors = {
+      'arms': Color(0xFFFF9800),
+      'legs': Color(0xFF57AB5A),
+      'head': Color(0xFFB07FE8),
+    };
+    double groupOffset(String g) => g == 'arms' ? 16 : (g == 'legs' ? 19 : 22);
     return [
-      for (var i = 0; i < path.points.length - 1; i++)
+      if (path != null)
+        for (var i = 0; i < path.points.length - 1; i++)
         Positioned(
           left: xForTime(path.points[i].time + path.points[i].pauseAfter),
           top: y + 5,
@@ -1240,19 +1258,113 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
             ),
           ),
         ),
-      for (final p in path.points)
+      // Блоки анимации частей тела (R6): полосы под сегментом маршрута.
+      for (final block in blocks)
         Positioned(
-          left: xForTime(p.time) - 4,
-          top: y + 2,
-          child: Container(
-            width: 8,
-            height: 14,
-            decoration: BoxDecoration(
-              color: p.pauseAfter > 0 ? Colors.orange : color,
-              borderRadius: BorderRadius.circular(2),
+          left: xForTime(_dragBodyBlockId == block.id
+              ? _dragBodyStart
+              : block.start),
+          top: y + groupOffset(block.group) - 3,
+          width: ((_resizeBodyBlockId == block.id
+                      ? _resizeBodyDuration
+                      : block.duration) /
+                  duration *
+                  trackWidth)
+              .clamp(6.0, 2000),
+          height: 9,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => ref
+                .read(selectedBodyBlockProvider.notifier)
+                .state = block.id,
+            onPanStart: (_) => setState(() {
+              _dragBodyBlockId = block.id;
+              _dragBodyStart = block.start;
+              ref.read(selectedBodyBlockProvider.notifier).state = block.id;
+            }),
+            onPanUpdate: (d) => setState(() {
+              _dragBodyStart += d.delta.dx / trackWidth * duration;
+            }),
+            onPanEnd: (_) {
+              final bid = _dragBodyBlockId;
+              final start = _dragBodyStart;
+              setState(() => _dragBodyBlockId = null);
+              if (bid == null) return;
+              final snapped = snapTimelineTime(start, enabled: _snap);
+              final before = ref.read(sceneControllerProvider);
+              ref.read(undoManagerProvider.notifier).recordAction(before);
+              ref.read(sceneControllerProvider.notifier).update(
+                  (s) => s.upsertBodyBlock(
+                      block.copyWith(start: snapped.clamp(0.0, 3600.0))));
+            },
+            child: Stack(
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: groupColors[block.group] ?? Colors.white24,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: 10,
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.resizeColumn,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onPanStart: (_) => setState(() {
+                        _resizeBodyBlockId = block.id;
+                        _resizeBodyDuration = block.duration;
+                        ref.read(selectedBodyBlockProvider.notifier).state =
+                            block.id;
+                      }),
+                      onPanUpdate: (d) => setState(() {
+                        _resizeBodyDuration =
+                            (_resizeBodyDuration +
+                                    d.delta.dx / trackWidth * duration)
+                                .clamp(0.5, 600.0);
+                      }),
+                      onPanEnd: (_) {
+                        final bid = _resizeBodyBlockId;
+                        final dur = _resizeBodyDuration;
+                        setState(() {
+                          _resizeBodyBlockId = null;
+                          _resizeBodyDuration = 0;
+                        });
+                        if (bid == null) return;
+                        final before = ref.read(sceneControllerProvider);
+                        ref
+                            .read(undoManagerProvider.notifier)
+                            .recordAction(before);
+                        ref.read(sceneControllerProvider.notifier).update(
+                            (s) => s.upsertBodyBlock(
+                                block.copyWith(duration: dur)));
+                      },
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
+      // Точки маршрута (были потеряны в R6 при добавлении блоков тела):
+      // оранжевые при паузе — как до R6, поверх блоков.
+      if (path != null)
+        for (final p in path.points)
+          Positioned(
+            left: xForTime(p.time) - 4,
+            top: y + 2,
+            child: Container(
+              width: 8,
+              height: 14,
+              decoration: BoxDecoration(
+                color: p.pauseAfter > 0 ? Colors.orange : color,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
     ];
   }
 }

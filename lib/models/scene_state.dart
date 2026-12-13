@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'project/floor.dart';
 import 'scene_objects/actor.dart';
 import 'scene_objects/actor_path.dart';
+import 'scene_objects/body_block.dart';
 import 'scene_objects/character_record.dart';
 import 'scene_objects/replica.dart';
 import 'scene_objects/timeline_marker.dart';
@@ -90,6 +91,9 @@ class SceneState {
   /// Персонажи-шаблоны (R5, C1). Старые файлы — пустой список.
   final List<CharacterRecord> characters;
 
+  /// Блоки анимации частей тела (R6). Старые файлы — пустой список.
+  final List<BodyBlock> bodyBlocks;
+
   const SceneState({
     this.walls = const [],
     this.openings = const [],
@@ -114,6 +118,7 @@ class SceneState {
     this.replicaWordsPerSecond = 2.5,
     this.replicaBubblesEnabled = true,
     this.characters = const [],
+    this.bodyBlocks = const [],
   });
 
   /// Создать пустую сцену
@@ -181,6 +186,9 @@ class SceneState {
         characters: (json['characters'] as List<dynamic>? ?? [])
             .map((e) => CharacterRecord.fromJson(e as Map<String, dynamic>))
             .toList(),
+        bodyBlocks: (json['bodyBlocks'] as List<dynamic>? ?? [])
+            .map((e) => BodyBlock.fromJson(e as Map<String, dynamic>))
+            .toList(),
       );
 
   /// Сериализовать в JSON
@@ -214,6 +222,8 @@ class SceneState {
         if (!replicaBubblesEnabled) 'replicaBubblesEnabled': false,
         if (characters.isNotEmpty)
           'characters': characters.map((e) => e.toJson()).toList(),
+        if (bodyBlocks.isNotEmpty)
+          'bodyBlocks': bodyBlocks.map((e) => e.toJson()).toList(),
       };
 
   /// Вернуть копию с изменёнными полями
@@ -243,6 +253,7 @@ class SceneState {
     double? replicaWordsPerSecond,
     bool? replicaBubblesEnabled,
     List<CharacterRecord>? characters,
+    List<BodyBlock>? bodyBlocks,
   }) =>
       SceneState(
         walls: walls ?? this.walls,
@@ -277,6 +288,7 @@ class SceneState {
         replicaBubblesEnabled:
             replicaBubblesEnabled ?? this.replicaBubblesEnabled,
         characters: characters ?? this.characters,
+        bodyBlocks: bodyBlocks ?? this.bodyBlocks,
       );
 
   // ── Удобные методы для работы с объектами ─────────────────────────────────
@@ -386,6 +398,17 @@ class SceneState {
   SceneState removeTimelineMarker(String markerId) => copyWith(
       timelineMarkers:
           timelineMarkers.where((m) => m.id != markerId).toList());
+
+  /// Добавить или заменить блок анимации части тела (R6).
+  SceneState upsertBodyBlock(BodyBlock block) {
+    final idx = bodyBlocks.indexWhere((b) => b.id == block.id);
+    if (idx < 0) return copyWith(bodyBlocks: [...bodyBlocks, block]);
+    return copyWith(bodyBlocks: [...bodyBlocks]..[idx] = block);
+  }
+
+  /// Убрать блок анимации части тела.
+  SceneState removeBodyBlock(String blockId) => copyWith(
+      bodyBlocks: bodyBlocks.where((b) => b.id != blockId).toList());
 
   /// Обновить актёра по индексу
   SceneState updateActorAt(int index, Actor actor) {
@@ -678,6 +701,7 @@ class SceneState {
           replicaWordsPerSecond == other.replicaWordsPerSecond &&
           replicaBubblesEnabled == other.replicaBubblesEnabled &&
           listEquals(characters, other.characters) &&
+          listEquals(bodyBlocks, other.bodyBlocks) &&
           activeFloorId == other.activeFloorId;
 
   @override
@@ -709,6 +733,7 @@ class SceneState {
           replicaWordsPerSecond,
           replicaBubblesEnabled,
           Object.hashAll(characters),
+        Object.hashAll(bodyBlocks),
           activeFloorId,
         ),
       );

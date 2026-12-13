@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/scene_objects/actor_path.dart';
+import '../../models/scene_objects/actor_pose.dart';
 import '../../services/scene_controller.dart';
 import '../../services/selection_controller.dart';
 import '../../services/undo_manager.dart';
@@ -215,6 +216,150 @@ class _PathPointPropertiesPanelState
                         ],
                       )));
                 },
+              ),
+            ],
+          );
+        }),
+        // Поза точки (R6): пресеты и ползунки суставов.
+        const SizedBox(height: 12),
+        const Text('Поза',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final (label, preset) in [
+              ('Стоит', 'neutral'),
+              ('Сидит', 'sit'),
+              ('Лежит', 'lie'),
+              ('Указывает', 'point'),
+              ('Держит', 'hold'),
+            ])
+              OutlinedButton(
+                onPressed: () {
+                  ref
+                      .read(undoManagerProvider.notifier)
+                      .recordAction(ref.read(sceneControllerProvider));
+                  _applyPoints([
+                    for (final p in path.points)
+                      p.id == point.id
+                          ? p.copyWith(
+                              pose: ActorPose.preset(preset),
+                              clearPose: preset == 'neutral')
+                          : p,
+                  ], retime: false);
+                },
+                style: OutlinedButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  minimumSize: const Size(0, 26),
+                ),
+                child: Text(label, style: const TextStyle(fontSize: 12)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Builder(builder: (ctx) {
+          final pose = point.pose ?? ActorPose.neutral;
+          void setField(ActorPose Function(ActorPose) apply) {
+            final nextPose = apply(pose).clamped();
+            ref.read(sceneControllerProvider.notifier).update((s) =>
+                s.upsertActorPath(ActorPath(
+                  actorId: widget.actorId,
+                  points: [
+                    for (final p in path.points)
+                      p.id == point.id
+                          ? p.copyWith(
+                              pose: nextPose.isNeutral ? null : nextPose,
+                              clearPose: nextPose.isNeutral)
+                          : p,
+                  ],
+                )));
+          }
+
+          Widget jointRow(String label, double value, double min, double max,
+              ActorPose Function(ActorPose, double) setter) {
+            return Row(
+              children: [
+                SizedBox(
+                    width: 56,
+                    child: Text(label,
+                        style: const TextStyle(
+                            fontSize: 11, color: AppTheme.textDisabled))),
+                Expanded(
+                  child: Slider(
+                    value: value.clamp(min, max),
+                    min: min,
+                    max: max,
+                    divisions: ((max - min) / 5).round().clamp(4, 72),
+                    onChangeStart: (_) => ref
+                        .read(undoManagerProvider.notifier)
+                        .recordAction(ref.read(sceneControllerProvider)),
+                    onChanged: (v) => setField((p) => setter(p, v)),
+                  ),
+                ),
+                SizedBox(
+                    width: 36,
+                    child: Text('${value.round()}°',
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(fontSize: 11))),
+              ],
+            );
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              jointRow('Плечо L', pose.shoulderL, -60, 170,
+                  (p, v) => p.copyWith(shoulderL: v)),
+              jointRow('Плечо R', pose.shoulderR, -60, 170,
+                  (p, v) => p.copyWith(shoulderR: v)),
+              jointRow('Локоть L', pose.elbowL, 0, 145,
+                  (p, v) => p.copyWith(elbowL: v)),
+              jointRow('Локоть R', pose.elbowR, 0, 145,
+                  (p, v) => p.copyWith(elbowR: v)),
+              jointRow('Бедро L', pose.hipL, -30, 120,
+                  (p, v) => p.copyWith(hipL: v)),
+              jointRow('Бедро R', pose.hipR, -30, 120,
+                  (p, v) => p.copyWith(hipR: v)),
+              jointRow('Колено L', pose.kneeL, 0, 140,
+                  (p, v) => p.copyWith(kneeL: v)),
+              jointRow('Колено R', pose.kneeR, 0, 140,
+                  (p, v) => p.copyWith(kneeR: v)),
+              jointRow('Голова ↕', pose.headPitch, -35, 45,
+                  (p, v) => p.copyWith(headPitch: v)),
+              jointRow('Голова ↔', pose.headYaw, -70, 70,
+                  (p, v) => p.copyWith(headYaw: v)),
+              jointRow('Торс', pose.torsoPitch, -20, 45,
+                  (p, v) => p.copyWith(torsoPitch: v)),
+              Row(
+                children: [
+                  TextButton.icon(
+                    onPressed: () {
+                      ref
+                          .read(undoManagerProvider.notifier)
+                          .recordAction(ref.read(sceneControllerProvider));
+                      setField((p) => p.mirrored());
+                    },
+                    icon: const Icon(Icons.flip_camera_ios_outlined, size: 15),
+                    label: const Text('Зеркало',
+                        style: TextStyle(fontSize: 12)),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      ref
+                          .read(undoManagerProvider.notifier)
+                          .recordAction(ref.read(sceneControllerProvider));
+                      _applyPoints([
+                        for (final p in path.points)
+                          p.id == point.id ? p.copyWith(clearPose: true) : p,
+                      ], retime: false);
+                    },
+                    child: const Text('Сброс позы',
+                        style: TextStyle(fontSize: 12)),
+                  ),
+                ],
               ),
             ],
           );

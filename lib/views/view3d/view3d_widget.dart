@@ -15,6 +15,7 @@ import '../../models/scene_state.dart';
 import '../../services/scene_controller.dart';
 import '../../services/shot_controller.dart';
 import '../../services/fly_state.dart';
+import '../../services/actor_animation.dart';
 import '../../services/mise_playback.dart';
 import '../../services/occlusion.dart';
 import '../../models/scene_objects/actor_path.dart';
@@ -392,6 +393,42 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     } catch (_) {}
   }
 
+  /// Эффективные позы и фазы ходьбы актёров на момент [t] → JS (R6).
+  void _sendActorPoses(double t) {
+    if (!_ready) return;
+    final scene = ref.read(sceneControllerProvider);
+    final poses = <String, dynamic>{};
+    for (final actor in scene.actors) {
+      final path = scene.pathForActor(actor.id);
+      final hasBlocks =
+          scene.bodyBlocks.any((b) => b.actorId == actor.id);
+      final hasPointPose =
+          path?.points.any((p) => p.pose != null && !p.pose!.isNeutral) ??
+              false;
+      if (path == null && !hasBlocks && !hasPointPose) continue;
+      final pose = effectiveActorPose(scene, actor.id, t);
+      final speed = actorSpeedAt(path, t);
+      poses[actor.id] = {
+        'pose': {
+          'shL': pose.shoulderL, 'shR': pose.shoulderR,
+          'elL': pose.elbowL, 'elR': pose.elbowR,
+          'wrL': pose.wristL, 'wrR': pose.wristR,
+          'hipL': pose.hipL, 'hipR': pose.hipR,
+          'knL': pose.kneeL, 'knR': pose.kneeR,
+          'headP': pose.headPitch, 'headY': pose.headYaw,
+          'torso': pose.torsoPitch,
+        },
+        'phase': walkPhaseAt(path, t, actor.height),
+        'intensity': walkIntensity(speed),
+      };
+    }
+    if (poses.isEmpty) return;
+    _controller
+        .executeScript(
+            'window.__gaffer3d && window.__gaffer3d.setActorPoses(${jsonEncode(poses)});')
+        .catchError((_) {});
+  }
+
   Future<void> _sendFlySettings() async {
     if (!_ready) return;
     final payload = {
@@ -614,6 +651,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     try {
       await _controller.executeScript(
           'window.__gaffer3d && window.__gaffer3d.setScene($json);');
+      _sendActorPoses(ref.read(misePlaybackProvider).time);
       _sendOcclusion();
     } catch (_) {}
   }
@@ -643,6 +681,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     // Позы проигрывания мизансцены — каждый тик в JS.
     ref.listen(misePlaybackProvider, (prev, next) {
       if (!_ready || next.time == prev?.time) return;
+      _sendActorPoses(next.time);
       _controller
           .executeScript(
               'window.__gaffer3d && window.__gaffer3d.setPlaybackTime(${next.time});')

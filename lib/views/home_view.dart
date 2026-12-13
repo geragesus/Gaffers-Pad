@@ -37,6 +37,9 @@ import '../services/dxf_wall_converter.dart';
 import 'properties/actor_properties_panel.dart';
 import 'properties/camera_properties_panel.dart';
 import 'properties/background_image_panel.dart';
+import '../models/scene_objects/actor_pose.dart';
+import '../models/scene_objects/body_block.dart';
+import '../models/scene_state.dart';
 import '../models/scene_objects/character_record.dart';
 import '../models/scene_objects/replica.dart';
 import '../services/mise_playback.dart';
@@ -47,7 +50,8 @@ import 'properties/opening_properties_panel.dart';
 import 'properties/shot_properties_panel.dart';
 import 'properties/path_point_panel.dart';
 import 'properties/wall_properties_panel.dart';
-import '../services/fly_state.dart' show storyboardInsideShotProvider;
+import '../services/fly_state.dart'
+    show storyboardInsideShotProvider, selectedBodyBlockProvider;
 import 'view3d/view3d_widget.dart';
 import 'widgets/mise_timeline.dart';
 import 'widgets/shot_filmstrip.dart';
@@ -2827,6 +2831,272 @@ class _CharacterPreview extends ConsumerWidget {
   }
 }
 
+/// Панель блоков анимации частей тела (R6): создание, список, редактор ключей.
+class _BodyBlocksPanel extends ConsumerWidget {
+  const _BodyBlocksPanel();
+
+  static const _groupLabels = {
+    'arms': 'Руки',
+    'legs': 'Ноги',
+    'head': 'Голова и торс',
+  };
+  static const _groupColors = {
+    'arms': Color(0xFFFF9800),
+    'legs': Color(0xFF57AB5A),
+    'head': Color(0xFFB07FE8),
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scene = ref.watch(sceneControllerProvider);
+    final selection = ref.watch(selectionControllerProvider);
+    final actor = selection.isSingle &&
+            selection.single!.type == SelectionType.actor
+        ? scene.actors
+            .where((a) => a.id == selection.single!.id)
+            .firstOrNull
+        : null;
+    final selectedBlockId = ref.watch(selectedBodyBlockProvider);
+    final selectedBlock = scene.bodyBlocks
+        .where((b) => b.id == selectedBlockId)
+        .firstOrNull;
+
+    InputDecoration deco(String label) => InputDecoration(
+          labelText: label,
+          labelStyle:
+              const TextStyle(fontSize: 11, color: Color(0xFF9E9E9E)),
+          isDense: true,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          border: const OutlineInputBorder(),
+          filled: true,
+          fillColor: const Color(0xFF1A1A1A),
+        );
+
+    void recordAndUpdate(SceneState Function(SceneState) transform) {
+      final before = ref.read(sceneControllerProvider);
+      ref.read(undoManagerProvider.notifier).recordAction(before);
+      ref.read(sceneControllerProvider.notifier).update(transform);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('АНИМАЦИЯ ТЕЛА',
+            style: TextStyle(
+                fontSize: 11, color: Color(0xFF9E9E9E), letterSpacing: 0.8)),
+        const SizedBox(height: 6),
+        if (actor == null)
+          const Text('Выберите актёра на плане, чтобы добавить блок анимации.',
+              style: TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E)))
+        else ...[
+          Text('Блоки: ${actor.name}',
+              style: const TextStyle(fontSize: 12.5)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final g in ['arms', 'legs', 'head'])
+                OutlinedButton(
+                  onPressed: () {
+                    final block = BodyBlock(
+                      id: const Uuid().v4(),
+                      actorId: actor.id,
+                      group: g,
+                      start: ref.read(misePlaybackProvider).time,
+                      duration: 3,
+                      keys: const [BodyPoseKey(time: 0)],
+                    );
+                    recordAndUpdate((s) => s.upsertBodyBlock(block));
+                    ref.read(selectedBodyBlockProvider.notifier).state =
+                        block.id;
+                  },
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 8, vertical: 2),
+                    minimumSize: const Size(0, 26),
+                  ),
+                  child: Text('+ ${_groupLabels[g]}',
+                      style: const TextStyle(fontSize: 12)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (final b in scene.bodyBlocks.where((b) => b.actorId == actor.id))
+            InkWell(
+              onTap: () =>
+                  ref.read(selectedBodyBlockProvider.notifier).state = b.id,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: selectedBlockId == b.id
+                      ? const Color(0xFF2B7BBB).withValues(alpha: 0.35)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.circle,
+                        size: 10,
+                        color: _groupColors[b.group] ?? Colors.white24),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                          '${_groupLabels[b.group]} · ${b.start.toStringAsFixed(1)} с · ${b.duration.toStringAsFixed(1)} с',
+                          style: const TextStyle(fontSize: 12.5)),
+                    ),
+                    IconButton(
+                      tooltip: 'Удалить блок',
+                      icon: const Icon(Icons.delete_outline, size: 16),
+                      onPressed: () {
+                        recordAndUpdate((s) => s.removeBodyBlock(b.id));
+                        ref.read(selectedBodyBlockProvider.notifier).state =
+                            null;
+                      },
+                      constraints:
+                          const BoxConstraints(minWidth: 28, minHeight: 28),
+                      padding: EdgeInsets.zero,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (selectedBlock != null &&
+              selectedBlock.actorId == actor.id) ...[
+            const SizedBox(height: 8),
+            Text('Блок «${_groupLabels[selectedBlock.group]}»',
+                style: const TextStyle(
+                    fontSize: 12.5, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 6),
+            Row(children: [
+              Expanded(
+                child: TextFormField(
+                  key: ValueKey('bb-start-${selectedBlock.id}-${selectedBlock.start}'),
+                  initialValue: selectedBlock.start.toStringAsFixed(1),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: deco('Начало, с'),
+                  onFieldSubmitted: (v) {
+                    final parsed =
+                        double.tryParse(v.replaceAll(',', '.')) ?? selectedBlock.start;
+                    recordAndUpdate((s) => s.upsertBodyBlock(
+                        selectedBlock.copyWith(start: parsed)));
+                  },
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextFormField(
+                  key: ValueKey('bb-dur-${selectedBlock.id}-${selectedBlock.duration}'),
+                  initialValue: selectedBlock.duration.toStringAsFixed(1),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  style: const TextStyle(fontSize: 12.5),
+                  decoration: deco('Длительность, с'),
+                  onFieldSubmitted: (v) {
+                    final parsed = double.tryParse(v.replaceAll(',', '.')) ??
+                        selectedBlock.duration;
+                    recordAndUpdate((s) => s.upsertBodyBlock(selectedBlock
+                        .copyWith(duration: parsed.clamp(0.5, 600).toDouble())));
+                  },
+                ),
+              ),
+            ]),
+            const SizedBox(height: 6),
+            Builder(builder: (ctx) {
+              final pose =
+                  selectedBlock.keys.firstOrNull?.pose ?? ActorPose.neutral;
+              final rows = switch (selectedBlock.group) {
+                'arms' => [
+                    ('Плечо L', pose.shoulderL, 'shoulder', 0.0,
+                        (p, v) => p.copyWith(shoulderL: v)),
+                    ('Плечо R', pose.shoulderR, 'shoulder', 0.0,
+                        (p, v) => p.copyWith(shoulderR: v)),
+                    ('Локоть L', pose.elbowL, 'elbow', 0.0,
+                        (p, v) => p.copyWith(elbowL: v)),
+                    ('Локоть R', pose.elbowR, 'elbow', 0.0,
+                        (p, v) => p.copyWith(elbowR: v)),
+                  ],
+                'legs' => [
+                    ('Бедро L', pose.hipL, 'hip', 0.0,
+                        (p, v) => p.copyWith(hipL: v)),
+                    ('Бедро R', pose.hipR, 'hip', 0.0,
+                        (p, v) => p.copyWith(hipR: v)),
+                    ('Колено L', pose.kneeL, 'knee', 0.0,
+                        (p, v) => p.copyWith(kneeL: v)),
+                    ('Колено R', pose.kneeR, 'knee', 0.0,
+                        (p, v) => p.copyWith(kneeR: v)),
+                  ],
+                _ => [
+                    ('Голова ↕', pose.headPitch, 'headPitch', 0.0,
+                        (p, v) => p.copyWith(headPitch: v)),
+                    ('Голова ↔', pose.headYaw, 'headYaw', 0.0,
+                        (p, v) => p.copyWith(headYaw: v)),
+                    ('Торс', pose.torsoPitch, 'torsoPitch', 0.0,
+                        (p, v) => p.copyWith(torsoPitch: v)),
+                  ],
+              };
+              return Column(
+                children: [
+                  for (final (label, value, limKey, _, setter) in rows)
+                    Builder(builder: (ctx2) {
+                      final lim = ActorPose.limits[limKey]!;
+                      return Row(
+                        children: [
+                          SizedBox(
+                              width: 64,
+                              child: Text(label,
+                                  style: const TextStyle(
+                                      fontSize: 11,
+                                      color: Color(0xFF9E9E9E)))),
+                          Expanded(
+                            child: Slider(
+                              value: value.clamp(lim.$1, lim.$2),
+                              min: lim.$1,
+                              max: lim.$2,
+                              divisions:
+                                  ((lim.$2 - lim.$1) / 5).round().clamp(4, 72),
+                              onChangeStart: (_) => ref
+                                  .read(undoManagerProvider.notifier)
+                                  .recordAction(
+                                      ref.read(sceneControllerProvider)),
+                              onChanged: (v) {
+                                final newPose = setter(pose, v).clamped();
+                                final keys = selectedBlock.keys.isEmpty
+                                    ? [BodyPoseKey(time: 0, pose: newPose)]
+                                    : [
+                                        selectedBlock.keys.first
+                                            .copyWithPose(newPose),
+                                        ...selectedBlock.keys.skip(1),
+                                      ];
+                                ref
+                                    .read(sceneControllerProvider.notifier)
+                                    .update((s) => s.upsertBodyBlock(
+                                        selectedBlock.copyWith(keys: keys)));
+                              },
+                            ),
+                          ),
+                          SizedBox(
+                              width: 36,
+                              child: Text('${value.round()}°',
+                                  textAlign: TextAlign.right,
+                                  style: const TextStyle(fontSize: 11))),
+                        ],
+                      );
+                    }),
+                ],
+              );
+            }),
+          ],
+        ],
+      ],
+    );
+  }
+}
+
 /// Панель реплик сцены в «Мизансцене» (R5): список, добавление на таймлайн,
 /// скорость речи. Реплики редактируются только здесь (в раскадровке — чтение).
 class _ReplicaScenePanel extends ConsumerStatefulWidget {
@@ -3170,6 +3440,8 @@ class _ActorsPanel extends ConsumerWidget {
           ),
         const SizedBox(height: 14),
         const _ReplicaScenePanel(),
+        const SizedBox(height: 14),
+        const _BodyBlocksPanel(),
       ],
     );
   }

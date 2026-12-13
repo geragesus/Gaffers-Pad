@@ -1,6 +1,6 @@
 {
   "version": "2.0",
-  "savedAt": "2026-12-13T15:57:41.878128",
+  "savedAt": "2026-12-13T21:08:59.006853",
   "project": {
     "id": "proj-main",
     "name": "Проект"
@@ -223,7 +223,8 @@
           }
         ],
         "timelineMarkers": [],
-        "characters": []
+        "characters": [],
+        "bodyBlocks": []
       },
       "baseLighting": {
         "fixtures": [

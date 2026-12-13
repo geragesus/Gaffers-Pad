@@ -286,6 +286,13 @@ async function buildActor(a,selected){
       new THREE.MeshBasicMaterial({visible:false}));
     proxy.position.y = h/2;
     g.add(proxy);
+    // Кости для позы/ходьбы (R6): базовые кватернионы после опускания рук.
+    g.userData.bones = {};
+    g.userData.baseQuat = {};
+    for (const bn of ['upperarm_l','upperarm_r','forearm_l','forearm_r','hand_l','hand_r','thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r','spine_01','spine_02','spine_03','neck_01','head']) {
+      const b = root.getObjectByName(bn);
+      if (b) { g.userData.bones[bn] = b; g.userData.baseQuat[bn] = b.quaternion.clone(); }
+    }
     root.traverse(o=>{
       if(o.isMesh){
         o.castShadow = true; o.receiveShadow = true;
@@ -306,6 +313,50 @@ async function buildActor(a,selected){
     return buildActorCapsule(a,selected);
   }
 }
+// Поза и процедурная ходьба актёра (R6): база из Dart (эффективная поза),
+// поверх — цикл ходьбы от фазы/интенсивности скорости.
+let latestActorPoses = {};
+function applyActorPose(g, data) {
+  const bones = g && g.userData.bones;
+  if (!bones) return;
+  const p = data.pose || {};
+  const phase = data.phase || 0;
+  const inten = data.intensity || 0;
+  const D = THREE.MathUtils.degToRad;
+  const set = (name, xDeg, yDeg = 0, zDeg = 0) => {
+    const b = bones[name];
+    if (!b) return;
+    b.quaternion.copy(g.userData.baseQuat[name]);
+    b.quaternion.multiply(new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(D(xDeg), D(yDeg), D(zDeg), 'XYZ')));
+  };
+  const swingL = Math.sin(phase) * 30 * inten;
+  const swingR = Math.sin(phase + Math.PI) * 30 * inten;
+  set('thigh_l', -(p.hipL || 0) - swingL);
+  set('thigh_r', -(p.hipR || 0) - swingR);
+  set('calf_l', (p.knL || 0) + Math.max(0, -Math.sin(phase - 0.7)) * 40 * inten);
+  set('calf_r', (p.knR || 0) + Math.max(0, -Math.sin(phase + Math.PI - 0.7)) * 40 * inten);
+  set('upperarm_l', -(p.shL || 0) - Math.sin(phase + Math.PI) * 20 * inten);
+  set('upperarm_r', -(p.shR || 0) - Math.sin(phase) * 20 * inten);
+  set('forearm_l', -(p.elL || 0));
+  set('forearm_r', -(p.elR || 0));
+  set('hand_l', -(p.wrL || 0));
+  set('hand_r', -(p.wrR || 0));
+  set('spine_01', (p.torso || 0) * 0.3);
+  set('spine_02', (p.torso || 0) * 0.3);
+  set('spine_03', (p.torso || 0) * 0.4);
+  set('neck_01', (p.headP || 0) * 0.4, -(p.headY || 0) * 0.5);
+  set('head', (p.headP || 0) * 0.6, -(p.headY || 0) * 0.5);
+  g.position.y = Math.abs(Math.sin(phase)) * 0.04 * inten;
+}
+function setActorPoses(poses) {
+  latestActorPoses = poses || {};
+  for (const id of Object.keys(latestActorPoses)) {
+    const g = actorGroups.get(id);
+    if (g) applyActorPose(g, latestActorPoses[id]);
+  }
+}
+
 // Траектория камеры кадра в 3D (Шаг 5): плавная линия + точки с номером/временем.
 function _makeLabelSprite(text) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 96;
@@ -806,6 +857,7 @@ function setPlaybackTime(t){
     g.position.set(s.x, 0, s.y);
     const fx=Math.cos(s.phi*Math.PI/180), fy=Math.sin(s.phi*Math.PI/180);
     g.rotation.y = Math.atan2(fx, fy);
+    if (latestActorPoses[path.actorId]) applyActorPose(g, latestActorPoses[path.actorId]);
   }
   if(camViewActive && camViewPayload) applyCameraViewPose(camViewPayload, t);
   // Облачка реплик (R5): активны в [start, end), стопка по актёру.
@@ -908,6 +960,6 @@ function loop(now){
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
-window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls, setCameraView, enterFly, exitFly, setFlyInfo, setFlySettings };
+window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls, setCameraView, enterFly, exitFly, setFlyInfo, setFlySettings, setActorPoses };
 post({type:'ready'});
 </script></body></html>

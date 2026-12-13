@@ -43,6 +43,7 @@ const _geometryKeys = [
   'replicaWordsPerSecond',
   'replicaBubblesEnabled',
   'characters',
+  'bodyBlocks',
 ];
 
 const _geometryListKeys = [
@@ -57,6 +58,7 @@ const _geometryListKeys = [
   'timelineMarkers',
   'replicas',
   'characters',
+  'bodyBlocks',
 ];
 
 List<Map<String, dynamic>> _asMapList(dynamic value) =>

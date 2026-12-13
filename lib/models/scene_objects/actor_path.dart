@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'actor_pose.dart';
+
 /// Маршрут актёра (Этап 4, R3): точки на плане с временем прибытия, паузами
 /// и необязательным явным направлением взгляда в точке.
 const String actorSegmentSmooth = 'smooth';
@@ -28,6 +30,9 @@ class PathPoint {
   /// Режим кривой отрезка от этой точки к следующей (R3).
   final String segmentMode;
 
+  /// Поза в этой точке (R6); null — нейтральная.
+  final ActorPose? pose;
+
   const PathPoint({
     required this.id,
     required this.x,
@@ -36,6 +41,7 @@ class PathPoint {
     this.pauseAfter = 0,
     this.rotation,
     this.segmentMode = actorSegmentSmooth,
+    this.pose,
   });
 
   PathPoint copyWith({
@@ -47,6 +53,8 @@ class PathPoint {
     double? rotation,
     bool clearRotation = false,
     String? segmentMode,
+    ActorPose? pose,
+    bool clearPose = false,
   }) =>
       PathPoint(
         id: id ?? this.id,
@@ -56,6 +64,7 @@ class PathPoint {
         pauseAfter: pauseAfter ?? this.pauseAfter,
         rotation: clearRotation ? null : rotation ?? this.rotation,
         segmentMode: segmentMode ?? this.segmentMode,
+        pose: clearPose ? null : pose ?? this.pose,
       );
 
   Map<String, dynamic> toJson() => {
@@ -66,6 +75,7 @@ class PathPoint {
         if (pauseAfter != 0) 'pause': pauseAfter,
         if (rotation != null) 'rotation': rotation,
         if (segmentMode != actorSegmentSmooth) 'segmentMode': segmentMode,
+        if (pose != null && !pose!.isNeutral) 'pose': pose!.toJson(),
       };
 
   factory PathPoint.fromJson(Map<String, dynamic> json) => PathPoint(
@@ -80,6 +90,9 @@ class PathPoint {
           actorSegmentEaseEnds => actorSegmentEaseEnds,
           _ => actorSegmentSmooth,
         },
+        pose: json['pose'] == null
+            ? null
+            : ActorPose.fromJson(json['pose'] as Map<String, dynamic>),
       );
 
   @override
@@ -91,11 +104,12 @@ class PathPoint {
       time == other.time &&
       pauseAfter == other.pauseAfter &&
       rotation == other.rotation &&
-      segmentMode == other.segmentMode;
+      segmentMode == other.segmentMode &&
+      pose == other.pose;
 
   @override
   int get hashCode =>
-      Object.hash(id, x, y, time, pauseAfter, rotation, segmentMode);
+      Object.hash(id, x, y, time, pauseAfter, rotation, segmentMode, pose);
 }
 
 /// Путь одного актёра: упорядоченные точки маршрута.

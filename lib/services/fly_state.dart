@@ -61,6 +61,9 @@ final flyAutoKeyProvider = StateProvider<bool>((ref) => true);
 /// Внутри кадра (R4): таймлайн показывает локальный отрезок выбранного кадра.
 final storyboardInsideShotProvider = StateProvider<bool>((ref) => false);
 
+/// Выбранный блок анимации части тела (R6) для редактора в панели актёра.
+final selectedBodyBlockProvider = StateProvider<String?>((ref) => null);
+
 /// Правило автопOINT (R4): только вне проигрывания, только при заметном
 /// смещении позы (коммит — после паузы движения 300 мс, см. View3DWidget).
 bool shouldAutoKey({
