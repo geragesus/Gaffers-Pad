@@ -3,7 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../models/project/light_key.dart';
 import '../../models/scene_objects/fixture.dart';
+import '../../services/mise_playback.dart';
+import '../../services/shot_controller.dart';
 import '../../services/color_profile_service.dart';
 import '../../services/electrical_service.dart';
 import '../../services/gel_service.dart';
@@ -377,6 +380,8 @@ class _FixturePropertiesPanelState
         const SizedBox(height: 6),
         _PhaseAssignmentRow(fixtureId: fixture.id),
         const SizedBox(height: 12),
+        _ShotLightKeysSection(fixtureId: fixture.id),
+        const SizedBox(height: 12),
 
         // ── Удалить ────────────────────────────────────────────────────
         SizedBox(
@@ -384,10 +389,14 @@ class _FixturePropertiesPanelState
           child: OutlinedButton.icon(
             onPressed: () {
               final before = ref.read(sceneControllerProvider);
+              // Индекс из панели может устареть — разрешаем по id прибора.
+              final resolvedIndex =
+                  before.fixtures.indexWhere((f) => f.id == fixture.id);
+              if (resolvedIndex < 0) return;
               ref.read(undoManagerProvider.notifier).recordAction(before);
               ref
                   .read(sceneControllerProvider.notifier)
-                  .update((s) => s.removeFixtureAt(widget.fixtureIndex));
+                  .update((s) => s.removeFixtureAt(resolvedIndex));
               ref
                   .read(selectionControllerProvider.notifier)
                   .clearSelection();
@@ -610,6 +619,104 @@ class _PhaseAssignmentRow extends ConsumerWidget {
           },
           style: const ButtonStyle(visualDensity: VisualDensity.compact),
         ),
+      ],
+    );
+  }
+}
+
+/// Ключи анимации света этого прибора внутри текущего кадра (R8 §10):
+/// добавить ключ на ползунок времени (локальное время кадра), список ключей
+/// с удалением. Базовая мощность остаётся ползунком «Мощность» выше; ключи
+/// задают анимацию поверх неё внутри кадра. Одна запись undo на операцию —
+/// её делает shotController.updateShot.
+class _ShotLightKeysSection extends ConsumerWidget {
+  final String fixtureId;
+  const _ShotLightKeysSection({required this.fixtureId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final shot = ref.watch(shotControllerProvider).currentShot;
+    if (shot == null) return const SizedBox.shrink();
+    final keys = shot.lightKeys
+        .where((k) => k.fixtureId == fixtureId)
+        .toList()
+      ..sort((a, b) => a.time.compareTo(b.time));
+    final playbackTime = ref.watch(misePlaybackProvider).time;
+    final localT = (playbackTime - shot.miseStart)
+        .clamp(0.0, shot.durationSeconds)
+        .toDouble();
+    final scene = ref.watch(sceneControllerProvider);
+    final fixture =
+        scene.fixtures.where((f) => f.id == fixtureId).firstOrNull;
+
+    void applyKeys(List<LightKey> next) {
+      ref.read(shotControllerProvider.notifier).updateShot(
+            shot.id,
+            (s) => s.copyWith(lightKeys: next),
+          );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text('КЛЮЧИ СВЕТА В КАДРЕ (R8)',
+            style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: Colors.white38,
+                letterSpacing: 1.1)),
+        const SizedBox(height: 4),
+        Text(
+          'Ползунок сейчас: ${localT.toStringAsFixed(2)} с локально. '
+          'Ключ фиксирует текущую мощность прибора (${((fixture?.power ?? 1) * 100).round()}%).',
+          style: const TextStyle(fontSize: 11, color: Colors.white54),
+        ),
+        const SizedBox(height: 6),
+        OutlinedButton.icon(
+          onPressed: fixture == null
+              ? null
+              : () {
+                  final rest = shot.lightKeys
+                      .where((k) =>
+                          !(k.fixtureId == fixtureId &&
+                              (k.time - localT).abs() < 1e-6))
+                      .toList();
+                  applyKeys([
+                    ...rest,
+                    LightKey(
+                      fixtureId: fixtureId,
+                      time: localT,
+                      power: fixture.power,
+                      colorTemperature:
+                          fixture.photometricData.colorTemperature.round(),
+                    ),
+                  ]);
+                },
+          icon: const Icon(Icons.add, size: 14),
+          label: const Text('Добавить ключ на ползунок',
+              style: TextStyle(fontSize: 11)),
+        ),
+        for (final k in keys)
+          Row(children: [
+            Expanded(
+              child: Text(
+                '${k.time.toStringAsFixed(2)} с — ${(k.power * 100).round()}%'
+                '${k.colorTemperature != null ? ', ${k.colorTemperature}K' : ''}',
+                style: const TextStyle(fontSize: 11.5),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Удалить ключ',
+              icon: const Icon(Icons.delete_outline, size: 16),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+              onPressed: () => applyKeys(
+                  shot.lightKeys.where((e) => e != k).toList()),
+            ),
+          ]),
+        if (keys.isEmpty)
+          const Text('Ключей нет — прибор держит мощность ползунка выше.',
+              style: TextStyle(fontSize: 11, color: Colors.white54)),
       ],
     );
   }

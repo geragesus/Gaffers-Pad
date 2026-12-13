@@ -17,6 +17,9 @@ enum AppSection {
   /// 4. Раскадровка: кадры и камеры.
   board,
 
+  /// 4a. Сетапы (R8): конструктор световых сборок и ферм.
+  setups,
+
   /// 5. Свет: световая схема под каждый кадр.
   light,
 
@@ -33,6 +36,7 @@ extension AppSectionX on AppSection {
         AppSection.characters => 'Персонажи',
         AppSection.mise => 'Мизансцена',
         AppSection.board => 'Раскадровка',
+        AppSection.setups => 'Сетапы',
         AppSection.light => 'Свет',
         AppSection.export => 'Экспорт',
       };
@@ -47,6 +51,7 @@ extension AppSectionX on AppSection {
         AppSection.characters => 'создайте персонажа и свяжите его с актёром в мизансцене.',
         AppSection.mise => 'добавьте актёра и нарисуйте его маршрут по плану.',
         AppSection.board => 'выберите кадр и поставьте камеру.',
+        AppSection.setups => 'соберите сетап слева и добавьте его в сцену.',
         AppSection.light => 'настройте свет выбранного кадра; база сцены не трогается.',
         AppSection.export => 'выберите документ для создания.',
       };

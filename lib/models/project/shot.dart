@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'camera_point.dart';
+import 'light_key.dart';
 import '../scene_state.dart';
 import '../animation/keyframe.dart';
 
@@ -104,6 +105,9 @@ class Shot {
   /// Максимальная высота крана, метры.
   final double craneMaxHeight;
 
+  /// Ключи анимации света в локальном времени кадра (R8). Старые файлы — пусто.
+  final List<LightKey> lightKeys;
+
   const Shot({
     required this.id,
     required this.number,
@@ -118,6 +122,7 @@ class Shot {
     this.support = shotSupportHandheld,
     this.sliderLength = 3,
     this.craneMaxHeight = 8,
+    this.lightKeys = const [],
   });
 
   Shot copyWith({
@@ -134,6 +139,7 @@ class Shot {
     String? support,
     double? sliderLength,
     double? craneMaxHeight,
+    List<LightKey>? lightKeys,
   }) =>
       Shot(
         id: id ?? this.id,
@@ -149,6 +155,7 @@ class Shot {
         support: support ?? this.support,
         sliderLength: sliderLength ?? this.sliderLength,
         craneMaxHeight: craneMaxHeight ?? this.craneMaxHeight,
+        lightKeys: lightKeys ?? this.lightKeys,
       );
 
   factory Shot.fromJson(Map<String, dynamic> json) => Shot(
@@ -180,6 +187,9 @@ class Shot {
         },
         sliderLength: (json['sliderLength'] as num? ?? 3).toDouble(),
         craneMaxHeight: (json['craneMaxHeight'] as num? ?? 8).toDouble(),
+        lightKeys: ((json['lightKeys'] as List?) ?? [])
+            .map((e) => LightKey.fromJson(e as Map<String, dynamic>))
+            .toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -197,6 +207,8 @@ class Shot {
         if (support != shotSupportHandheld) 'support': support,
         if (sliderLength != 3) 'sliderLength': sliderLength,
         if (craneMaxHeight != 8) 'craneMaxHeight': craneMaxHeight,
+        if (lightKeys.isNotEmpty)
+          'lightKeys': lightKeys.map((e) => e.toJson()).toList(),
       };
 
   @override

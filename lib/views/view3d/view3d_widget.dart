@@ -262,6 +262,10 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
             type == SelectionType.note,
       AppSection.board =>
         type == SelectionType.camera || type == SelectionType.note,
+      AppSection.setups =>
+        type == SelectionType.fixture ||
+            type == SelectionType.stand ||
+            type == SelectionType.note,
       AppSection.light =>
         type == SelectionType.fixture ||
             type == SelectionType.stand ||

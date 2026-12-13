@@ -27,6 +27,7 @@ import '../services/example_project.dart';
 import '../services/object_actions.dart';
 import '../services/tools/furniture_tool.dart';
 import '../services/location_templates.dart';
+import '../services/setup_templates.dart';
 import '../services/tools/snap_utils.dart';
 import '../services/undo_manager.dart';
 import '../services/auto_keyframe_service.dart';
@@ -109,6 +110,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
         (section == AppSection.location ||
             section == AppSection.mise ||
             section == AppSection.board ||
+            section == AppSection.setups ||
             section == AppSection.light);
     final locationIsEmpty = layoutScene.walls.isEmpty &&
         layoutScene.openings.isEmpty &&
@@ -1220,7 +1222,7 @@ class _Toolbar extends ConsumerWidget {
                         : const Color(0xFFC9C9C9)),
               ),
             ),
-          if (section == AppSection.light)
+          if (section == AppSection.light || section == AppSection.setups)
             toolBtn(
                 Icons.lightbulb_outline, 'Прибор (F)', ActiveTool.fixture),
           if (section == AppSection.mise)
@@ -2446,6 +2448,7 @@ class _SectionLeftPanel extends StatelessWidget {
       AppSection.characters => const _CharactersPanel(),
       AppSection.mise => const _ActorsPanel(),
       AppSection.board => const _ShotsPanel(),
+      AppSection.setups => const _SetupsPanel(),
       AppSection.light => const _LibraryPanel(),
       AppSection.export => const SizedBox.shrink(),
     };
@@ -2733,6 +2736,227 @@ class _LocationLeftPanel extends ConsumerWidget {
                   : 'Калибровать по двум точкам…'),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Левая панель «Сетапов» (R8): каталог шаблонов сборок, параметры выбранного
+/// шаблона и генератор ферм. Готовый сетап материализуется в стойку+прибор
+/// (+раму) сцены и дальше правится во вкладке «Свет».
+class _SetupsPanel extends ConsumerStatefulWidget {
+  const _SetupsPanel();
+
+  @override
+  ConsumerState<_SetupsPanel> createState() => _SetupsPanelState();
+}
+
+class _SetupsPanelState extends ConsumerState<_SetupsPanel> {
+  int _templateIndex = 0;
+  double? _height;
+  double _tilt = 0;
+  double _rotation = 0;
+  final _trussLenCtrl = TextEditingController(text: '6');
+  double _trussHeight = 4.5;
+
+  @override
+  void dispose() {
+    _trussLenCtrl.dispose();
+    super.dispose();
+  }
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scene = ref.watch(sceneControllerProvider);
+    final library = ref.watch(fixturesLibraryProvider);
+    final template = setupTemplates[_templateIndex];
+    final height = (_height ?? template.defaultHeightM)
+        .clamp(template.standMinM, template.standMaxM);
+    final entries = library.valueOrNull ?? const <FixtureLibraryEntry>[];
+    final entry = entries
+        .where((e) => e.model == template.fixtureModel)
+        .firstOrNull;
+
+    Widget sliderRow(String label, double value, double min, double max,
+        String unit, ValueChanged<double> onChanged) {
+      return Row(children: [
+        SizedBox(
+            width: 92,
+            child: Text(label,
+                style: const TextStyle(
+                    fontSize: 11.5, color: Color(0xFF9E9E9E)))),
+        Expanded(
+          child: Slider(
+            value: value.clamp(min, max),
+            min: min,
+            max: max,
+            divisions: ((max - min) / 0.1).round().clamp(2, 120),
+            onChanged: onChanged,
+          ),
+        ),
+        SizedBox(
+            width: 52,
+            child: Text('${value.toStringAsFixed(1)}$unit',
+                style: const TextStyle(fontSize: 11.5))),
+      ]);
+    }
+
+    final trussLen = double.tryParse(
+            _trussLenCtrl.text.trim().replaceAll(',', '.')) ??
+        0;
+    final segments = trussSegments(trussLen);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('СБОРКИ СВЕТА',
+              style: TextStyle(
+                  fontSize: 11,
+                  color: Color(0xFF9E9E9E),
+                  letterSpacing: 0.8)),
+          const SizedBox(height: 6),
+          for (var i = 0; i < setupTemplates.length; i++)
+            InkWell(
+              onTap: () => setState(() {
+                _templateIndex = i;
+                _height = setupTemplates[i].defaultHeightM;
+              }),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                margin: const EdgeInsets.only(bottom: 4),
+                decoration: BoxDecoration(
+                  color: i == _templateIndex
+                      ? const Color(0xFF2B7BBB).withValues(alpha: 0.35)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(setupTemplates[i].name,
+                        style: const TextStyle(fontSize: 13)),
+                    Text(setupTemplates[i].description,
+                        style: const TextStyle(
+                            fontSize: 11.5, color: Color(0xFF9E9E9E))),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          if (library.isLoading)
+            const Text('Загрузка каталога приборов…',
+                style: TextStyle(fontSize: 12))
+          else if (entry == null)
+            Text(
+                'Прибор «${template.fixtureModel}» не найден в каталоге '
+                'приложения — сборку добавить нельзя.',
+                style: const TextStyle(fontSize: 12, color: Colors.orange)),
+          sliderRow('Высота стойки', height, template.standMinM,
+              template.standMaxM, ' м', (v) => setState(() => _height = v)),
+          sliderRow('Наклон прибора', _tilt, -60, 60, '°',
+              (v) => setState(() => _tilt = v)),
+          sliderRow('Поворот', _rotation, 0, 360, '°',
+              (v) => setState(() => _rotation = v)),
+          const SizedBox(height: 4),
+          OutlinedButton.icon(
+            onPressed: entry == null
+                ? null
+                : () {
+                    final sceneNow = ref.read(sceneControllerProvider);
+                    final pos = nextSetupPosition(sceneNow);
+                    final result = buildSetup(
+                      scene: sceneNow,
+                      template: template,
+                      entry: entry,
+                      standHeightM: height,
+                      tiltDeg: _tilt,
+                      rotationDeg: _rotation,
+                      x: pos.x,
+                      y: pos.y,
+                      newId: () => const Uuid().v4(),
+                    );
+                    ref
+                        .read(undoManagerProvider.notifier)
+                        .recordAction(sceneNow);
+                    ref.read(sceneControllerProvider.notifier).update(
+                        (_) => result.scene);
+                    _snack(result.warnings.isEmpty
+                        ? 'Сетап «${template.name}» добавлен в сцену: '
+                            'прибор на высоте ${height.toStringAsFixed(1)} м. '
+                            'Правки — во вкладке «Свет».'
+                        : result.warnings.join('; '));
+                  },
+            icon: const Icon(Icons.add_location_alt_outlined, size: 16),
+            label: const Text('Добавить сетап в сцену'),
+          ),
+          const SizedBox(height: 16),
+          const Text('КОНСТРУКТОР ФЕРМ',
+              style: TextStyle(
+                  fontSize: 11,
+                  color: Color(0xFF9E9E9E),
+                  letterSpacing: 0.8)),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _trussLenCtrl,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: const InputDecoration(
+              labelText: 'Длина пролёта, м',
+              labelStyle:
+                  TextStyle(fontSize: 11, color: Color(0xFF9E9E9E)),
+              isDense: true,
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (_) => setState(() {}),
+          ),
+          sliderRow('Высота башен', _trussHeight, 0.8, 6.0, ' м',
+              (v) => setState(() => _trussHeight = v)),
+          Text(
+              segments.isEmpty
+                  ? 'Укажите длину больше нуля.'
+                  : 'Секции: ${segments.map((s) => s.toString().replaceAll('.0', '')).join(' + ')} м '
+                      '— башни на стыках (${segments.length + 1} шт.). '
+                      'Сама балка фермы добавляется сегментами из каталога '
+                      'во вкладке «Свет» (модели пака — фаза B).',
+              style: const TextStyle(
+                  fontSize: 11.5, color: Color(0xFF9E9E9E))),
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            onPressed: trussLen <= 0
+                ? null
+                : () {
+                    final sceneNow = ref.read(sceneControllerProvider);
+                    final pos = nextSetupPosition(sceneNow);
+                    final result = buildTruss(
+                      scene: sceneNow,
+                      totalLengthM: trussLen,
+                      heightM: _trussHeight,
+                      x: pos.x,
+                      y: pos.y,
+                      newId: () => const Uuid().v4(),
+                    );
+                    ref
+                        .read(undoManagerProvider.notifier)
+                        .recordAction(sceneNow);
+                    ref.read(sceneControllerProvider.notifier).update(
+                        (_) => result.scene);
+                    _snack(result.warnings.isEmpty
+                        ? 'Ферма добавлена: ${result.towerCount} башен '
+                            'по ${trussLen.toStringAsFixed(1)} м.'
+                        : result.warnings.join('; '));
+                  },
+            icon: const Icon(Icons.view_column_outlined, size: 16),
+            label: const Text('Добавить ферму'),
+          ),
         ],
       ),
     );
