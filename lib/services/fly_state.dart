@@ -74,6 +74,10 @@ enum FlyEffect {
   createPoint,
   createNextShot,
   deleteNearestPoint,
+  seekHome,
+  seekEnd,
+  seekPrevEdge,
+  seekNextEdge,
 }
 
 FlyEffect decideFlyKey(String code) {
@@ -88,6 +92,10 @@ FlyEffect decideFlyKey(String code) {
     'Space' || 'KeyP' => FlyEffect.togglePlay,
     'KeyO' => FlyEffect.playReverse,
     'Delete' => FlyEffect.deleteNearestPoint,
+    'Home' => FlyEffect.seekHome,
+    'End' => FlyEffect.seekEnd,
+    'CtrlLeft' => FlyEffect.seekPrevEdge,
+    'CtrlRight' => FlyEffect.seekNextEdge,
     _ => FlyEffect.none,
   };
 }
@@ -262,6 +270,28 @@ void executeFlyKey(FlyReader read, String code,
         read(misePlaybackProvider.notifier)
             .seek(created?.miseStart ?? duration);
       }
+    case FlyEffect.seekHome:
+      read(misePlaybackProvider.notifier).seek(0);
+    case FlyEffect.seekEnd:
+      read(misePlaybackProvider.notifier).seek(duration);
+    case FlyEffect.seekPrevEdge:
+    case FlyEffect.seekNextEdge:
+      final edges = <double>[];
+      for (final sc in structure.scenes) {
+        for (final s in sc.shots) {
+          edges
+            ..add(s.miseStart)
+            ..add(s.miseStart + s.durationSeconds);
+        }
+      }
+      if (shot != null) {
+        for (final p in shot.cameraPoints) {
+          edges.add(shot.miseStart + p.time);
+        }
+      }
+      final target = neighborPointTime(edges, playback.time,
+          next: effect == FlyEffect.seekNextEdge);
+      if (target != null) read(misePlaybackProvider.notifier).seek(target);
     case FlyEffect.deleteNearestPoint:
       if (shot == null || shot.cameraPoints.isEmpty) return;
       final sorted = [...shot.cameraPoints]

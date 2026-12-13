@@ -48,3 +48,32 @@ double clampShotDuration(
   final maxDur = maxShotDuration(start, otherStarts);
   return requested.clamp(0.5, maxDur).toDouble();
 }
+
+/// Видимое окно таймлайна [start, start+length] в секундах (R2).
+/// [zoomPxPerSec] ≤ 0 — «вписать всю длительность».
+({double start, double length}) timelineWindow({
+  required double duration,
+  required double zoomPxPerSec,
+  required double scrollSec,
+  required double viewportWidth,
+}) {
+  final total = duration <= 0 ? 1.0 : duration;
+  if (zoomPxPerSec <= 0 || viewportWidth <= 0) {
+    return (start: 0.0, length: total);
+  }
+  final length = (viewportWidth / zoomPxPerSec).clamp(0.5, total);
+  final maxStart = math.max(0.0, total - length);
+  return (start: scrollSec.clamp(0.0, maxStart).toDouble(), length: length);
+}
+
+/// Таймкод «мм:сс:кк» (кадры при заданном fps).
+String formatTimecode(double t, int fps) {
+  final safe = math.max(0, t);
+  final totalFrames = (safe * fps).floor();
+  final ff = totalFrames % fps;
+  final totalSec = totalFrames ~/ fps;
+  final ss = totalSec % 60;
+  final mm = totalSec ~/ 60;
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${two(mm)}:${two(ss)}:${two(ff)}';
+}

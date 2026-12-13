@@ -1,5 +1,7 @@
+import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/scene_objects/actor_path.dart';
@@ -40,6 +42,14 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
   int? _selectedReplica;
   int? _dragReplicaIndex;
   double _dragReplicaStart = 0;
+  double _zoomPxPerSec = 0; // 0 = fit
+  double _scrollSec = 0;
+  double _lastTrackWidth = 0;
+  double _viewStart = 0;
+  double _viewLength = 0;
+  double _lastDuration = 0;
+  final Set<String> _selectedShotIds = {};
+  List<String> _copiedShotIds = const [];
 
   @override
   void initState() {
@@ -63,6 +73,16 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
         }
       }
       ref.read(misePlaybackProvider.notifier).advance(dt, duration);
+      // Следование окна за ползунком при зуме.
+      final now = ref.read(misePlaybackProvider).time;
+      if (_zoomPxPerSec > 0 &&
+          _viewLength > 0 &&
+          (now < _viewStart || now > _viewStart + _viewLength) &&
+          mounted) {
+        setState(() {
+          _scrollSec = (now - _viewLength * 0.2).clamp(0.0, 1e9);
+        });
+      }
     });
   }
 
@@ -84,6 +104,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
     final playback = ref.watch(misePlaybackProvider);
     final replicas = ref.watch(replicaBlocksProvider);
     final currentShot = ref.watch(shotControllerProvider).currentShot;
+    final sceneFps =
+        ref.watch(shotControllerProvider).currentScene?.fps ?? 24;
     final allShots =
         ref.watch(shotControllerProvider).currentScene?.shots ?? const [];
     if (playback.playing && !_ticker.isActive) {
@@ -147,7 +169,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                 padding: EdgeInsets.zero,
               ),
               Text(
-                '${_fmt(playback.time)} / ${_fmt(duration)}',
+                '${formatTimecode(playback.time, sceneFps)} / ${formatTimecode(duration, sceneFps)}',
                 style: const TextStyle(fontSize: 12),
               ),
               const SizedBox(width: 12),
@@ -171,6 +193,100 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                       _snap ? const Color(0xFF8EC9FF) : Colors.white70,
                 ),
               ),
+              IconButton(
+                tooltip: 'Отдалить',
+                icon: const Icon(Icons.zoom_out, size: 17),
+                onPressed: () {
+                  final cur = _zoomPxPerSec > 0
+                      ? _zoomPxPerSec
+                      : (_lastTrackWidth > 0 && duration > 0
+                          ? _lastTrackWidth / duration
+                          : 60.0);
+                  setState(() => _zoomPxPerSec =
+                      (cur / 1.5).clamp(1.0, 1000.0).toDouble());
+                },
+                constraints:
+                    const BoxConstraints(minWidth: 30, minHeight: 30),
+                padding: EdgeInsets.zero,
+              ),
+              IconButton(
+                tooltip: 'Приблизить',
+                icon: const Icon(Icons.zoom_in, size: 17),
+                onPressed: () {
+                  final cur = _zoomPxPerSec > 0
+                      ? _zoomPxPerSec
+                      : (_lastTrackWidth > 0 && duration > 0
+                          ? _lastTrackWidth / duration
+                          : 60.0);
+                  setState(() {
+                    _zoomPxPerSec =
+                        (cur * 1.5).clamp(1.0, 1000.0).toDouble();
+                    _scrollSec =
+                        (playback.time - (_lastTrackWidth / 2) / _zoomPxPerSec)
+                            .clamp(0.0, 1e9);
+                  });
+                },
+                constraints:
+                    const BoxConstraints(minWidth: 30, minHeight: 30),
+                padding: EdgeInsets.zero,
+              ),
+              IconButton(
+                tooltip: 'Вписать всё',
+                icon: const Icon(Icons.fit_screen, size: 17),
+                onPressed: () => setState(() {
+                  _zoomPxPerSec = 0;
+                  _scrollSec = 0;
+                }),
+                constraints:
+                    const BoxConstraints(minWidth: 30, minHeight: 30),
+                padding: EdgeInsets.zero,
+              ),
+              if (_selectedShotIds.isNotEmpty) ...[
+                TextButton.icon(
+                  onPressed: () {
+                    ref
+                        .read(shotControllerProvider.notifier)
+                        .removeShots(_selectedShotIds.toList());
+                    setState(() => _selectedShotIds.clear());
+                  },
+                  icon: const Icon(Icons.delete_outline, size: 15),
+                  label: const Text('Удалить кадры',
+                      style: TextStyle(fontSize: 12)),
+                  style: TextButton.styleFrom(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    minimumSize: const Size(0, 26),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () => setState(() => _copiedShotIds =
+                      _selectedShotIds.toList()),
+                  icon: const Icon(Icons.copy, size: 15),
+                  label: const Text('Копировать',
+                      style: TextStyle(fontSize: 12)),
+                  style: TextButton.styleFrom(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    minimumSize: const Size(0, 26),
+                  ),
+                ),
+              ],
+              if (_copiedShotIds.isNotEmpty)
+                TextButton.icon(
+                  onPressed: () {
+                    ref
+                        .read(shotControllerProvider.notifier)
+                        .duplicateShots(_copiedShotIds);
+                  },
+                  icon: const Icon(Icons.content_paste, size: 15),
+                  label: const Text('Вставить',
+                      style: TextStyle(fontSize: 12)),
+                  style: TextButton.styleFrom(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    minimumSize: const Size(0, 26),
+                  ),
+                ),
               if (_selectedReplica != null)
                 IconButton(
                   tooltip: 'Удалить реплику',
@@ -207,17 +323,56 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
             ]),
           ),
           Expanded(
-            child: LayoutBuilder(
+            child: Listener(
+              onPointerSignal: (e) {
+                if (e is! PointerScrollEvent) return;
+                final dy = e.scrollDelta.dy;
+                if (dy == 0 || _lastTrackWidth <= 0 || _lastDuration <= 0) {
+                  return;
+                }
+                if (HardwareKeyboard.instance.isControlPressed) {
+                  final cur = _zoomPxPerSec > 0
+                      ? _zoomPxPerSec
+                      : _lastTrackWidth / _lastDuration;
+                  final nz =
+                      (cur * (dy < 0 ? 1.25 : 0.8)).clamp(1.0, 1000.0).toDouble();
+                  final cursorT = _viewStart +
+                      (e.localPosition.dx - 150) / _lastTrackWidth * _viewLength;
+                  setState(() {
+                    _zoomPxPerSec = nz;
+                    _scrollSec =
+                        (cursorT - (e.localPosition.dx - 150) / nz)
+                            .clamp(0.0, 1e9);
+                  });
+                } else if (_zoomPxPerSec > 0) {
+                  setState(() {
+                    _scrollSec =
+                        (_scrollSec + dy / _zoomPxPerSec).clamp(0.0, 1e9);
+                  });
+                }
+              },
+              child: LayoutBuilder(
               builder: (ctx, constraints) {
                 final trackWidth = constraints.maxWidth - 150;
+                _lastTrackWidth = trackWidth;
+                _lastDuration = duration;
+                final view = timelineWindow(
+                  duration: duration,
+                  zoomPxPerSec: _zoomPxPerSec,
+                  scrollSec: _scrollSec,
+                  viewportWidth: trackWidth,
+                );
+                _viewStart = view.start;
+                _viewLength = view.length;
                 double xForTime(double t) =>
-                    150 + (duration <= 0 ? 0 : t / duration * trackWidth);
+                    150 + (t - view.start) / view.length * trackWidth;
+                double timeAtX(double dx) =>
+                    view.start + (dx - 150) / trackWidth * view.length;
                 return GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTapDown: (d) {
-                    final raw = ((d.localPosition.dx - 150) / trackWidth)
-                            .clamp(0.0, 1.0) *
-                        duration;
+                    final raw = timeAtX(d.localPosition.dx)
+                        .clamp(view.start, view.start + view.length);
                     final targets = <double>[
                       for (final s in allShots) ...[
                         s.miseStart,
@@ -232,10 +387,12 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                   },
                   child: Stack(
                     children: [
-                      // Шкала времени: деления и подписи секунд.
-                      for (var sec = 0;
-                          sec <= duration.ceil();
-                          sec += duration <= 20 ? 1 : (duration <= 60 ? 5 : 10)) ...[
+                      // Шкала времени: деления и подписи (мм:сс:кк).
+                      for (var sec = view.start.floor();
+                          sec <= view.start + view.length;
+                          sec += view.length <= 20
+                              ? 1
+                              : (view.length <= 60 ? 5 : 10)) ...[
                         Positioned(
                           left: xForTime(sec.toDouble()) - 0.5,
                           top: 11,
@@ -244,15 +401,39 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                           child: Container(color: Colors.white24),
                         ),
                         Positioned(
-                          left: xForTime(sec.toDouble()) - 14,
+                          left: xForTime(sec.toDouble()) - 22,
                           top: 0,
-                          width: 28,
-                          child: Text(_fmt(sec.toDouble()),
+                          width: 44,
+                          child: Text(formatTimecode(sec.toDouble(), sceneFps),
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                   fontSize: 10, color: Colors.white54)),
                         ),
                       ],
+                      // Перетаскивание ползунка по линейке.
+                      Positioned(
+                        left: 150,
+                        right: 0,
+                        top: 0,
+                        height: 16,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onPanUpdate: (d) {
+                            final raw = timeAtX(d.localPosition.dx + 150)
+                                .clamp(view.start, view.start + view.length);
+                            ref.read(misePlaybackProvider.notifier).seek(
+                                  snapTimelineTime(raw,
+                                      enabled: _snap,
+                                      targets: [
+                                        for (final s in allShots) ...[
+                                          s.miseStart,
+                                          s.miseStart + s.durationSeconds,
+                                        ],
+                                      ]),
+                                );
+                          },
+                        ),
+                      ),
                       // Блоки кадров сцены (Шаг 5): клик выбирает кадр и ставит
                       // ползунок в его начало; блок тянется по времени вместе
                       // с точками камеры кадра.
@@ -271,6 +452,17 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                           child: GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onTap: () {
+                              // Shift+клик — мульти-выбор блоков (R2).
+                              if (HardwareKeyboard.instance.isShiftPressed) {
+                                setState(() {
+                                  if (_selectedShotIds.contains(shot.id)) {
+                                    _selectedShotIds.remove(shot.id);
+                                  } else {
+                                    _selectedShotIds.add(shot.id);
+                                  }
+                                });
+                                return;
+                              }
                               ref
                                   .read(shotControllerProvider.notifier)
                                   .switchToShot(shot.id);
@@ -288,7 +480,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                               _dragShotDelta = 0;
                             }),
                             onPanUpdate: (d) => setState(() {
-                              _dragShotDelta += d.delta.dx / trackWidth * duration;
+                              _dragShotDelta += d.delta.dx / trackWidth * view.length;
                             }),
                             onPanEnd: (_) {
                               final delta = _dragShotDelta;
@@ -303,6 +495,16 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                               final tapThreshold =
                                   4 / trackWidth * duration;
                               if (delta.abs() <= tapThreshold) {
+                                if (HardwareKeyboard.instance.isShiftPressed) {
+                                  setState(() {
+                                    if (_selectedShotIds.contains(shotId)) {
+                                      _selectedShotIds.remove(shotId);
+                                    } else {
+                                      _selectedShotIds.add(shotId);
+                                    }
+                                  });
+                                  return;
+                                }
                                 ref
                                     .read(shotControllerProvider.notifier)
                                     .switchToShot(shotId);
@@ -343,14 +545,17 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                 Container(
                                   alignment: Alignment.center,
                                   decoration: BoxDecoration(
-                                    color: shot.id == currentShot?.id
-                                        ? const Color(0xFF2E7CC2)
-                                        : const Color(0xFF3A3F4A),
-                                    borderRadius: BorderRadius.circular(4),
-                                    border: Border.all(
-                                        color: shot.id == currentShot?.id
-                                            ? const Color(0xFF8EC9FF)
-                                            : Colors.white24),
+                                color: (shot.id == currentShot?.id ||
+                                        _selectedShotIds.contains(shot.id))
+                                    ? const Color(0xFF2E7CC2)
+                                    : const Color(0xFF3A3F4A),
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                    color: (shot.id == currentShot?.id ||
+                                            _selectedShotIds
+                                                .contains(shot.id))
+                                        ? const Color(0xFF8EC9FF)
+                                        : Colors.white24),
                                   ),
                                   child: Text(
                                     'Кадр ${shot.number}',
@@ -380,7 +585,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                             if (o.id != shot.id) o.miseStart,
                                         ];
                                         final raw = _resizeDuration +
-                                            d.delta.dx / trackWidth * duration;
+                                            d.delta.dx / trackWidth * view.length;
                                         setState(() {
                                           _resizeDuration = clampShotDuration(
                                               shot.miseStart, raw, otherStarts);
@@ -424,7 +629,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                       for (var i = 0; i < scene.actors.length; i++)
                         ..._actorTrack(
                             scene, i, palette[i % palette.length], xForTime,
-                            duration, trackWidth),
+                            view.length, trackWidth),
                       // Дорожка камеры текущего кадра: точки тянутся по времени (Шаг 5)
                       if (currentShot != null &&
                           currentShot.cameraPoints.isNotEmpty) ...[
@@ -459,9 +664,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                 final box =
                                     ctx.findRenderObject() as RenderBox;
                                 final local = box.globalToLocal(d.globalPosition);
-                                final raw = ((local.dx - 150) / trackWidth)
-                                    .clamp(0.0, 1.0) *
-                                    duration;
+                                final raw = timeAtX(local.dx);
                                 final snappedGlobal = snapTimelineTime(raw,
                                     enabled: _snap,
                                     targets: [
@@ -545,7 +748,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                             }),
                             onPanUpdate: (d) => setState(() {
                               _dragReplicaStart +=
-                                  d.delta.dx / trackWidth * duration;
+                                  d.delta.dx / trackWidth * view.length;
                             }),
                             onPanEnd: (_) {
                               final idx = _dragReplicaIndex;
@@ -594,6 +797,64 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                         top: 2,
                         bottom: 2,
                         child: Container(width: 2, color: Colors.redAccent),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            ),
+          ),
+          // Мини-обзор длительности (R2): окно зума и ползунок; клик/тяга центрирует окно.
+          Container(
+            height: 16,
+            color: const Color(0xFF252526),
+            child: LayoutBuilder(
+              builder: (ctx, c) {
+                final tw = c.maxWidth - 150;
+                if (tw <= 0 || _lastDuration <= 0) {
+                  return const SizedBox.shrink();
+                }
+                double xOf(double t) => 150 + t / _lastDuration * tw;
+                void centerAt(double dx) {
+                  final t =
+                      ((dx - 150) / tw * _lastDuration).clamp(0.0, _lastDuration);
+                  setState(() {
+                    _scrollSec = (t - _viewLength / 2).clamp(0.0, 1e9);
+                  });
+                }
+
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapDown: (d) => centerAt(d.localPosition.dx),
+                  onPanUpdate: (d) => centerAt(d.localPosition.dx),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        left: 150,
+                        right: 0,
+                        top: 7,
+                        height: 2,
+                        child: Container(color: Colors.white12),
+                      ),
+                      Positioned(
+                        left: xOf(_viewStart),
+                        width: (_viewLength / _lastDuration * tw).clamp(6.0, 1e9),
+                        top: 3,
+                        height: 10,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            border: Border.all(color: const Color(0xFF8EC9FF)),
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: xOf(playback.time) - 0.5,
+                        top: 2,
+                        width: 1,
+                        height: 12,
+                        child: Container(color: Colors.redAccent),
                       ),
                     ],
                   ),

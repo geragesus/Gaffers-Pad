@@ -89,6 +89,17 @@ class AppKeyboardShortcuts extends ConsumerWidget {
             ref.read(flyExitRequestProvider) + 1;
         return KeyEventResult.handled;
       }
+      if (ctrl &&
+          (key == LogicalKeyboardKey.arrowLeft ||
+              key == LogicalKeyboardKey.arrowRight)) {
+        final prev = ref.read(flyKeyRequestProvider);
+        ref.read(flyKeyRequestProvider.notifier).state = (
+          code: key == LogicalKeyboardKey.arrowLeft ? 'CtrlLeft' : 'CtrlRight',
+          shift: shift,
+          n: (prev?.n ?? 0) + 1,
+        );
+        return KeyEventResult.handled;
+      }
       if (!ctrl && !HardwareKeyboard.instance.isAltPressed) {
         final code = _flyCodeOf(key);
         if (code != null) {
@@ -107,6 +118,31 @@ class AppKeyboardShortcuts extends ConsumerWidget {
         ref.read(viewModeProvider) != ViewMode.plan) {
       ref.read(flyEnterRequestProvider.notifier).state =
           ref.read(flyEnterRequestProvider) + 1;
+      return KeyEventResult.handled;
+    }
+
+    if (key == LogicalKeyboardKey.home ||
+        key == LogicalKeyboardKey.end ||
+        key == LogicalKeyboardKey.pageUp ||
+        key == LogicalKeyboardKey.pageDown) {
+      if (_isEditingText()) return KeyEventResult.ignored;
+      final code = switch (key) {
+        LogicalKeyboardKey.home => 'Home',
+        LogicalKeyboardKey.end => 'End',
+        LogicalKeyboardKey.pageUp => 'PageUp',
+        _ => 'PageDown',
+      };
+      executeFlyKey(ref.read, code);
+      return KeyEventResult.handled;
+    }
+    if (ctrl &&
+        (key == LogicalKeyboardKey.arrowLeft ||
+            key == LogicalKeyboardKey.arrowRight) &&
+        !_isEditingText()) {
+      executeFlyKey(
+        ref.read,
+        key == LogicalKeyboardKey.arrowLeft ? 'CtrlLeft' : 'CtrlRight',
+      );
       return KeyEventResult.handled;
     }
 
@@ -308,6 +344,8 @@ class AppKeyboardShortcuts extends ConsumerWidget {
     if (key == LogicalKeyboardKey.keyP) return 'KeyP';
     if (key == LogicalKeyboardKey.keyO) return 'KeyO';
     if (key == LogicalKeyboardKey.delete) return 'Delete';
+    if (key == LogicalKeyboardKey.home) return 'Home';
+    if (key == LogicalKeyboardKey.end) return 'End';
     if (key == LogicalKeyboardKey.space) return 'Space';
     return null;
   }

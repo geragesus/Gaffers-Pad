@@ -296,6 +296,52 @@ class ShotController extends StateNotifier<ProjectStructure> {
     state = state.copyWith(currentShotId: copy.id);
   }
 
+  /// Удалить несколько кадров одной записью истории (R2 мульти-выбор).
+  void removeShots(List<String> shotIds) {
+    if (shotIds.isEmpty) return;
+    final scene = state.currentScene;
+    if (scene == null || !scene.shots.any((s) => shotIds.contains(s.id))) {
+      return;
+    }
+    _recordBefore();
+    final remaining = [
+      for (final s in scene.shots)
+        if (!shotIds.contains(s.id)) s,
+    ];
+    _updateCurrentScene((s) => s.copyWith(shots: remaining));
+    if (state.currentShotId != null &&
+        shotIds.contains(state.currentShotId)) {
+      if (remaining.isNotEmpty) {
+        state = state.copyWith(currentShotId: remaining.first.id);
+        _ref
+            .read(sceneControllerProvider.notifier)
+            .setState(remaining.first.sceneState);
+      } else {
+        state = state.copyWith(clearCurrentShot: true);
+      }
+    }
+  }
+
+  /// Дублировать несколько кадров одной записью истории (R2, вставка буфера).
+  void duplicateShots(List<String> shotIds) {
+    if (shotIds.isEmpty) return;
+    final scene = state.currentScene;
+    if (scene == null) return;
+    final sources = [
+      for (final id in shotIds)
+        ...scene.shots.where((s) => s.id == id),
+    ];
+    if (sources.isEmpty) return;
+    _recordBefore();
+    final list = [...scene.shots];
+    for (final src in sources) {
+      final idx = list.indexWhere((s) => s.id == src.id);
+      if (idx < 0) continue;
+      list.insert(idx + 1, src.copyWith(id: _uuid.v4()));
+    }
+    _updateCurrentScene((s) => s.copyWith(shots: list));
+  }
+
   /// Переместить кадр на одну позицию (delta −1/+1) в ленте (Шаг 2).
   void moveShot(String shotId, int delta) {
     final scene = state.currentScene;
