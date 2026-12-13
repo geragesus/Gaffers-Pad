@@ -10,12 +10,38 @@ import '../../models/scene_objects/actor_path.dart';
 import '../../models/scene_objects/body_block.dart';
 import '../../models/scene_objects/replica.dart';
 import '../../models/scene_objects/timeline_marker.dart';
+import '../../models/scene_state.dart';
 import '../../services/fly_state.dart';
 import '../../services/mise_playback.dart';
+import '../../services/selection_controller.dart';
 import '../../services/scene_controller.dart';
 import '../../services/shot_controller.dart';
 import '../../services/timeline_snap.dart';
 import '../../services/undo_manager.dart';
+
+/// Единая длительность таймлайна (фикс аудита 2026-12-13): настройки сцены,
+/// все кадры, маршруты и реплики; минимум 5 с. Раньше ticker и build считали
+/// длительность по-разному, а настройка длительности сцены игнорировалась.
+double timelineDurationFor(
+    SceneState scene, List<Shot> shots, double sceneDurationSeconds) {
+  var duration = sceneDurationSeconds > 5 ? sceneDurationSeconds : 5.0;
+  for (final p in scene.actorPaths) {
+    if (p.duration > duration) duration = p.duration;
+  }
+  for (final r in scene.replicas) {
+    final end = r.start + r.duration;
+    if (end > duration) duration = end;
+  }
+  for (final s in shots) {
+    final end = s.miseStart + s.durationSeconds;
+    if (end > duration) duration = end;
+    for (final p in s.cameraPoints) {
+      final globalEnd = s.miseStart + p.time;
+      if (globalEnd > duration) duration = globalEnd;
+    }
+  }
+  return duration;
+}
 
 /// Таймлайн мизансцены: транспорт, дорожки актёров с точками маршрута,
 /// дорожка реплик. Проигрывание двигает провайдер [misePlaybackProvider].
@@ -50,7 +76,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
   String? _resizeShotId;
   double _resizeDuration = 0;
   bool _snap = true;
-  int? _selectedReplica;
+  String? _selectedReplicaId;
   int? _dragReplicaIndex;
   double _dragReplicaStart = 0;
   int? _resizeReplicaIndex;
@@ -80,19 +106,12 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
       _lastTick = elapsed;
       if (dt <= 0) return;
       final scene = ref.read(sceneControllerProvider);
-      var duration = 5.0;
-      for (final p in scene.actorPaths) {
-        if (p.duration > duration) duration = p.duration;
-      }
-      final shot = ref.read(shotControllerProvider).currentShot;
-      if (shot != null) {
-        final end = shot.miseStart + shot.durationSeconds;
-        if (end > duration) duration = end;
-        for (final p in shot.cameraPoints) {
-          final globalEnd = shot.miseStart + p.time;
-          if (globalEnd > duration) duration = globalEnd;
-        }
-      }
+      final structure = ref.read(shotControllerProvider);
+      var duration = timelineDurationFor(
+        scene,
+        structure.currentScene?.shots ?? const [],
+        structure.currentScene?.durationSeconds ?? 0,
+      );
       final sw = widget.shotWindow;
       if (sw != null) {
         duration = sw.miseStart + sw.durationSeconds;
@@ -129,10 +148,9 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
     final playback = ref.watch(misePlaybackProvider);
     final replicas = scene.replicas;
     final currentShot = ref.watch(shotControllerProvider).currentShot;
-    final sceneFps =
-        ref.watch(shotControllerProvider).currentScene?.fps ?? 24;
-    final allShots =
-        ref.watch(shotControllerProvider).currentScene?.shots ?? const [];
+    final sceneItem = ref.watch(shotControllerProvider).currentScene;
+    final sceneFps = sceneItem?.fps ?? 24;
+    final allShots = sceneItem?.shots ?? const [];
     if (playback.playing && !_ticker.isActive) {
       _lastTick = Duration.zero;
       _ticker.start();
@@ -140,25 +158,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
       _ticker.stop();
     }
 
-    var duration = 5.0;
-    for (final p in scene.actorPaths) {
-      if (p.duration > duration) duration = p.duration;
-    }
-    for (final r in replicas) {
-      if (r.start + r.duration > duration) duration = r.start + r.duration;
-    }
-    if (currentShot != null) {
-      final end = currentShot.miseStart + currentShot.durationSeconds;
-      if (end > duration) duration = end;
-      for (final p in currentShot.cameraPoints) {
-        final globalEnd = currentShot.miseStart + p.time;
-        if (globalEnd > duration) duration = globalEnd;
-      }
-    }
-    for (final s in allShots) {
-      final end = s.miseStart + s.durationSeconds;
-      if (end > duration) duration = end;
-    }
+    var duration = timelineDurationFor(
+        scene, allShots, sceneItem?.durationSeconds ?? 0);
     // В режиме кадра дорожки актёров скрыты — строки сдвигаются вверх (R4).
     final actorRows =
         widget.shotWindow == null ? scene.actors.length : 0;
@@ -211,14 +212,18 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                 '${formatTimecode(playback.time, sceneFps)} / ${formatTimecode(duration, sceneFps)}',
                 style: const TextStyle(fontSize: 12),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 6),
               TextButton(
                 onPressed: () =>
                     ref.read(misePlaybackProvider.notifier).cycleSpeed(),
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: const Size(36, 26),
+                ),
                 child: Text('${playback.speed}×',
                     style: const TextStyle(fontSize: 12)),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 4),
               OutlinedButton.icon(
                 onPressed: () => setState(() => _snap = !_snap),
                 icon: Icon(_snap ? Icons.link : Icons.link_off, size: 14),
@@ -270,6 +275,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                   tooltip: 'Удалить маркер',
                   icon: const Icon(Icons.delete_outline, size: 17),
                   onPressed: () {
+                    final before = ref.read(sceneControllerProvider);
+                    ref.read(undoManagerProvider.notifier).recordAction(before);
                     ref.read(sceneControllerProvider.notifier).update(
                         (s) => s.removeTimelineMarker(_selectedMarkerId!));
                     setState(() => _selectedMarkerId = null);
@@ -372,22 +379,18 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                     minimumSize: const Size(0, 26),
                   ),
                 ),
-              if (_selectedReplica != null && widget.replicasEditable)
+              if (_selectedReplicaId != null &&
+                  replicas.any((r) => r.id == _selectedReplicaId) &&
+                  widget.replicasEditable)
                 IconButton(
                   tooltip: 'Удалить реплику',
                   icon: const Icon(Icons.delete_outline, size: 17),
                   onPressed: () {
-                    if (_selectedReplica! >= 0 &&
-                        _selectedReplica! < replicas.length) {
-                      final before = ref.read(sceneControllerProvider);
-                      ref
-                          .read(undoManagerProvider.notifier)
-                          .recordAction(before);
-                      ref.read(sceneControllerProvider.notifier).update(
-                          (s) => s.removeReplica(
-                              replicas[_selectedReplica!].id));
-                    }
-                    setState(() => _selectedReplica = null);
+                    final before = ref.read(sceneControllerProvider);
+                    ref.read(undoManagerProvider.notifier).recordAction(before);
+                    ref.read(sceneControllerProvider.notifier).update(
+                        (s) => s.removeReplica(_selectedReplicaId!));
+                    setState(() => _selectedReplicaId = null);
                   },
                   constraints:
                       const BoxConstraints(minWidth: 30, minHeight: 30),
@@ -513,7 +516,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                         s.miseStart + s.durationSeconds,
                       ],
                       if (currentShot != null)
-                        for (final p in currentShot.cameraPoints) p.time,
+                        for (final p in currentShot.cameraPoints)
+                          currentShot.miseStart + p.time,
                     ];
                     ref.read(misePlaybackProvider.notifier).seek(
                           snapTimelineTime(raw, enabled: _snap, targets: targets),
@@ -563,6 +567,10 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                           s.miseStart,
                                           s.miseStart + s.durationSeconds,
                                         ],
+                                        if (currentShot != null)
+                                          for (final p
+                                              in currentShot.cameraPoints)
+                                            currentShot.miseStart + p.time,
                                       ]),
                                 );
                           },
@@ -579,7 +587,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                           width: ((_resizeShotId == shot.id
                                       ? _resizeDuration
                                       : shot.durationSeconds) /
-                                  duration *
+                                  view.length *
                                   trackWidth)
                               .clamp(28.0, 2000.0),
                           height: 20,
@@ -627,7 +635,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                               // Клик с микродвижением: pan-распознаватель съел tap —
                               // переключаем кадр вручную (баг R0).
                               final tapThreshold =
-                                  4 / trackWidth * duration;
+                                  4 / trackWidth * view.length;
                               if (delta.abs() <= tapThreshold) {
                                 if (HardwareKeyboard.instance.isShiftPressed) {
                                   setState(() {
@@ -934,7 +942,9 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                 _dragMarkerId = null;
                                 _dragMarkerTime = null;
                               });
-                              if (mid == null || t == null) return;
+                              if (mid == null || t == null || t == m.time) {
+                                return;
+                              }
                               final before =
                                   ref.read(sceneControllerProvider);
                               ref
@@ -986,12 +996,12 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                           child: widget.replicasEditable
                               ? GestureDetector(
                                   behavior: HitTestBehavior.opaque,
-                                  onTap: () =>
-                                      setState(() => _selectedReplica = ri),
+                                  onTap: () => setState(
+                                      () => _selectedReplicaId = replicas[ri].id),
                                   onPanStart: (_) => setState(() {
                                     _dragReplicaIndex = ri;
                                     _dragReplicaStart = replicas[ri].start;
-                                    _selectedReplica = ri;
+                                    _selectedReplicaId = replicas[ri].id;
                                   }),
                                   onPanUpdate: (d) => setState(() {
                                     _dragReplicaStart +=
@@ -1014,6 +1024,9 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                             s.miseStart + s.durationSeconds,
                                           ],
                                         ]);
+                                    if (snapped == replicas[idx].start) {
+                                      return;
+                                    }
                                     final before =
                                         ref.read(sceneControllerProvider);
                                     ref
@@ -1034,7 +1047,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                           borderRadius:
                                               BorderRadius.circular(4),
                                           border: Border.all(
-                                              color: _selectedReplica == ri
+                                              color: _selectedReplicaId ==
+                                                      replicas[ri].id
                                                   ? const Color(0xFF8EC9FF)
                                                   : Colors.white24),
                                         ),
@@ -1062,7 +1076,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                               _resizeReplicaIndex = ri;
                                               _resizeReplicaDuration =
                                                   replicas[ri].duration;
-                                              _selectedReplica = ri;
+                                              _selectedReplicaId =
+                                                  replicas[ri].id;
                                             }),
                                             onPanUpdate: (d) => setState(() {
                                               _resizeReplicaDuration =
@@ -1291,6 +1306,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
               setState(() => _dragBodyBlockId = null);
               if (bid == null) return;
               final snapped = snapTimelineTime(start, enabled: _snap);
+              if (snapped == block.start) return;
               final before = ref.read(sceneControllerProvider);
               ref.read(undoManagerProvider.notifier).recordAction(before);
               ref.read(sceneControllerProvider.notifier).update(
@@ -1333,7 +1349,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                           _resizeBodyBlockId = null;
                           _resizeBodyDuration = 0;
                         });
-                        if (bid == null) return;
+                        if (bid == null || dur == block.duration) return;
                         final before = ref.read(sceneControllerProvider);
                         ref
                             .read(undoManagerProvider.notifier)
@@ -1352,16 +1368,34 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
       // Точки маршрута (были потеряны в R6 при добавлении блоков тела):
       // оранжевые при паузе — как до R6, поверх блоков.
       if (path != null)
-        for (final p in path.points)
+        for (var pi = 0; pi < path.points.length; pi++)
           Positioned(
-            left: xForTime(p.time) - 4,
+            left: xForTime(path.points[pi].time) - 4,
             top: y + 2,
-            child: Container(
-              width: 8,
-              height: 14,
-              decoration: BoxDecoration(
-                color: p.pauseAfter > 0 ? Colors.orange : color,
-                borderRadius: BorderRadius.circular(2),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                final p = path.points[pi];
+                ref.read(misePlaybackProvider.notifier).seek(p.time);
+                ref.read(selectionControllerProvider.notifier).selectOne(
+                    SelectedObject(
+                        id: p.id,
+                        type: SelectionType.pathPoint,
+                        index: pi));
+              },
+              child: Tooltip(
+                message:
+                    'Точка маршрута ${_fmt(path.points[pi].time)} — клик: переход и выделение',
+                child: Container(
+                  width: 8,
+                  height: 14,
+                  decoration: BoxDecoration(
+                    color: path.points[pi].pauseAfter > 0
+                        ? Colors.orange
+                        : color,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
               ),
             ),
           ),
