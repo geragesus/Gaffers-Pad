@@ -184,12 +184,16 @@ void executeFlyKey(FlyReader read, String code,
     case FlyEffect.prevPoint:
     case FlyEffect.nextPoint:
       if (shot == null) return;
+      // Точки камеры — локальные времена кадра (R1).
+      final localT = playback.time - shot.miseStart;
       final target = neighborPointTime(
         shot.cameraPoints.map((p) => p.time).toList(),
-        playback.time,
+        localT,
         next: effect == FlyEffect.nextPoint,
       );
-      if (target != null) read(misePlaybackProvider.notifier).seek(target);
+      if (target != null) {
+        read(misePlaybackProvider.notifier).seek(shot.miseStart + target);
+      }
     case FlyEffect.prevShot:
     case FlyEffect.nextShot:
       final scene = structure.currentScene;
@@ -210,7 +214,7 @@ void executeFlyKey(FlyReader read, String code,
       if (p == null) return;
       final point = CameraPoint(
         id: const Uuid().v4(),
-        time: playback.time,
+        time: (playback.time - shot.miseStart).clamp(0.0, 3600.0),
         x: p.x,
         y: p.y,
         height: p.z,
@@ -263,7 +267,8 @@ void executeFlyKey(FlyReader read, String code,
       final sorted = [...shot.cameraPoints]
         ..sort((a, b) => a.time.compareTo(b.time));
       final idx = nearestPointIndex(
-          sorted.map((e) => e.time).toList(), playback.time);
+          sorted.map((e) => e.time).toList(),
+          playback.time - shot.miseStart);
       if (idx == null) return;
       final removeId = sorted[idx].id;
       shotsCtrl.updateShot(

@@ -367,7 +367,9 @@ class _ShotPropertiesPanelState extends ConsumerState<ShotPropertiesPanel> {
           onPressed: () {
             final cam = current.sceneState.cameras.firstOrNull ??
                 ref.read(sceneControllerProvider).cameras.firstOrNull;
-            final t = ref.read(misePlaybackProvider).time;
+            final t = (ref.read(misePlaybackProvider).time -
+                    current.miseStart)
+                .clamp(0.0, 3600.0);
             final point = CameraPoint(
               id: const Uuid().v4(),
               time: t,
@@ -548,7 +550,7 @@ class _ShotPropertiesPanelState extends ConsumerState<ShotPropertiesPanel> {
                   const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(fontSize: 12),
               decoration: const InputDecoration(
-                labelText: 'Время, с',
+                labelText: 'Время кадра, с',
                 labelStyle:
                     TextStyle(fontSize: 11, color: AppTheme.textDisabled),
                 isDense: true,

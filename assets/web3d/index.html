@@ -748,7 +748,8 @@ function layoutFrameMask(){
 function applyCameraViewPose(v, t) {
   let pose = null;
   if (v.points && v.points.length && FlyMath) {
-    pose = FlyMath.sampleCameraPath(v.points, t);
+    // Точки камеры локальны кадру (R1): t_global → t_local.
+    pose = FlyMath.sampleCameraPath(v.points, t - (v.start || 0));
   }
   const x = pose ? pose.x : (v.x || 0);
   const y = pose ? pose.y : (v.y || 0);

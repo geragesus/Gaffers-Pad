@@ -159,6 +159,7 @@ Map<String, dynamic> buildV2({
   List<dynamic>? bundles,
   List<dynamic>? versions,
   String? savedAt,
+  bool cameraPointsAreLocal = false,
 }) {
   final geometry = <String, dynamic>{};
   for (final k in _geometryKeys) {
@@ -184,6 +185,20 @@ Map<String, dynamic> buildV2({
         <String, dynamic>{};
     final snapFixtures = _asMapList(snap['fixtures']);
     final cameras = _asMapList(snap['cameras']);
+    final miseStart = (shot['miseStart'] as num? ?? 0).toDouble();
+    // R1: ключи камеры — локальные (t_local = t_global − start). Старые v1-точки
+    // глобальные: пересчитываем при миграции; нативные (сохранение) уже локальны.
+    final rawPoints = _asMapList(shot['cameraPoints']);
+    final localPoints = cameraPointsAreLocal
+        ? rawPoints
+        : [
+            for (final p in rawPoints)
+              {
+                ...p,
+                'time': (((p['time'] as num?) ?? 0).toDouble() - miseStart)
+                    .clamp(0.0, 3600.0),
+              },
+          ];
     shots.add({
       'id': shot['id'],
       'number': shot['number'],
@@ -197,7 +212,7 @@ Map<String, dynamic> buildV2({
       'animation': shot['animation'],
       'miseStart': shot['miseStart'] ?? 0,
       'format': shot['format'] ?? '16:9',
-      'cameraPoints': shot['cameraPoints'] ?? <dynamic>[],
+      'cameraPoints': localPoints,
       'support': shot['support'] ?? 'handheld',
       'sliderLength': shot['sliderLength'] ?? 3,
       'craneMaxHeight': shot['craneMaxHeight'] ?? 8,
@@ -230,6 +245,8 @@ Map<String, dynamic> buildV2({
         'description': s['description'] ?? '',
         'locationId': kMainLocationId,
         'order': i,
+        'durationSeconds': s['durationSeconds'] ?? 60,
+        'fps': s['fps'] ?? 24,
         'blocks': <dynamic>[],
       });
       miseScenes.add({
@@ -366,6 +383,8 @@ Map<String, dynamic> structureFromV2(Map<String, dynamic> v2) {
       'name': s['heading'] ?? 'Сцена',
       'description': s['description'] ?? '',
       'shots': sceneShots,
+      'durationSeconds': s['durationSeconds'] ?? 60,
+      'fps': s['fps'] ?? 24,
     });
   }
 

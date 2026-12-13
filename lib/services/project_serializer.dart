@@ -49,6 +49,7 @@ class ProjectSerializer {
       schedule: schedule,
       bundles: bundles == null || bundles.isEmpty ? null : bundles,
       versions: versions == null || versions.isEmpty ? null : versions,
+      cameraPointsAreLocal: true,
     );
     final json = const JsonEncoder.withIndent('  ').convert(data);
     await _writeAtomically(filePath, json);

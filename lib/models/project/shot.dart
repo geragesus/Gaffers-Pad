@@ -58,6 +58,12 @@ class Shot {
   /// Начало кадра на таймлайне мизансцены, секунды (Шаг 2). Старые файлы: 0.
   final double miseStart;
 
+  /// Алиас начала кадра на общем таймлайне (R1: кадр = композиция).
+  double get start => miseStart;
+
+  /// Алиас длительности кадра (R1).
+  double get duration => durationSeconds;
+
   /// Формат кадра: '16:9' (по умолчанию), '4:3', '2.39:1', '1:1', '9:16'.
   final String format;
 
@@ -188,11 +194,19 @@ class SceneItem {
   final String description;
   final List<Shot> shots;
 
+  /// Длительность сцены на общем таймлайне, секунды (R1; по умолчанию 60).
+  final double durationSeconds;
+
+  /// Частота кадров сцены (R1; по умолчанию 24).
+  final int fps;
+
   const SceneItem({
     required this.id,
     required this.name,
     this.description = '',
     this.shots = const [],
+    this.durationSeconds = 60,
+    this.fps = 24,
   });
 
   SceneItem copyWith({
@@ -200,12 +214,16 @@ class SceneItem {
     String? name,
     String? description,
     List<Shot>? shots,
+    double? durationSeconds,
+    int? fps,
   }) =>
       SceneItem(
         id: id ?? this.id,
         name: name ?? this.name,
         description: description ?? this.description,
         shots: shots ?? this.shots,
+        durationSeconds: durationSeconds ?? this.durationSeconds,
+        fps: fps ?? this.fps,
       );
 
   SceneItem addShot(Shot shot) => copyWith(shots: [...shots, shot]);
@@ -227,6 +245,8 @@ class SceneItem {
         shots: (json['shots'] as List<dynamic>)
             .map((e) => Shot.fromJson(e as Map<String, dynamic>))
             .toList(),
+        durationSeconds: (json['durationSeconds'] as num? ?? 60).toDouble(),
+        fps: (json['fps'] as num? ?? 24).toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -234,6 +254,8 @@ class SceneItem {
         'name': name,
         'description': description,
         'shots': shots.map((s) => s.toJson()).toList(),
+        if (durationSeconds != 60) 'durationSeconds': durationSeconds,
+        if (fps != 24) 'fps': fps,
       };
 
   @override

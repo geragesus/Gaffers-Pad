@@ -42,8 +42,8 @@ void main() {
     final shot1After = after.scenes.first.shots[0];
     final shot2After = after.scenes.first.shots[1];
     expect(shot1After.cameraPoints, shot1PointsBefore);
-    // Точка добавлена именно в кадр 2 (время ползунка 0 — новая точка в начале).
-    expect(shot2After.cameraPoints.length, 3);
+    // R1: ползунок в начале кадра (локальное t=0) — K заменяет первую точку кадра 2.
+    expect(shot2After.cameraPoints.length, 2);
     expect(shot2After.cameraPoints.any((p) => p.x == 9 && p.y == 9), isTrue);
     // И объект камеры кадра 2 переехал за полётом.
     expect(shot2After.sceneState.cameras.single.position.x, 9);
@@ -64,13 +64,13 @@ void main() {
       shot2.id,
       (s) => s.copyWith(cameraPoints: [
         for (final p in s.cameraPoints)
-          p.id == firstPoint.id ? p.copyWith(time: 8) : p,
+          p.id == firstPoint.id ? p.copyWith(time: 1) : p,
       ]),
     );
 
     final shots = c.read(shotControllerProvider).scenes.first.shots;
     expect(shots[0].cameraPoints.single.time, 0); // кадр 1 не тронут
-    expect(shots[1].cameraPoints.map((p) => p.time), containsAll([8.0, 9.0]));
+    expect(shots[1].cameraPoints.map((p) => p.time), containsAll([1.0, 2.0]));
   });
 
   testWidgets('R0 UI: тап по карточке кадра 2 в ленте переключает текущий кадр', (tester) async {

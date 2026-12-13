@@ -58,7 +58,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
         final end = shot.miseStart + shot.durationSeconds;
         if (end > duration) duration = end;
         for (final p in shot.cameraPoints) {
-          if (p.time > duration) duration = p.time;
+          final globalEnd = shot.miseStart + p.time;
+          if (globalEnd > duration) duration = globalEnd;
         }
       }
       ref.read(misePlaybackProvider.notifier).advance(dt, duration);
@@ -103,7 +104,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
       final end = currentShot.miseStart + currentShot.durationSeconds;
       if (end > duration) duration = end;
       for (final p in currentShot.cameraPoints) {
-        if (p.time > duration) duration = p.time;
+        final globalEnd = currentShot.miseStart + p.time;
+        if (globalEnd > duration) duration = globalEnd;
       }
     }
     for (final s in allShots) {
@@ -328,20 +330,12 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                     ],
                                 ],
                               ).clamp(0.0, 3600.0);
-                              final shift = newStart - cur.miseStart;
+                              // R1: точки камеры локальны — при переносе блока не сдвигаются.
                               ref
                                   .read(shotControllerProvider.notifier)
                                   .updateShot(
                                     shotId,
-                                    (s) => s.copyWith(
-                                      miseStart: newStart,
-                                      cameraPoints: [
-                                        for (final e in s.cameraPoints)
-                                          e.copyWith(
-                                              time: (e.time + shift)
-                                                  .clamp(0.0, 3600.0)),
-                                      ]..sort((a, b) => a.time.compareTo(b.time)),
-                                    ),
+                                    (s) => s.copyWith(miseStart: newStart),
                                   );
                             },
                             child: Stack(
@@ -446,12 +440,12 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                         ),
                         for (final point in currentShot.cameraPoints)
                           Positioned(
-                            left: xForTime(
-                                    _dragCamPointId == point.id &&
-                                            _dragCamTime != null
-                                        ? _dragCamTime!
-                                        : point.time) -
-                                7,
+                          left: xForTime(currentShot.miseStart +
+                                  (_dragCamPointId == point.id &&
+                                          _dragCamTime != null
+                                      ? _dragCamTime!
+                                      : point.time)) -
+                              7,
                             top: 44 + scene.actors.length * 26 + 1,
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
@@ -468,18 +462,21 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                 final raw = ((local.dx - 150) / trackWidth)
                                     .clamp(0.0, 1.0) *
                                     duration;
-                                setState(() => _dragCamTime =
-                                    snapTimelineTime(raw,
-                                        enabled: _snap,
-                                        targets: [
-                                          for (final s in allShots) ...[
-                                            s.miseStart,
-                                            s.miseStart + s.durationSeconds,
-                                          ],
-                                          for (final e
-                                              in currentShot.cameraPoints)
-                                            if (e.id != point.id) e.time,
-                                        ]));
+                                final snappedGlobal = snapTimelineTime(raw,
+                                    enabled: _snap,
+                                    targets: [
+                                      for (final s in allShots) ...[
+                                        s.miseStart,
+                                        s.miseStart + s.durationSeconds,
+                                      ],
+                                      for (final e in currentShot.cameraPoints)
+                                        if (e.id != point.id)
+                                          currentShot.miseStart + e.time,
+                                    ]);
+                                // Preview храним в локальном времени кадра (R1).
+                                setState(() => _dragCamTime = (snappedGlobal -
+                                        currentShot.miseStart)
+                                    .clamp(0.0, 3600.0));
                               },
                               onPanEnd: (_) {
                                 final shotId = currentShot.id;

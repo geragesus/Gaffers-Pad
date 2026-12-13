@@ -293,20 +293,22 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                                           buildExampleStructure(
                                                               example));
                                                   // В кадре — только его камера (Шаг 5).
-                                                  final firstShotId = ref
+                                                  // В кадре — только его камера: напрямую
+                                                  // ставим снапшот кадра, без switchToShot
+                                                  // (тот сохранил бы живую сцену с 3 камерами).
+                                                  final firstShot = ref
                                                       .read(
                                                           shotControllerProvider)
                                                       .currentScene
                                                       ?.shots
-                                                      .firstOrNull
-                                                      ?.id;
-                                                  if (firstShotId != null) {
+                                                      .firstOrNull;
+                                                  if (firstShot != null) {
                                                     ref
                                                         .read(
-                                                            shotControllerProvider
+                                                            sceneControllerProvider
                                                                 .notifier)
-                                                        .switchToShot(
-                                                            firstShotId);
+                                                        .setState(firstShot
+                                                            .sceneState);
                                                   }
                                                   ref
                                                       .read(
@@ -342,7 +344,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                       SizedBox(
                                         height:
                                             storyboardBottomMode == 'timeline'
-                                                ? 205
+                                                ? 225
                                                 : 148,
                                         child: const ShotFilmstrip(),
                                       ),

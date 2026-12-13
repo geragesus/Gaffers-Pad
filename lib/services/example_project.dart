@@ -214,13 +214,13 @@ Map<String, dynamic> buildExampleStructure(SceneState scene) {
         support: shotSupportSlider,
         sliderLength: 1.5,
         points: [
-          camPoint('example-cam-2a', 7, scene.cameras[1]),
-          camPoint('example-cam-2b', 9, scene.cameras[1], x: 3.8, y: 1.3),
+          camPoint('example-cam-2a', 0, scene.cameras[1]),
+          camPoint('example-cam-2b', 2, scene.cameras[1], x: 3.8, y: 1.3),
         ]),
     shot('example-shot-3', '3', ShotType.closeUp, 14, 6,
         'Крупно: Борис смотрит на Анну.', scene.cameras[2],
         support: shotSupportCrane,
-        points: [camPoint('example-cam-3', 14, scene.cameras[2])]),
+        points: [camPoint('example-cam-3', 0, scene.cameras[2])]),
   ];
   return {
     'scenes': [

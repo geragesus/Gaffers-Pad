@@ -431,7 +431,8 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     _autoBasePose = pose;
     final shot = ref.read(shotControllerProvider).currentShot;
     if (shot == null) return;
-    final t = ref.read(misePlaybackProvider).time;
+    final t = (ref.read(misePlaybackProvider).time - shot.miseStart)
+        .clamp(0.0, 3600.0);
     final point = CameraPoint(
       id: const Uuid().v4(),
       time: t,
@@ -512,6 +513,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
         'vFov': cam.verticalFieldOfView,
         'aspect': aspect,
         'sensorH': cam.sensorSize.heightMm,
+        'start': shot?.miseStart ?? 0,
         'time': ref.read(misePlaybackProvider).time,
         'points': [
           for (final p in shot?.cameraPoints ?? const [])
