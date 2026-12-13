@@ -31,7 +31,11 @@ class ShotFilmstrip extends ConsumerWidget {
             height: 34,
             color: const Color(0xFF252526),
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(children: [
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
               const Text('Кадры',
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
               const SizedBox(width: 10),
@@ -64,7 +68,7 @@ class ShotFilmstrip extends ConsumerWidget {
                     minimumSize: const Size(0, 26),
                   ),
                 ),
-              const Spacer(),
+              const SizedBox(width: 24),
               OutlinedButton.icon(
                 onPressed: () => controller.addShot(),
                 icon: const Icon(Icons.add, size: 14),
@@ -76,7 +80,9 @@ class ShotFilmstrip extends ConsumerWidget {
                   minimumSize: const Size(0, 26),
                 ),
               ),
-            ]),
+                ],
+              ),
+            ),
           ),
           Expanded(
             child: bottomMode == 'timeline'
@@ -138,7 +144,7 @@ class ShotFilmstrip extends ConsumerWidget {
                             children: [
                               // Заглушка миниатюры (рендер — Фаза 6).
                               Container(
-                                height: 36,
+                                height: 22,
                                 width: double.infinity,
                                 decoration: BoxDecoration(
                                   gradient: const LinearGradient(
@@ -224,12 +230,16 @@ class ShotFilmstrip extends ConsumerWidget {
   }
 
   Widget _miniBtn(IconData icon, VoidCallback? onTap) {
-    return IconButton(
-      icon: Icon(icon, size: 15),
-      onPressed: onTap,
-      constraints: const BoxConstraints(minWidth: 26, minHeight: 26),
-      padding: EdgeInsets.zero,
-      color: onTap == null ? Colors.white24 : null,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(4),
+      child: Container(
+        width: 24,
+        height: 24,
+        alignment: Alignment.center,
+        child: Icon(icon,
+            size: 14, color: onTap == null ? Colors.white24 : null),
+      ),
     );
   }
 }
