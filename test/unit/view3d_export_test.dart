@@ -10,6 +10,7 @@ import 'package:gaffers_pad/models/scene_objects/camera.dart';
 import 'package:gaffers_pad/models/scene_objects/fixture.dart';
 import 'package:gaffers_pad/models/scene_objects/furniture.dart';
 import 'package:gaffers_pad/models/scene_objects/photometric_data.dart';
+import 'package:gaffers_pad/models/project/camera_point.dart';
 import 'package:gaffers_pad/models/scene_objects/wall.dart';
 import 'package:gaffers_pad/models/scene_state.dart';
 import 'package:gaffers_pad/services/view3d_scene_export.dart';
@@ -97,6 +98,33 @@ void main() {
     final out = exportSceneFor3D(const SceneState(), const {});
     expect(out['walls'], isEmpty);
     expect(out['selectedIds'], isEmpty);
+    expect(out['cameraPoints'], isEmpty);
+  });
+
+  test('точки камеры экспортируются с режимом отрезка (Шаг 5)', () {
+    final out = exportSceneFor3D(
+      const SceneState(),
+      const {},
+      cameraPoints: const [
+        CameraPoint(
+          id: 'p1',
+          time: 7,
+          x: 4.6,
+          y: 0.5,
+          height: 1.55,
+          yaw: 225,
+          tilt: 4,
+          focalLength: 50,
+          segmentMode: camSegmentLinear,
+        ),
+      ],
+    );
+    final pts = out['cameraPoints'] as List;
+    expect(pts.length, 1);
+    final p = pts.single as Map;
+    expect(p['time'], 7.0);
+    expect(p['segmentMode'], 'linear');
+    expect(p['focalLength'], 50.0);
   });
 
   group('отбор источников теней (Фаза 2)', () {

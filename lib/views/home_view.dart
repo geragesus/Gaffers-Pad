@@ -85,6 +85,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
     final panelSizes = ref.watch(panelSizeControllerProvider);
     final section = ref.watch(appSectionProvider);
     final viewMode = ref.watch(viewModeProvider);
+    final storyboardBottomMode = ref.watch(storyboardBottomModeProvider);
     final show3D = viewMode != ViewMode.plan;
     final welcomeDismissed = ref.watch(_welcomeDismissedProvider);
     final layoutScene = ref.watch(sceneControllerProvider);
@@ -291,6 +292,22 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                                       .loadFromJson(
                                                           buildExampleStructure(
                                                               example));
+                                                  // В кадре — только его камера (Шаг 5).
+                                                  final firstShotId = ref
+                                                      .read(
+                                                          shotControllerProvider)
+                                                      .currentScene
+                                                      ?.shots
+                                                      .firstOrNull
+                                                      ?.id;
+                                                  if (firstShotId != null) {
+                                                    ref
+                                                        .read(
+                                                            shotControllerProvider
+                                                                .notifier)
+                                                        .switchToShot(
+                                                            firstShotId);
+                                                  }
                                                   ref
                                                       .read(
                                                           _welcomeDismissedProvider
@@ -322,9 +339,12 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                     ],
                                     // Лента кадров видна только в «Раскадровке» (Шаг 2)
                                     if (section == AppSection.board)
-                                      const SizedBox(
-                                        height: 148,
-                                        child: ShotFilmstrip(),
+                                      SizedBox(
+                                        height:
+                                            storyboardBottomMode == 'timeline'
+                                                ? 205
+                                                : 148,
+                                        child: const ShotFilmstrip(),
                                       ),
                                   ],
                                 ),

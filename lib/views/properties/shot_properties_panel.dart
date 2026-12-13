@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
 
+import '../../models/project/camera_point.dart';
 import '../../models/project/shot.dart';
 import '../../models/geometry/point3d.dart';
 import '../../models/scene_objects/camera.dart';
+import '../../services/camera_path.dart';
+import '../../services/mise_playback.dart';
 import '../../services/scene_controller.dart';
 import '../../services/shot_controller.dart';
 import '../../theme/app_theme.dart';
@@ -242,6 +246,158 @@ class _ShotPropertiesPanelState extends ConsumerState<ShotPropertiesPanel> {
           },
         ),
         const SizedBox(height: 16),
+        const Text('Способ съёмки',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: current.support,
+          isDense: true,
+          decoration: const InputDecoration(
+            labelText: 'Способ',
+            labelStyle:
+                TextStyle(fontSize: 11, color: AppTheme.textDisabled),
+            isDense: true,
+            contentPadding:
+                EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+            border: OutlineInputBorder(),
+            filled: true,
+            fillColor: Color(0xFF1A1A1A),
+          ),
+          items: const [
+            DropdownMenuItem(value: shotSupportTripod, child: Text('Штатив')),
+            DropdownMenuItem(value: shotSupportHandheld, child: Text('С рук')),
+            DropdownMenuItem(
+                value: shotSupportStabilizer, child: Text('Стабилизатор')),
+            DropdownMenuItem(value: shotSupportSlider, child: Text('Слайдер')),
+            DropdownMenuItem(value: shotSupportDolly, child: Text('Тележка')),
+            DropdownMenuItem(value: shotSupportCrane, child: Text('Кран')),
+          ],
+          onChanged: (v) {
+            if (v == null) return;
+            ref
+                .read(shotControllerProvider.notifier)
+                .updateShot(current.id, (s) => s.copyWith(support: v));
+          },
+        ),
+        if (current.support == shotSupportSlider) ...[
+          const SizedBox(height: 8),
+          TextField(
+            controller: TextEditingController(
+                text: current.sliderLength.toStringAsFixed(1)),
+            onSubmitted: (v) {
+              final parsed =
+                  double.tryParse(v.replaceAll(',', '.')) ?? current.sliderLength;
+              ref.read(shotControllerProvider.notifier).updateShot(
+                  current.id,
+                  (s) => s.copyWith(
+                      sliderLength: parsed.clamp(0.2, 20).toDouble()));
+            },
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: const TextStyle(fontSize: 12),
+            decoration: const InputDecoration(
+              labelText: 'Длина слайдера, м',
+              labelStyle:
+                  TextStyle(fontSize: 11, color: AppTheme.textDisabled),
+              isDense: true,
+              contentPadding:
+                  EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+        if (current.support == shotSupportCrane) ...[
+          const SizedBox(height: 8),
+          TextField(
+            controller: TextEditingController(
+                text: current.craneMaxHeight.toStringAsFixed(1)),
+            onSubmitted: (v) {
+              final parsed = double.tryParse(v.replaceAll(',', '.')) ??
+                  current.craneMaxHeight;
+              ref.read(shotControllerProvider.notifier).updateShot(
+                  current.id,
+                  (s) => s.copyWith(
+                      craneMaxHeight: parsed.clamp(1, 30).toDouble()));
+            },
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: const TextStyle(fontSize: 12),
+            decoration: const InputDecoration(
+              labelText: 'Макс. высота крана, м',
+              labelStyle:
+                  TextStyle(fontSize: 11, color: AppTheme.textDisabled),
+              isDense: true,
+              contentPadding:
+                  EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+        Builder(builder: (ctx) {
+          final warnings = validateCameraSupport(
+            current.cameraPoints,
+            current.support,
+            sliderLength: current.sliderLength,
+            craneMaxHeight: current.craneMaxHeight,
+          );
+          if (warnings.isEmpty) return const SizedBox.shrink();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 8),
+              for (final w in warnings)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(children: [
+                    const Icon(Icons.warning_amber,
+                        size: 15, color: Color(0xFFFFD54F)),
+                    const SizedBox(width: 6),
+                    Expanded(
+                        child: Text(w,
+                            style: const TextStyle(
+                                fontSize: 12, color: Color(0xFFFFD54F)))),
+                  ]),
+                ),
+            ],
+          );
+        }),
+        const SizedBox(height: 16),
+        const Text('Точки камеры',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        OutlinedButton.icon(
+          onPressed: () {
+            final cam = current.sceneState.cameras.firstOrNull ??
+                ref.read(sceneControllerProvider).cameras.firstOrNull;
+            final t = ref.read(misePlaybackProvider).time;
+            final point = CameraPoint(
+              id: const Uuid().v4(),
+              time: t,
+              x: cam?.position.x ?? 2.5,
+              y: cam?.position.y ?? 3.5,
+              height: cam?.position.z ?? 1.55,
+              yaw: cam?.rotation ?? 180,
+              tilt: cam?.tilt ?? 0,
+              focalLength: cam?.focalLength ?? 35,
+            );
+            ref.read(shotControllerProvider.notifier).updateShot(
+                  current.id,
+                  (s) {
+                    final pts = [...s.cameraPoints, point]
+                      ..sort((a, b) => a.time.compareTo(b.time));
+                    return s.copyWith(cameraPoints: pts);
+                  },
+                );
+          },
+          icon: const Icon(Icons.add_location_alt_outlined, size: 16),
+          label: const Text('Добавить точку в текущий момент'),
+        ),
+        const SizedBox(height: 6),
+        if (current.cameraPoints.isEmpty)
+          const Text('Точек нет: камера статична по камере кадра.',
+              style: TextStyle(fontSize: 12, color: AppTheme.textDisabled))
+        else
+          for (var i = 0; i < current.cameraPoints.length; i++)
+            _pointRow(current, i),
+        const SizedBox(height: 16),
         const Text('Камера кадра',
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
@@ -368,6 +524,114 @@ class _ShotPropertiesPanelState extends ConsumerState<ShotPropertiesPanel> {
           }),
         ],
       ],
+    );
+  }
+
+  Widget _pointRow(Shot shot, int index) {
+    final point = shot.cameraPoints[index];
+    final hasNext = index < shot.cameraPoints.length - 1;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 22,
+            child: Text('${index + 1}',
+                style: const TextStyle(fontSize: 12)),
+          ),
+          Expanded(
+            flex: 2,
+            child: TextFormField(
+              key: ValueKey('${point.id}-${point.time}'),
+              initialValue: point.time.toStringAsFixed(1),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              style: const TextStyle(fontSize: 12),
+              decoration: const InputDecoration(
+                labelText: 'Время, с',
+                labelStyle:
+                    TextStyle(fontSize: 11, color: AppTheme.textDisabled),
+                isDense: true,
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                border: OutlineInputBorder(),
+              ),
+              onFieldSubmitted: (v) {
+                final parsed =
+                    double.tryParse(v.replaceAll(',', '.')) ?? point.time;
+                ref.read(shotControllerProvider.notifier).updateShot(
+                      shot.id,
+                      (s) {
+                        final pts = [
+                          for (final e in s.cameraPoints)
+                            e.id == point.id
+                                ? e.copyWith(time: parsed.clamp(0, 3600).toDouble())
+                                : e,
+                        ]..sort((a, b) => a.time.compareTo(b.time));
+                        return s.copyWith(cameraPoints: pts);
+                      },
+                    );
+              },
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            flex: 3,
+            child: DropdownButtonFormField<String>(
+              value: point.segmentMode,
+              isDense: true,
+              decoration: const InputDecoration(
+                labelText: 'Отрезок',
+                labelStyle:
+                    TextStyle(fontSize: 11, color: AppTheme.textDisabled),
+                isDense: true,
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                border: OutlineInputBorder(),
+                filled: true,
+                fillColor: Color(0xFF1A1A1A),
+              ),
+              items: const [
+                DropdownMenuItem(
+                    value: camSegmentSmooth,
+                    child: Text('Плавно сквозь точки')),
+                DropdownMenuItem(
+                    value: camSegmentLinear, child: Text('Линейно')),
+                DropdownMenuItem(
+                    value: camSegmentEaseEnds,
+                    child: Text('С замедлением на концах')),
+              ],
+              onChanged: !hasNext
+                  ? null
+                  : (v) {
+                      if (v == null) return;
+                      ref.read(shotControllerProvider.notifier).updateShot(
+                            shot.id,
+                            (s) => s.copyWith(cameraPoints: [
+                              for (final e in s.cameraPoints)
+                                e.id == point.id
+                                    ? e.copyWith(segmentMode: v)
+                                    : e,
+                            ]),
+                          );
+                    },
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.delete_outline, size: 17),
+            tooltip: 'Удалить точку',
+            onPressed: () {
+              ref.read(shotControllerProvider.notifier).updateShot(
+                    shot.id,
+                    (s) => s.copyWith(cameraPoints: [
+                      for (final e in s.cameraPoints)
+                        if (e.id != point.id) e,
+                    ]),
+                  );
+            },
+          ),
+        ],
+      ),
     );
   }
 

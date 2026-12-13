@@ -1,5 +1,16 @@
 /// Точка камеры кадра на таймлайне мизансцены (Шаг 4): поза камеры в момент времени.
 /// Одна точка в кадре — статичная камера; две и больше — плавное движение между ними.
+
+/// Режимы отрезка от точки к следующей.
+const String camSegmentSmooth = 'smooth';
+const String camSegmentLinear = 'linear';
+const String camSegmentEaseEnds = 'easeEnds';
+
+String camSegmentLabel(String mode) => switch (mode) {
+      camSegmentLinear => 'Линейно',
+      camSegmentEaseEnds => 'С замедлением на концах',
+      _ => 'Плавно сквозь точки',
+    };
 class CameraPoint {
   final String id;
 
@@ -21,6 +32,9 @@ class CameraPoint {
   /// Фокусное расстояние, мм.
   final double focalLength;
 
+  /// Режим отрезка от этой точки к следующей (Шаг 5).
+  final String segmentMode;
+
   const CameraPoint({
     required this.id,
     required this.time,
@@ -30,6 +44,7 @@ class CameraPoint {
     required this.yaw,
     this.tilt = 0,
     required this.focalLength,
+    this.segmentMode = camSegmentSmooth,
   });
 
   CameraPoint copyWith({
@@ -41,6 +56,7 @@ class CameraPoint {
     double? yaw,
     double? tilt,
     double? focalLength,
+    String? segmentMode,
   }) =>
       CameraPoint(
         id: id ?? this.id,
@@ -51,6 +67,7 @@ class CameraPoint {
         yaw: yaw ?? this.yaw,
         tilt: tilt ?? this.tilt,
         focalLength: focalLength ?? this.focalLength,
+        segmentMode: segmentMode ?? this.segmentMode,
       );
 
   Map<String, dynamic> toJson() => {
@@ -62,6 +79,7 @@ class CameraPoint {
         'yaw': yaw,
         if (tilt != 0) 'tilt': tilt,
         'focalLength': focalLength,
+        if (segmentMode != camSegmentSmooth) 'segmentMode': segmentMode,
       };
 
   factory CameraPoint.fromJson(Map<String, dynamic> json) => CameraPoint(
@@ -73,6 +91,11 @@ class CameraPoint {
         yaw: (json['yaw'] as num? ?? 0).toDouble(),
         tilt: (json['tilt'] as num? ?? 0).toDouble(),
         focalLength: (json['focalLength'] as num? ?? 35).toDouble(),
+        segmentMode: switch (json['segmentMode'] as String?) {
+          camSegmentLinear => camSegmentLinear,
+          camSegmentEaseEnds => camSegmentEaseEnds,
+          _ => camSegmentSmooth,
+        },
       );
 
   @override
@@ -85,8 +108,10 @@ class CameraPoint {
       height == other.height &&
       yaw == other.yaw &&
       tilt == other.tilt &&
-      focalLength == other.focalLength;
+      focalLength == other.focalLength &&
+      segmentMode == other.segmentMode;
 
   @override
-  int get hashCode => Object.hash(id, time, x, y, height, yaw, tilt, focalLength);
+  int get hashCode =>
+      Object.hash(id, time, x, y, height, yaw, tilt, focalLength, segmentMode);
 }

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   clampPitch, normalizeYaw, forwardVector, rightVector, moveWish,
-  speedMultiplier, adjustBaseSpeed, accelerate, lookAngles,
+  speedMultiplier, adjustBaseSpeed, accelerate, lookAngles, sampleCameraPath,
 } from '../../assets/web3d/fly_math.js';
 
 const close = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
@@ -78,4 +78,49 @@ test('lookAngles: мышь вправо — yaw+, вверх — pitch мень�
   assert.ok(inv.dPitch > 0);
   const fast = lookAngles(100, 0, 2, false);
   assert.ok(Math.abs(fast.dYaw) > Math.abs(a.dYaw));
+});
+
+// ── Траектория камеры (Шаг 5) ───────────────────────────────────────────────
+const traj = [
+  { time: 0, x: 0, y: 0, height: 1.5, yaw: 350, tilt: 0, focalLength: 24 },
+  { time: 2, x: 2, y: 0, height: 1.5, yaw: 10, tilt: 0, focalLength: 24 },
+  { time: 5, x: 4, y: 3, height: 2.5, yaw: 80, tilt: 20, focalLength: 85 },
+];
+
+test('sampleCameraPath проходит через точки и yaw кратчайшей дугой', () => {
+  assert.deepEqual(sampleCameraPath([], 1), null);
+  const mid = sampleCameraPath(traj, 1);
+  assert.ok(close(mid.x, 1, 0.1)); // CR с будущим влиянием: ~1.05 в середине
+  assert.ok(close(mid.yaw, 358, 2.5)); // кратчайшая дуга с влиянием следующей точки
+  const twoYaw = sampleCameraPath([traj[0], traj[1]], 1);
+  assert.ok(close(twoYaw.yaw, 0, 1e-9)); // 350→10 ровно через 0 на двух точках
+  const at = sampleCameraPath(traj, 5);
+  assert.ok(close(at.x, 4) && close(at.y, 3) && close(at.focalLength, 85));
+});
+
+test('sampleCameraPath: скорость непрерывна в стыке (правая/левая производные)', () => {
+  const e = 0.001;
+  const left = (sampleCameraPath(traj, 2).x - sampleCameraPath(traj, 2 - e).x) / e;
+  const right = (sampleCameraPath(traj, 2 + e).x - sampleCameraPath(traj, 2).x) / e;
+  assert.ok(Math.abs(left - right) < 0.05, `left=${left} right=${right}`);
+});
+
+test('sampleCameraPath: одна точка статична; совпадающие точки и одинаковое время', () => {
+  const one = sampleCameraPath([traj[0]], 99);
+  assert.ok(close(one.x, 0));
+  const dup = [
+    { time: 0, x: 0, y: 0, height: 1, yaw: 0, tilt: 0, focalLength: 35 },
+    { time: 0, x: 5, y: 0, height: 1, yaw: 0, tilt: 0, focalLength: 35 },
+    { time: 2, x: 5, y: 0, height: 1, yaw: 0, tilt: 0, focalLength: 35 },
+  ];
+  assert.ok(close(sampleCameraPath(dup, 0).x, 5)); // при одинаковом времени — последняя
+  assert.ok(close(sampleCameraPath(dup, 1).x, 5));
+});
+
+test('sampleCameraPath: linear и easeEnds режимы отрезка', () => {
+  const linear = traj.map((p, i) => i === 0 ? { ...p, segmentMode: 'linear' } : p);
+  assert.ok(close(sampleCameraPath(linear, 1).x, 1));
+  const ease = traj.map((p, i) => i === 0 ? { ...p, segmentMode: 'easeEnds' } : p);
+  assert.ok(close(sampleCameraPath(ease, 1).x, 1)); // smoothstep(0.5)=0.5
+  assert.ok(close(sampleCameraPath(ease, 0.5).x, 2 * (0.25 * 0.25 * (3 - 0.5)), 0.01));
 });

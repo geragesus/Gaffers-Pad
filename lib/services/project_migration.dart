@@ -197,6 +197,10 @@ Map<String, dynamic> buildV2({
       'animation': shot['animation'],
       'miseStart': shot['miseStart'] ?? 0,
       'format': shot['format'] ?? '16:9',
+      'cameraPoints': shot['cameraPoints'] ?? <dynamic>[],
+      'support': shot['support'] ?? 'handheld',
+      'sliderLength': shot['sliderLength'] ?? 3,
+      'craneMaxHeight': shot['craneMaxHeight'] ?? 8,
       'linkedBlockIds': <dynamic>[],
     });
   }
@@ -351,6 +355,10 @@ Map<String, dynamic> structureFromV2(Map<String, dynamic> v2) {
         'animation': shot['animation'] ?? <String, dynamic>{},
         'miseStart': shot['miseStart'] ?? 0,
         'format': shot['format'] ?? '16:9',
+        'cameraPoints': shot['cameraPoints'] ?? <dynamic>[],
+        'support': shot['support'] ?? 'handheld',
+        'sliderLength': shot['sliderLength'] ?? 3,
+        'craneMaxHeight': shot['craneMaxHeight'] ?? 8,
       });
     }
     scenesJson.add({

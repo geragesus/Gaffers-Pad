@@ -152,6 +152,12 @@ void main() {
       final snapCams = snap['cameras'] as List;
       expect(snapCams.length, 1);
       expect(((snapCams.first as Map))['id'], 'example-camera-3');
+      // Точки камеры и способ съёмки примера (Шаг 5) переживают round-trip.
+      expect(third['support'], 'crane');
+      expect((third['cameraPoints'] as List).length, 1);
+      final secondLoaded = shots[1] as Map;
+      expect(secondLoaded['support'], 'slider');
+      expect((secondLoaded['cameraPoints'] as List).length, 2);
     });
   });
 }

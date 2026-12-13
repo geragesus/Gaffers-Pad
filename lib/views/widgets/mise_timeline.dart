@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/scene_objects/actor_path.dart';
 import '../../services/mise_playback.dart';
 import '../../services/scene_controller.dart';
+import '../../services/shot_controller.dart';
 
 /// Блок реплики-заглушки на таймлайне (Этап 4: только заглушка, текст позже).
 typedef ReplicaBlock = ({double start, double duration});
@@ -28,6 +29,10 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
     with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   Duration _lastTick = Duration.zero;
+  String? _dragCamPointId;
+  double? _dragCamTime;
+  String? _dragShotId;
+  double _dragShotDelta = 0;
 
   @override
   void initState() {
@@ -40,6 +45,14 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
       var duration = 5.0;
       for (final p in scene.actorPaths) {
         if (p.duration > duration) duration = p.duration;
+      }
+      final shot = ref.read(shotControllerProvider).currentShot;
+      if (shot != null) {
+        final end = shot.miseStart + shot.durationSeconds;
+        if (end > duration) duration = end;
+        for (final p in shot.cameraPoints) {
+          if (p.time > duration) duration = p.time;
+        }
       }
       ref.read(misePlaybackProvider.notifier).advance(dt, duration);
     });
@@ -62,6 +75,9 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
     final scene = ref.watch(sceneControllerProvider);
     final playback = ref.watch(misePlaybackProvider);
     final replicas = ref.watch(replicaBlocksProvider);
+    final currentShot = ref.watch(shotControllerProvider).currentShot;
+    final allShots =
+        ref.watch(shotControllerProvider).currentScene?.shots ?? const [];
     if (playback.playing && !_ticker.isActive) {
       _lastTick = Duration.zero;
       _ticker.start();
@@ -75,6 +91,17 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
     }
     for (final r in replicas) {
       if (r.start + r.duration > duration) duration = r.start + r.duration;
+    }
+    if (currentShot != null) {
+      final end = currentShot.miseStart + currentShot.durationSeconds;
+      if (end > duration) duration = end;
+      for (final p in currentShot.cameraPoints) {
+        if (p.time > duration) duration = p.time;
+      }
+    }
+    for (final s in allShots) {
+      final end = s.miseStart + s.durationSeconds;
+      if (end > duration) duration = end;
     }
 
     const palette = [
@@ -155,10 +182,94 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                   },
                   child: Stack(
                     children: [
+                      // Блоки кадров сцены (Шаг 5): клик выбирает кадр и ставит
+                      // ползунок в его начало; блок тянется по времени вместе
+                      // с точками камеры кадра.
+                      for (final shot in allShots)
+                        Positioned(
+                          left: xForTime(shot.miseStart +
+                              (_dragShotId == shot.id ? _dragShotDelta : 0)),
+                          top: 4,
+                          width: (shot.durationSeconds / duration * trackWidth)
+                              .clamp(28.0, 2000.0),
+                          height: 20,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              ref
+                                  .read(shotControllerProvider.notifier)
+                                  .switchToShot(shot.id);
+                              ref
+                                  .read(misePlaybackProvider.notifier)
+                                  .seek(shot.miseStart);
+                            },
+                            onPanStart: (_) =>
+                                setState(() {
+                                  _dragShotId = shot.id;
+                                  _dragShotDelta = 0;
+                                }),
+                            onPanUpdate: (d) => setState(() {
+                              _dragShotDelta += d.delta.dx / trackWidth * duration;
+                            }),
+                            onPanEnd: (_) {
+                              final delta = _dragShotDelta;
+                              final shotId = _dragShotId;
+                              setState(() {
+                                _dragShotId = null;
+                                _dragShotDelta = 0;
+                              });
+                              if (shotId == null || delta == 0) return;
+                              final cur = ref
+                                      .read(shotControllerProvider)
+                                      .currentScene
+                                      ?.shots
+                                      .where((e) => e.id == shotId)
+                                      .firstOrNull ??
+                                  shot;
+                              final newStart =
+                                  (cur.miseStart + delta).clamp(0.0, 3600.0);
+                              final shift = newStart - cur.miseStart;
+                              ref
+                                  .read(shotControllerProvider.notifier)
+                                  .updateShot(
+                                    shotId,
+                                    (s) => s.copyWith(
+                                      miseStart: newStart,
+                                      cameraPoints: [
+                                        for (final e in s.cameraPoints)
+                                          e.copyWith(
+                                              time: (e.time + shift)
+                                                  .clamp(0.0, 3600.0)),
+                                      ]..sort((a, b) => a.time.compareTo(b.time)),
+                                    ),
+                                  );
+                            },
+                            child: Container(
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: shot.id == currentShot?.id
+                                    ? const Color(0xFF2E7CC2)
+                                    : const Color(0xFF3A3F4A),
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                    color: shot.id == currentShot?.id
+                                        ? const Color(0xFF8EC9FF)
+                                        : Colors.white24),
+                              ),
+                              child: Text(
+                                'Кадр ${shot.number}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 11, color: Colors.white),
+                              ),
+                            ),
+                          ),
+                        ),
                       for (var i = 0; i < scene.actors.length; i++)
                         Positioned(
                           left: 8,
-                          top: 6 + i * 26,
+                          top: 30 + i * 26,
                           width: 134,
                           child: Text(
                             scene.actors[i].name,
@@ -171,6 +282,83 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                         ..._actorTrack(
                             scene, i, palette[i % palette.length], xForTime,
                             duration, trackWidth),
+                      // Дорожка камеры текущего кадра: точки тянутся по времени (Шаг 5)
+                      if (currentShot != null &&
+                          currentShot.cameraPoints.isNotEmpty) ...[
+                        Positioned(
+                          left: 8,
+                          top: 30 + scene.actors.length * 26 + 4,
+                          width: 134,
+                          child: Text('Камера ${currentShot.number}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 12, color: Color(0xFF4FC3F7))),
+                        ),
+                        for (final point in currentShot.cameraPoints)
+                          Positioned(
+                            left: xForTime(
+                                    _dragCamPointId == point.id &&
+                                            _dragCamTime != null
+                                        ? _dragCamTime!
+                                        : point.time) -
+                                7,
+                            top: 30 + scene.actors.length * 26 + 1,
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onPanStart: (_) {
+                                setState(() {
+                                  _dragCamPointId = point.id;
+                                  _dragCamTime = point.time;
+                                });
+                              },
+                              onPanUpdate: (d) {
+                                final box =
+                                    ctx.findRenderObject() as RenderBox;
+                                final local = box.globalToLocal(d.globalPosition);
+                                final t = ((local.dx - 150) / trackWidth)
+                                    .clamp(0.0, 1.0) *
+                                    duration;
+                                setState(() => _dragCamTime = t);
+                              },
+                              onPanEnd: (_) {
+                                final shotId = currentShot.id;
+                                final pid = _dragCamPointId;
+                                final t = _dragCamTime;
+                                setState(() {
+                                  _dragCamPointId = null;
+                                  _dragCamTime = null;
+                                });
+                                if (pid != null && t != null) {
+                                  ref
+                                      .read(shotControllerProvider.notifier)
+                                      .updateShot(shotId, (s) => s.copyWith(
+                                            cameraPoints: [
+                                              for (final e in s.cameraPoints)
+                                                e.id == pid
+                                                    ? e.copyWith(time: t)
+                                                    : e,
+                                            ]..sort(
+                                                (a, b) => a.time.compareTo(b.time))),
+                                          );
+                                }
+                              },
+                              child: Tooltip(
+                                message:
+                                    'Точка камеры ${_fmt(point.time)} — тянуть по времени',
+                                child: Container(
+                                  width: 14,
+                                  height: 14,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF4FC3F7),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.white70),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
                       // Дорожка реплик (заглушки)
                       Positioned(
                         left: 8,
@@ -228,7 +416,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
     final actor = scene.actors[actorIndex];
     final path = scene.pathForActor(actor.id) as ActorPath?;
     if (path == null || path.points.isEmpty) return const [];
-    final y = 6 + actorIndex * 26;
+    final y = 30 + actorIndex * 26;
     return [
       for (var i = 0; i < path.points.length - 1; i++)
         Positioned(

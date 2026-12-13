@@ -5,6 +5,7 @@ import '../models/project/camera_point.dart';
 import '../models/scene_objects/actor_path.dart' show normalizeDeg;
 import '../models/scene_objects/camera.dart';
 import '../models/geometry/point3d.dart';
+import '../models/scene_state.dart';
 import 'mise_playback.dart';
 import 'scene_controller.dart';
 import 'shot_controller.dart';
@@ -138,6 +139,30 @@ double globalMiseDuration(FlyReader read) {
   return duration;
 }
 
+/// Объект камеры кадра следует за точкой полёта (Шаг 5, замечание пользователя):
+/// первая камера снапшота (или новая, если камеры ещё нет) принимает позу точки.
+SceneState applyPoseToShotCamera(SceneState scene, CameraPoint point) {
+  final poseCam = Camera(
+    id: scene.cameras.firstOrNull?.id ?? 'shot-cam',
+    name: scene.cameras.firstOrNull?.name ?? 'Камера кадра',
+    position: Point3D(point.x, point.y, point.height),
+    rotation: point.yaw,
+    tilt: point.tilt,
+    focalLength: point.focalLength,
+    aperture: scene.cameras.firstOrNull?.aperture ?? 2.8,
+    iso: scene.cameras.firstOrNull?.iso ?? 800,
+    shutterAngle: scene.cameras.firstOrNull?.shutterAngle ?? 180,
+    sensorSize: scene.cameras.firstOrNull?.sensorSize ?? SensorSize.fullFrame,
+  );
+  if (scene.cameras.isEmpty) {
+    return scene.copyWith(cameras: [poseCam]);
+  }
+  return scene.copyWith(cameras: [
+    for (var i = 0; i < scene.cameras.length; i++)
+      i == 0 ? poseCam : scene.cameras[i],
+  ]);
+}
+
 /// Исполнить действие полёта в Dart-состоянии (кадры, точки, время).
 /// Вызывается из моста WebView (flyKey) и из Dart-клавиатуры при фокусе в приложении.
 void executeFlyKey(FlyReader read, String code,
@@ -189,7 +214,7 @@ void executeFlyKey(FlyReader read, String code,
         x: p.x,
         y: p.y,
         height: p.z,
-        yaw: normalizeDeg(-p.yaw),
+        yaw: normalizeDeg(p.yaw),
         tilt: p.pitch,
         focalLength: p.focal,
       );
@@ -202,7 +227,10 @@ void executeFlyKey(FlyReader read, String code,
           pts.add(point);
         }
         pts.sort((a, b) => a.time.compareTo(b.time));
-        return s.copyWith(cameraPoints: pts);
+        return s.copyWith(
+          cameraPoints: pts,
+          sceneState: applyPoseToShotCamera(s.sceneState, point),
+        );
       });
     case FlyEffect.createNextShot:
       if (shot == null) return;
@@ -213,7 +241,7 @@ void executeFlyKey(FlyReader read, String code,
         id: existingCam?.id ?? 'shot-cam-${shot.id}',
         name: existingCam?.name ?? 'Камера кадра',
         position: Point3D(p.x, p.y, p.z),
-        rotation: normalizeDeg(-p.yaw),
+        rotation: normalizeDeg(p.yaw),
         tilt: p.pitch,
         focalLength: p.focal,
         aperture: existingCam?.aperture ?? 2.8,

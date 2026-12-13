@@ -131,6 +131,35 @@ List<PathPoint> retimePoints(List<PathPoint> points,
 
 double normalizeDeg(double deg) => ((deg % 360) + 360) % 360;
 
+/// Точка маршрута после перетаскивания актёра в момент [time] (Шаг 5):
+/// пустой маршрут получает стартовую точку (старая позиция, t=0), затем точка
+/// на [time] с новой позицией (замена при совпадении времени <0.05 с).
+List<PathPoint> pointsWithActorMove(
+  List<PathPoint> points, {
+  required double time,
+  required double x,
+  required double y,
+  required double startX,
+  required double startY,
+  required String startId,
+  required String pointId,
+  double? rotation,
+}) {
+  final list = [...points];
+  if (list.isEmpty) {
+    list.add(PathPoint(id: startId, x: startX, y: startY, time: 0));
+  }
+  final idx = list.indexWhere((e) => (e.time - time).abs() < 0.05);
+  if (idx >= 0) {
+    list[idx] = list[idx].copyWith(
+        x: x, y: y, rotation: rotation ?? list[idx].rotation);
+  } else {
+    list.add(PathPoint(id: pointId, x: x, y: y, time: time, rotation: rotation));
+  }
+  list.sort((a, b) => a.time.compareTo(b.time));
+  return list;
+}
+
 /// Кратчайшая угловая дельта от [from] к [to] в градусах, (−180, 180].
 double shortestAngleDelta(double from, double to) {
   var d = normalizeDeg(to - from);

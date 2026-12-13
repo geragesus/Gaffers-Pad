@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -26,12 +27,17 @@ import '../../services/tools/snap_utils.dart';
 import '../../services/tools/tool.dart';
 import '../../services/tools/wall_tool.dart';
 import '../../services/undo_manager.dart';
+import '../../models/scene_objects/camera.dart';
 import '../../models/scene_objects/furniture.dart';
 import '../../models/scene_objects/opening.dart';
 import '../../models/scene_objects/wall.dart';
+import '../../models/project/camera_point.dart';
 import '../../models/geometry/point.dart';
+import '../../models/geometry/point3d.dart';
 import '../../models/scene_objects/actor_path.dart';
+import '../../services/fly_state.dart';
 import '../../services/mise_playback.dart';
+import '../../services/shot_controller.dart';
 import '../app_section.dart';
 import 'canvas_painter.dart';
 import 'canvas_state.dart';
@@ -154,6 +160,27 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
   // Drag точки маршрута актёра (Этап 4)
   ({String actorId, String pointId})? _draggingPathPoint;
 
+  /// Идёт ли сейчас перетаскивание любого объекта (панорама холста не должна перехватывать).
+  bool get _anyObjectDrag =>
+      _isDraggingObject ||
+      _draggingPathPoint != null ||
+      _draggingCameraPointId != null ||
+      _dragWallId != null ||
+      _dragOpeningId != null;
+
+  // Drag точки камеры кадра в плане (Шаг 5)
+  String? _draggingCameraPointId;
+  String? _selectedCameraPointId;
+  bool _cameraPointGestureRecorded = false;
+  bool _camWheelRecorded = false;
+  Timer? _camWheelTimer;
+
+  @override
+  void dispose() {
+    _camWheelTimer?.cancel();
+    super.dispose();
+  }
+
   /// Кэш загруженного фонового изображения
   ui.Image? _bgImage;
   String? _bgImagePath;
@@ -170,7 +197,25 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
     final furnitureTool = ref.watch(furnitureToolProvider);
     final wallLengthInput = ref.watch(wallLengthInputProvider);
     final calibrationPoints = ref.watch(calibrationPointsProvider);
-    final isMise = ref.watch(appSectionProvider) == AppSection.mise;
+    final section = ref.watch(appSectionProvider);
+    final isBoard = section == AppSection.board;
+    final cameraPathPoints = isBoard
+        ? (ref.watch(shotControllerProvider).currentShot?.cameraPoints ??
+            const <CameraPoint>[])
+        : const <CameraPoint>[];
+    // Свободная камера полёта на плане — синхронно с 3D (Шаг 4/5).
+    final flyRuntime = ref.watch(flyRuntimeProvider);
+    final flyPose = flyRuntime.pose;
+    final flyCamera = flyRuntime.active && flyPose != null
+        ? Camera(
+            id: '__fly__',
+            name: 'Полёт',
+            position: Point3D(flyPose.x, flyPose.y, flyPose.z),
+            rotation: flyPose.yaw,
+            focalLength: flyPose.focal,
+          )
+        : null;
+    final isMise = section == AppSection.mise;
     final playback = ref.watch(misePlaybackProvider);
     // Позы проигрывания для холста: sample даёт план-конвенцию поворота,
     // холст рисует стрелку (cos, −sin) — инвертируем знак.
@@ -182,7 +227,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
           actorPoses[path.actorId] = (
             x: s.x,
             y: s.y,
-            rotation: normalizeDeg(-s.rotation),
+            rotation: normalizeDeg(s.rotation),
           );
         }
       }
@@ -234,6 +279,8 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
           _dragWallId = null;
           _dragOpeningId = null;
           _draggingPathPoint = null;
+          _draggingCameraPointId = null;
+          _cameraPointGestureRecorded = false;
         },
         onPointerSignal: (event) {
           if (event is PointerScrollEvent) {
@@ -276,16 +323,78 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                             c.copyWith(rotation: newRotation),
                           ));
                   autoKeyframe.onPropertyChanged(c.id, 'rotation', newRotation);
+                  // Автоточка yaw в Раскадровке (Шаг 5): серия поворотов — одна запись.
+                  if (ref.read(appSectionProvider) == AppSection.board) {
+                    final shot =
+                        ref.read(shotControllerProvider).currentShot;
+                    if (shot != null) {
+                      final t = ref.read(misePlaybackProvider).time;
+                      const uuid = Uuid();
+                      ref.read(shotControllerProvider.notifier).updateShot(
+                            shot.id,
+                            (s) {
+                              final point = CameraPoint(
+                                id: uuid.v4(),
+                                time: t,
+                                x: c.position.x,
+                                y: c.position.y,
+                                height: c.position.z,
+                                yaw: normalizeDeg(newRotation),
+                                tilt: c.tilt,
+                                focalLength: c.focalLength,
+                              );
+                              final pts = [...s.cameraPoints];
+                              final existing = pts.indexWhere(
+                                  (e) => (e.time - t).abs() < 0.05);
+                              if (existing >= 0) {
+                                pts[existing] =
+                                    point.copyWith(id: pts[existing].id);
+                              } else {
+                                pts.add(point);
+                              }
+                              pts.sort((a, b) => a.time.compareTo(b.time));
+                              return s.copyWith(cameraPoints: pts);
+                            },
+                            record: !_camWheelRecorded,
+                          );
+                      _camWheelRecorded = true;
+                      _camWheelTimer?.cancel();
+                      _camWheelTimer =
+                          Timer(const Duration(milliseconds: 900), () {
+                        _camWheelRecorded = false;
+                      });
+                    }
+                  }
                 } else if (sel.type == SelectionType.actor &&
                     resolvedIndex != null) {
                   final a = sc.actors[resolvedIndex];
                   final newRotation = (a.rotation + delta) % 360;
                   ref
                       .read(sceneControllerProvider.notifier)
-                      .update((s) => s.updateActorAt(
-                            resolvedIndex,
-                            a.copyWith(rotation: newRotation),
-                          ));
+                      .update((s) {
+                    var updated = s.updateActorAt(
+                        resolvedIndex, a.copyWith(rotation: newRotation));
+                    // Автоточка поворота в Мизансцене (Шаг 5).
+                    if (ref.read(appSectionProvider) == AppSection.mise) {
+                      final t = ref.read(misePlaybackProvider).time;
+                      const uuid = Uuid();
+                      updated = updated.upsertActorPath(ActorPath(
+                        actorId: a.id,
+                        points: pointsWithActorMove(
+                          updated.pathForActor(a.id)?.points ?? const [],
+                          time: t,
+                          x: a.position.x,
+                          y: a.position.y,
+                          startX: a.position.x,
+                          startY: a.position.y,
+                          startId: uuid.v4(),
+                          pointId: uuid.v4(),
+                          rotation: normalizeDeg(newRotation),
+                        ),
+                      ));
+                    }
+                    return updated;
+                  });
                   autoKeyframe.onPropertyChanged(a.id, 'rotation', newRotation);
                 } else if (sel.type == SelectionType.furniture &&
                     resolvedIndex != null &&
@@ -388,6 +497,13 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
             setState(() {});
             return;
           }
+          // Drag точки камеры кадра в плане (Шаг 5)
+          if (_draggingCameraPointId != null) {
+            final size = context.size ?? const Size(800, 600);
+            final world = viewport.screenToWorld(event.localPosition, size);
+            _dragCameraPoint(snapToGrid01(world));
+            return;
+          }
           // Drag точки маршрута (Этап 4)
           if (isMise && _draggingPathPoint != null) {
             final size = context.size ?? const Size(800, 600);
@@ -427,6 +543,8 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
           _dragWallId = null;
           _dragOpeningId = null;
           _draggingPathPoint = null;
+          _draggingCameraPointId = null;
+          _cameraPointGestureRecorded = false;
           if (ref.read(sketchToolActiveProvider)) {
             _sketchTool.onPointerUp(event, _buildToolContext(viewport, scene));
             setState(() {});
@@ -446,13 +564,13 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                 !ref.read(sketchToolActiveProvider) &&
                 !ref.read(noteToolActiveProvider) &&
                 tool == ActiveTool.select &&
-                !_isDraggingObject) {
+                !_anyObjectDrag) {
               _lastPanPosition = details.localPosition;
             }
           },
           onPanUpdate: (details) {
             final tool = ref.read(activeToolProvider);
-            if (_isDraggingObject) return; // drag объекта — не двигаем viewport
+            if (_anyObjectDrag) return; // drag объекта — не двигаем viewport
             if (_lastPanPosition != null &&
                 ref.read(measurementToolProvider) == null &&
                 !ref.read(sketchToolActiveProvider) &&
@@ -474,7 +592,11 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                   painter: CanvasPainter(
                     viewport: viewport,
                     scene: scene,
-                    selectedIds: selection.selectedIds,
+                    selectedIds: {
+                      ...selection.selectedIds,
+                      if (_selectedCameraPointId != null)
+                        _selectedCameraPointId!,
+                    },
                     backgroundImage: _bgImage,
                     cursorWorldPosition: _cursorWorldPosition,
                     activeFloorId: scene.activeFloorId,
@@ -485,6 +607,8 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                     calibrationPoints: calibrationPoints,
                     showActorPaths: isMise,
                     actorPoses: actorPoses,
+                    cameraPathPoints: cameraPathPoints,
+                    flyCamera: flyCamera,
                   ),
                   child: const SizedBox.expand(),
                 ),
@@ -506,6 +630,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
     final isCtrl = HardwareKeyboard.instance.isControlPressed;
     _isDraggingObject = false;
     _dragStartWorld = world;
+    final section = ref.read(appSectionProvider);
 
     // Точки маршрутов актёров — в Мизансцене, в приоритете (Этап 4)
     if (ref.read(appSectionProvider) == AppSection.mise) {
@@ -526,8 +651,27 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
       }
     }
 
-    // Проверяем приборы (радиус 0.4 м)
-    for (var i = 0; i < scene.fixtures.length; i++) {
+    // Точки камеры кадра — в Раскадровке, в приоритете над объектами (Шаг 5)
+    if (ref.read(appSectionProvider) == AppSection.board) {
+      final shot = ref.read(shotControllerProvider).currentShot;
+      if (shot != null) {
+        for (final p in shot.cameraPoints) {
+          if (_dist2D(Offset(p.x, p.y), world) < 0.3) {
+            setState(() => _selectedCameraPointId = p.id);
+            if (!isCtrl) {
+              _draggingCameraPointId = p.id;
+              _cameraPointGestureRecorded = false;
+            }
+            return;
+          }
+        }
+      }
+    }
+
+    // Приборы — только во вкладке «Свет» (Шаг 5, изоляция вкладок)
+    for (var i = 0;
+        section == AppSection.light && i < scene.fixtures.length;
+        i++) {
       final f = scene.fixtures[i];
       if (_dist2D(Offset(f.position.x, f.position.y), world) < 0.4) {
         _selectObject(
@@ -537,8 +681,10 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
         return;
       }
     }
-    // Камеры (радиус 0.35 м)
-    for (var i = 0; i < scene.cameras.length; i++) {
+    // Камеры — только во вкладке «Раскадровка»
+    for (var i = 0;
+        section == AppSection.board && i < scene.cameras.length;
+        i++) {
       final c = scene.cameras[i];
       if (_dist2D(Offset(c.position.x, c.position.y), world) < 0.35) {
         _selectObject(
@@ -548,8 +694,10 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
         return;
       }
     }
-    // Актёры (радиус 0.35 м)
-    for (var i = 0; i < scene.actors.length; i++) {
+    // Актёры — только во вкладке «Мизансцена»
+    for (var i = 0;
+        section == AppSection.mise && i < scene.actors.length;
+        i++) {
       final a = scene.actors[i];
       if (_dist2D(Offset(a.position.x, a.position.y), world) < 0.35) {
         _selectObject(
@@ -559,8 +707,10 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
         return;
       }
     }
-    // Стойки (радиус 0.3 м)
-    for (var i = 0; i < scene.stands.length; i++) {
+    // Стойки — только во вкладке «Свет»
+    for (var i = 0;
+        section == AppSection.light && i < scene.stands.length;
+        i++) {
       final s = scene.stands[i];
       if (_dist2D(Offset(s.position.x, s.position.y), world) < 0.3) {
         _selectObject(
@@ -570,8 +720,10 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
         return;
       }
     }
-    // Мебель: попадание в повёрнутый прямоугольник (Этап 2)
-    for (var i = 0; i < scene.furniture.length; i++) {
+    // Мебель — только во вкладке «Локация»: попадание в повёрнутый прямоугольник (Этап 2)
+    for (var i = 0;
+        section == AppSection.location && i < scene.furniture.length;
+        i++) {
       final item = scene.furniture[i];
       if (_insideFurniture(item, world)) {
         _selectObject(
@@ -591,8 +743,10 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
         return;
       }
     }
-    // Стены: сначала концы (растягивание, Этап 2), затем отрезок
-    for (var i = 0; i < scene.walls.length; i++) {
+    // Стены — только во вкладке «Локация»: сначала концы, затем отрезок
+    for (var i = 0;
+        section == AppSection.location && i < scene.walls.length;
+        i++) {
       final w = scene.walls[i];
       if (w.id == '__preview__') continue;
       final dStart = _dist2D(Offset(w.start.x, w.start.y), world);
@@ -616,8 +770,10 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
         return;
       }
     }
-    // Проёмы (дистанция до точки на стене < 0.2 м)
-    for (var i = 0; i < scene.openings.length; i++) {
+    // Проёмы — только во вкладке «Локация» (дистанция до точки на стене < 0.2 м)
+    for (var i = 0;
+        section == AppSection.location && i < scene.openings.length;
+        i++) {
       final o = scene.openings[i];
       Wall? wall;
       for (final w in scene.walls) {
@@ -718,7 +874,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
     } else {
       final s = sampleActorPath(path, pts[i].time);
       pts[i] = pts[i].copyWith(
-          rotation: s == null ? pts[i].rotation : normalizeDeg(-s.rotation));
+          rotation: s == null ? pts[i].rotation : normalizeDeg(s.rotation));
     }
     undo.recordActionOncePerGesture(scene);
     ref.read(sceneControllerProvider.notifier).update((s) => s.upsertActorPath(
@@ -743,6 +899,25 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
     ref.read(sceneControllerProvider.notifier).update((s) =>
         s.upsertActorPath(
             ActorPath(actorId: drag.actorId, points: retimePoints(pts))));
+    setState(() {});
+  }
+
+  /// Перетаскивание точки камеры кадра в плане (Шаг 5), один жест = одна запись.
+  void _dragCameraPoint(Offset world) {
+    final pointId = _draggingCameraPointId;
+    if (pointId == null) return;
+    final structure = ref.read(shotControllerProvider);
+    final shot = structure.currentShot;
+    if (shot == null) return;
+    ref.read(shotControllerProvider.notifier).updateShot(
+          shot.id,
+          (s) => s.copyWith(cameraPoints: [
+            for (final p in s.cameraPoints)
+              p.id == pointId ? p.copyWith(x: world.dx, y: world.dy) : p,
+          ]),
+          record: !_cameraPointGestureRecorded,
+        );
+    _cameraPointGestureRecorded = true;
     setState(() {});
   }
 
@@ -896,11 +1071,30 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                         y: c.position.y + delta.dy)));
           case SelectionType.actor:
             final a = updated.actors[idx];
+            final newX = a.position.x + delta.dx;
+            final newY = a.position.y + delta.dy;
             updated = updated.updateActorAt(
-                idx,
-                a.copyWith(
-                    position: Point(
-                        a.position.x + delta.dx, a.position.y + delta.dy)));
+                idx, a.copyWith(position: Point(newX, newY)));
+            // Перетаскивание в Мизансцене ставит точку маршрута на текущем
+            // времени таймлайна (Шаг 5, замечание пользователя).
+            if (ref.read(appSectionProvider) == AppSection.mise) {
+              final t = ref.read(misePlaybackProvider).time;
+              final path = updated.pathForActor(a.id);
+              const uuid = Uuid();
+              updated = updated.upsertActorPath(ActorPath(
+                actorId: a.id,
+                points: pointsWithActorMove(
+                  path?.points ?? const [],
+                  time: t,
+                  x: newX,
+                  y: newY,
+                  startX: a.position.x,
+                  startY: a.position.y,
+                  startId: uuid.v4(),
+                  pointId: uuid.v4(),
+                ),
+              ));
+            }
           case SelectionType.stand:
             final st = updated.stands[idx];
             updated = updated.updateStandAt(

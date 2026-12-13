@@ -96,7 +96,7 @@ void main() {
       var shot = c.read(shotControllerProvider).currentShot!;
       expect(shot.cameraPoints.length, 1);
       expect(shot.cameraPoints.single.x, 1);
-      expect(shot.cameraPoints.single.yaw, 270); // модель: -90 → 270
+      expect(shot.cameraPoints.single.yaw, 90); // плановая конвенция без инверсии
       expect(shot.cameraPoints.single.tilt, 10);
 
       executeFlyKey(read, 'KeyK', pose: pose);

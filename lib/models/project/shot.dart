@@ -25,6 +25,23 @@ extension ShotTypeLabel on ShotType {
       };
 }
 
+/// Способ съёмки кадра (Шаг 5).
+const String shotSupportTripod = 'tripod';
+const String shotSupportHandheld = 'handheld';
+const String shotSupportStabilizer = 'stabilizer';
+const String shotSupportSlider = 'slider';
+const String shotSupportDolly = 'dolly';
+const String shotSupportCrane = 'crane';
+
+String shotSupportLabel(String support) => switch (support) {
+      shotSupportTripod => 'Штатив',
+      shotSupportStabilizer => 'Стабилизатор',
+      shotSupportSlider => 'Слайдер',
+      shotSupportDolly => 'Тележка',
+      shotSupportCrane => 'Кран',
+      _ => 'С рук',
+    };
+
 /// Шот — одна съёмочная единица.
 ///
 /// Реализует требования 35.1–35.6, 36.1–36.2.
@@ -47,6 +64,15 @@ class Shot {
   /// Точки камеры на таймлайне мизансцены (Шаг 4). Пусто — камера из sceneState.
   final List<CameraPoint> cameraPoints;
 
+  /// Способ съёмки (Шаг 5): tripod/handheld/stabilizer/slider/dolly/crane.
+  final String support;
+
+  /// Ограниченная длина слайдера, метры.
+  final double sliderLength;
+
+  /// Максимальная высота крана, метры.
+  final double craneMaxHeight;
+
   const Shot({
     required this.id,
     required this.number,
@@ -58,6 +84,9 @@ class Shot {
     this.miseStart = 0,
     this.format = '16:9',
     this.cameraPoints = const [],
+    this.support = shotSupportHandheld,
+    this.sliderLength = 3,
+    this.craneMaxHeight = 8,
   });
 
   Shot copyWith({
@@ -71,6 +100,9 @@ class Shot {
     double? miseStart,
     String? format,
     List<CameraPoint>? cameraPoints,
+    String? support,
+    double? sliderLength,
+    double? craneMaxHeight,
   }) =>
       Shot(
         id: id ?? this.id,
@@ -83,6 +115,9 @@ class Shot {
         miseStart: miseStart ?? this.miseStart,
         format: format ?? this.format,
         cameraPoints: cameraPoints ?? this.cameraPoints,
+        support: support ?? this.support,
+        sliderLength: sliderLength ?? this.sliderLength,
+        craneMaxHeight: craneMaxHeight ?? this.craneMaxHeight,
       );
 
   factory Shot.fromJson(Map<String, dynamic> json) => Shot(
@@ -104,6 +139,16 @@ class Shot {
         cameraPoints: ((json['cameraPoints'] as List?) ?? [])
             .map((e) => CameraPoint.fromJson(e as Map<String, dynamic>))
             .toList(),
+        support: switch (json['support'] as String?) {
+          shotSupportTripod => shotSupportTripod,
+          shotSupportStabilizer => shotSupportStabilizer,
+          shotSupportSlider => shotSupportSlider,
+          shotSupportDolly => shotSupportDolly,
+          shotSupportCrane => shotSupportCrane,
+          _ => shotSupportHandheld,
+        },
+        sliderLength: (json['sliderLength'] as num? ?? 3).toDouble(),
+        craneMaxHeight: (json['craneMaxHeight'] as num? ?? 8).toDouble(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -118,6 +163,9 @@ class Shot {
         if (format != '16:9') 'format': format,
         if (cameraPoints.isNotEmpty)
           'cameraPoints': cameraPoints.map((e) => e.toJson()).toList(),
+        if (support != shotSupportHandheld) 'support': support,
+        if (sliderLength != 3) 'sliderLength': sliderLength,
+        if (craneMaxHeight != 8) 'craneMaxHeight': craneMaxHeight,
       };
 
   @override

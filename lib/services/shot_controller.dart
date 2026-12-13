@@ -57,6 +57,50 @@ class ShotController extends StateNotifier<ProjectStructure> {
 
   ShotController(this._ref) : super(const ProjectStructure()) {
     _initDefaultScene();
+    // Общая локация (Шаг 5, замечание пользователя): правки геометрии живой
+    // сцены (стены/проёмы/мебель/подложка/этажи) автоматически уезжают во все
+    // кадры — удаление стены на «Локации» видно сразу в каждом кадре.
+    _ref.listen<SceneState>(sceneControllerProvider, (prev, next) {
+      if (prev == null || !_geometryDiffers(prev, next)) return;
+      _syncGeometryToShots(next);
+    });
+  }
+
+  static bool _geometryDiffers(SceneState a, SceneState b) =>
+      !identical(a.walls, b.walls) ||
+      !identical(a.openings, b.openings) ||
+      !identical(a.furniture, b.furniture) ||
+      !identical(a.floors, b.floors) ||
+      a.backgroundImagePath != b.backgroundImagePath ||
+      a.backgroundImageScale != b.backgroundImageScale ||
+      a.backgroundImageOffsetX != b.backgroundImageOffsetX ||
+      a.backgroundImageOffsetY != b.backgroundImageOffsetY ||
+      a.backgroundImageOpacity != b.backgroundImageOpacity;
+
+  /// Размножить геометрию локации из живой сцены по всем кадрам.
+  /// Камеры/приборы/актёры/стойки кадров не трогаются (это их собственные данные).
+  void _syncGeometryToShots(SceneState next) {
+    if (state.scenes.isEmpty) return;
+    final scenes = [
+      for (final scene in state.scenes)
+        scene.copyWith(shots: [
+          for (final shot in scene.shots)
+            shot.copyWith(
+              sceneState: shot.sceneState.copyWith(
+                walls: next.walls,
+                openings: next.openings,
+                furniture: next.furniture,
+                floors: next.floors,
+                backgroundImagePath: next.backgroundImagePath,
+                backgroundImageScale: next.backgroundImageScale,
+                backgroundImageOffsetX: next.backgroundImageOffsetX,
+                backgroundImageOffsetY: next.backgroundImageOffsetY,
+                backgroundImageOpacity: next.backgroundImageOpacity,
+              ),
+            ),
+        ]),
+    ];
+    state = state.copyWith(scenes: scenes);
   }
 
   /// Записать единую историю перед кадровой операцией (Шаг 2b):
@@ -267,12 +311,14 @@ class ShotController extends StateNotifier<ProjectStructure> {
   }
 
   /// Обновить метаданные кадра (номер, описание, крупность, тайминг, формат).
-  void updateShot(String shotId, Shot Function(Shot) transform) {
+  /// [record] = false — живой жест (drag): запись уже сделана первым вызовом.
+  void updateShot(String shotId, Shot Function(Shot) transform,
+      {bool record = true}) {
     final scene = state.currentScene;
     if (scene == null) return;
     final idx = scene.shots.indexWhere((s) => s.id == shotId);
     if (idx < 0) return;
-    _recordBefore();
+    if (record) _recordBefore();
     _updateCurrentScene((s) => s.updateShotAt(idx, transform(s.shots[idx])));
   }
 
@@ -300,6 +346,9 @@ class ShotController extends StateNotifier<ProjectStructure> {
       type: from.type,
       miseStart: from.miseStart + from.durationSeconds,
       format: from.format,
+      support: from.support,
+      sliderLength: from.sliderLength,
+      craneMaxHeight: from.craneMaxHeight,
       sceneState: _ref.read(sceneControllerProvider).copyWith(cameras: [camera]),
       cameraPoints: [
         CameraPoint(
@@ -367,6 +416,7 @@ class ShotController extends StateNotifier<ProjectStructure> {
             currentSceneId ?? (scenes.isNotEmpty ? scenes.first.id : null),
         currentShotId: currentShotId,
       );
+      _syncGeometryToShots(_ref.read(sceneControllerProvider));
     } catch (_) {
       // If loading fails, reset to default
       reset();

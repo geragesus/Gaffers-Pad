@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/project/shot.dart';
 import '../../services/shot_controller.dart';
 import '../../services/undo_manager.dart';
+import 'mise_timeline.dart';
+
+/// Панель внизу «Раскадровки»: 'frames' (лента) или 'timeline' (таймлайн с точками камеры).
+final storyboardBottomModeProvider = StateProvider<String>((ref) => 'frames');
 
 /// Лента кадров внизу «Раскадровки» (Шаг 2): карточки кадров,
 /// «+ Новый кадр», дублирование, перестановка, удаление, откат структуры.
@@ -17,6 +21,7 @@ class ShotFilmstrip extends ConsumerWidget {
     final scene = structure.currentScene;
     final shots = scene?.shots ?? const <Shot>[];
     final controller = ref.read(shotControllerProvider.notifier);
+    final bottomMode = ref.watch(storyboardBottomModeProvider);
 
     return Container(
       color: const Color(0xFF1E1E1E),
@@ -29,6 +34,22 @@ class ShotFilmstrip extends ConsumerWidget {
             child: Row(children: [
               const Text('Кадры',
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+              const SizedBox(width: 10),
+              // Селектор: лента кадров или таймлайн (Шаг 5, замечание пользователя).
+              Container(
+                height: 26,
+                decoration: BoxDecoration(
+                  border: Border.all(color: Colors.white24),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _seg('Кадры', 'frames', bottomMode, ref),
+                    _seg('Таймлайн', 'timeline', bottomMode, ref),
+                  ],
+                ),
+              ),
               const SizedBox(width: 10),
               if (ref.watch(undoManagerProvider).canUndo)
                 TextButton.icon(
@@ -58,7 +79,9 @@ class ShotFilmstrip extends ConsumerWidget {
             ]),
           ),
           Expanded(
-            child: shots.isEmpty
+            child: bottomMode == 'timeline'
+                ? const MiseTimelineWidget()
+                : shots.isEmpty
                 ? const Center(
                     child: Text(
                       'Кадров пока нет. Нажмите «Новый кадр».',
@@ -171,6 +194,31 @@ class ShotFilmstrip extends ConsumerWidget {
                   ),
           ),
         ],
+      ),
+    );
+  }
+
+  static Widget _seg(
+      String label, String value, String current, WidgetRef ref) {
+    final active = value == current;
+    return InkWell(
+      onTap: () =>
+          ref.read(storyboardBottomModeProvider.notifier).state = value,
+      child: Container(
+        width: 78,
+        height: 26,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? const Color(0x332E7CC2) : Colors.transparent,
+          borderRadius: BorderRadius.circular(5),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 12,
+                fontWeight: active ? FontWeight.w600 : FontWeight.normal,
+                color: active
+                    ? const Color(0xFF8EC9FF)
+                    : const Color(0xFFC9C9C9))),
       ),
     );
   }

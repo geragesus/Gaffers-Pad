@@ -169,44 +169,56 @@ class _PathPointPropertiesPanelState
               for (final p in path.points)
                 if (p.id == point.id)
                   v
-                      ? p.copyWith(rotation: normalizeDeg(-rot!))
+                      ? p.copyWith(rotation: normalizeDeg(rot!))
                       : p.copyWith(clearRotation: true)
                 else
                   p,
             ], retime: false);
           },
         ),
-        if (point.rotation != null) ...[
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        // Слайдер поворота всегда виден: движение ползунка задаёт явный поворот точки.
+        Builder(builder: (ctx) {
+          final effective = point.rotation ??
+              sampleActorPath(path, point.time)?.rotation ??
+              0;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Поворот',
-                  style:
-                      TextStyle(fontSize: 12, color: AppTheme.textDisabled)),
-              Text('${point.rotation!.toStringAsFixed(0)}°',
-                  style: const TextStyle(fontSize: 12)),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Поворот взгляда',
+                      style: TextStyle(
+                          fontSize: 12, color: AppTheme.textDisabled)),
+                  Text('${normalizeDeg(effective).toStringAsFixed(0)}°',
+                      style: const TextStyle(fontSize: 12)),
+                ],
+              ),
+              Slider(
+                value: normalizeDeg(effective),
+                min: 0,
+                max: 360,
+                divisions: 72,
+                onChangeStart: (_) => ref
+                    .read(undoManagerProvider.notifier)
+                    .recordAction(ref.read(sceneControllerProvider)),
+                onChanged: (v) {
+                  ref.read(sceneControllerProvider.notifier).update((s) =>
+                      s.upsertActorPath(ActorPath(
+                        actorId: widget.actorId,
+                        points: [
+                          for (final p in path.points)
+                            if (p.id == point.id)
+                              p.copyWith(rotation: normalizeDeg(v))
+                            else
+                              p,
+                        ],
+                      )));
+                },
+              ),
             ],
-          ),
-          Slider(
-            value: normalizeDeg(point.rotation!),
-            min: 0,
-            max: 360,
-            divisions: 72,
-            onChangeStart: (_) => ref
-                .read(undoManagerProvider.notifier)
-                .recordAction(ref.read(sceneControllerProvider)),
-            onChanged: (v) {
-              ref.read(sceneControllerProvider.notifier).update((s) =>
-                  s.upsertActorPath(ActorPath(
-                    actorId: widget.actorId,
-                    points: [
-                      for (final p in path.points)
-                        if (p.id == point.id) p.copyWith(rotation: v) else p,
-                    ],
-                  )));
-            },
-          ),
-        ],
+          );
+        }),
         const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,

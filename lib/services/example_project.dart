@@ -9,6 +9,7 @@ import '../models/scene_objects/furniture.dart';
 import '../models/scene_objects/opening.dart';
 import '../models/scene_objects/photometric_data.dart';
 import '../models/scene_objects/wall.dart';
+import '../models/project/camera_point.dart';
 import '../models/project/shot.dart';
 import '../models/scene_state.dart';
 
@@ -167,8 +168,30 @@ SceneState buildExampleProject() {
 /// Структура примера (Шаг 2): одна сцена «Кухня» и три кадра на таймлайне
 /// мизансцены (0–7 с, 7–14 с, 14–20 с). Снапшот кадра — сама сцена примера.
 Map<String, dynamic> buildExampleStructure(SceneState scene) {
-  Shot shot(String id, String number, ShotType type, double miseStart,
-          double duration, String description, Camera camera) =>
+  CameraPoint camPoint(String id, double t, Camera c,
+          {double? x, double? y, double? height}) =>
+      CameraPoint(
+        id: id,
+        time: t,
+        x: x ?? c.position.x,
+        y: y ?? c.position.y,
+        height: height ?? c.position.z,
+        yaw: c.rotation,
+        tilt: c.tilt,
+        focalLength: c.focalLength,
+      );
+  Shot shot(
+    String id,
+    String number,
+    ShotType type,
+    double miseStart,
+    double duration,
+    String description,
+    Camera camera, {
+    String support = shotSupportHandheld,
+    double sliderLength = 3,
+    List<CameraPoint> points = const [],
+  }) =>
       Shot(
         id: id,
         number: number,
@@ -176,15 +199,28 @@ Map<String, dynamic> buildExampleStructure(SceneState scene) {
         type: type,
         durationSeconds: duration,
         miseStart: miseStart,
+        support: support,
+        sliderLength: sliderLength,
+        cameraPoints: points,
         sceneState: scene.copyWith(cameras: [camera]),
       );
   final shots = [
     shot('example-shot-1', '1', ShotType.wide, 0, 7,
-        'Общий план кухни, Анна входит.', scene.cameras[0]),
+        'Общий план кухни, Анна входит.', scene.cameras[0],
+        support: shotSupportTripod,
+        points: [camPoint('example-cam-1', 0, scene.cameras[0])]),
     shot('example-shot-2', '2', ShotType.medium, 7, 7,
-        'Анна у стола, пауза.', scene.cameras[1]),
+        'Анна у стола, пауза.', scene.cameras[1],
+        support: shotSupportSlider,
+        sliderLength: 1.5,
+        points: [
+          camPoint('example-cam-2a', 7, scene.cameras[1]),
+          camPoint('example-cam-2b', 9, scene.cameras[1], x: 3.8, y: 1.3),
+        ]),
     shot('example-shot-3', '3', ShotType.closeUp, 14, 6,
-        'Крупно: Борис смотрит на Анну.', scene.cameras[2]),
+        'Крупно: Борис смотрит на Анну.', scene.cameras[2],
+        support: shotSupportCrane,
+        points: [camPoint('example-cam-3', 14, scene.cameras[2])]),
   ];
   return {
     'scenes': [

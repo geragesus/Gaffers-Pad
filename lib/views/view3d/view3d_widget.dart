@@ -4,8 +4,10 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter_windows/webview_flutter_windows.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../models/geometry/point.dart';
+import '../../models/project/camera_point.dart';
 import '../../models/scene_objects/camera.dart';
 import '../../models/scene_state.dart';
 import '../../services/scene_controller.dart';
@@ -135,10 +137,15 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
           _sendOcclusion();
         }
       case 'flyEnter':
+        _autoBasePose = null;
+        _autoRecorded = false;
+        _autoTimer?.cancel();
         ref.read(flyRuntimeProvider.notifier).enter(fallback: decoded['fallback'] == true);
         _sendFlyInfo();
         _sendFlySettings();
       case 'flyExit':
+        _autoBasePose = null;
+        _autoTimer?.cancel();
         ref.read(flyRuntimeProvider.notifier).exit();
       case 'flyPose':
         final p = decoded['pose'] as Map<String, dynamic>?;
@@ -151,6 +158,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
             pitch: (p['pitch'] as num).toDouble(),
             focal: (p['focal'] as num).toDouble(),
           ));
+          _maybeAutoCameraPoint(ref.read(flyRuntimeProvider).pose!);
         }
       case 'flyFocal':
         final f = (decoded['focal'] as num?)?.toDouble();
@@ -203,6 +211,29 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     }
   }
 
+  /// Изоляция вкладок (Шаг 5): в 3D выбираются/двигаются только объекты своей вкладки.
+  bool _typeAllowed(SelectionType type) {
+    final section = ref.read(appSectionProvider);
+    return switch (section) {
+      AppSection.location =>
+        type == SelectionType.wall ||
+            type == SelectionType.opening ||
+            type == SelectionType.furniture ||
+            type == SelectionType.note,
+      AppSection.mise =>
+        type == SelectionType.actor ||
+            type == SelectionType.pathPoint ||
+            type == SelectionType.note,
+      AppSection.board =>
+        type == SelectionType.camera || type == SelectionType.note,
+      AppSection.light =>
+        type == SelectionType.fixture ||
+            type == SelectionType.stand ||
+            type == SelectionType.note,
+      _ => false,
+    };
+  }
+
   void _applySelect(String? id) {
     final scene = ref.read(sceneControllerProvider);
     final sel = ref.read(selectionControllerProvider.notifier);
@@ -211,43 +242,43 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       return;
     }
     final wi = scene.walls.indexWhere((w) => w.id == id);
-    if (wi >= 0) {
+    if (wi >= 0 && _typeAllowed(SelectionType.wall)) {
       sel.selectOne(
           SelectedObject(id: id, type: SelectionType.wall, index: wi));
       return;
     }
     final oi = scene.openings.indexWhere((o) => o.id == id);
-    if (oi >= 0) {
+    if (oi >= 0 && _typeAllowed(SelectionType.opening)) {
       sel.selectOne(
           SelectedObject(id: id, type: SelectionType.opening, index: oi));
       return;
     }
     final fi = scene.fixtures.indexWhere((f) => f.id == id);
-    if (fi >= 0) {
+    if (fi >= 0 && _typeAllowed(SelectionType.fixture)) {
       sel.selectOne(
           SelectedObject(id: id, type: SelectionType.fixture, index: fi));
       return;
     }
     final ai = scene.actors.indexWhere((a) => a.id == id);
-    if (ai >= 0) {
+    if (ai >= 0 && _typeAllowed(SelectionType.actor)) {
       sel.selectOne(
           SelectedObject(id: id, type: SelectionType.actor, index: ai));
       return;
     }
     final ci = scene.cameras.indexWhere((c) => c.id == id);
-    if (ci >= 0) {
+    if (ci >= 0 && _typeAllowed(SelectionType.camera)) {
       sel.selectOne(
           SelectedObject(id: id, type: SelectionType.camera, index: ci));
       return;
     }
     final si = scene.stands.indexWhere((s) => s.id == id);
-    if (si >= 0) {
+    if (si >= 0 && _typeAllowed(SelectionType.stand)) {
       sel.selectOne(
           SelectedObject(id: id, type: SelectionType.stand, index: si));
       return;
     }
     final fui = scene.furniture.indexWhere((f) => f.id == id);
-    if (fui >= 0) {
+    if (fui >= 0 && _typeAllowed(SelectionType.furniture)) {
       sel.selectOne(SelectedObject(
           id: id, type: SelectionType.furniture, index: fui));
     }
@@ -258,21 +289,42 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     final scene = ref.read(sceneControllerProvider);
     SceneState? next;
     final fui = scene.furniture.indexWhere((f) => f.id == id);
-    if (fui >= 0 && !scene.furniture[fui].locked) {
+    if (fui >= 0 &&
+        !scene.furniture[fui].locked &&
+        _typeAllowed(SelectionType.furniture)) {
       next = scene.updateFurnitureAt(
           fui, scene.furniture[fui].copyWith(position: Point(x, y)));
     }
     final fi = scene.fixtures.indexWhere((f) => f.id == id);
-    if (next == null && fi >= 0) {
+    if (next == null && fi >= 0 && _typeAllowed(SelectionType.fixture)) {
       next = scene.updateFixtureAt(
           fi, scene.fixtures[fi].copyWith(position: scene.fixtures[fi].position.copyWith(x: x, y: y)));
     }
     final ai = scene.actors.indexWhere((a) => a.id == id);
-    if (next == null && ai >= 0) {
-      next = scene.updateActorAt(ai, scene.actors[ai].copyWith(position: Point(x, y)));
+    if (next == null && ai >= 0 && _typeAllowed(SelectionType.actor)) {
+      final a = scene.actors[ai];
+      next = scene.updateActorAt(ai, a.copyWith(position: Point(x, y)));
+      // В Мизансцене перетаскивание в 3D тоже ставит точку маршрута (Шаг 5).
+      if (ref.read(appSectionProvider) == AppSection.mise) {
+        final t = ref.read(misePlaybackProvider).time;
+        const uuid = Uuid();
+        next = next.upsertActorPath(ActorPath(
+          actorId: a.id,
+          points: pointsWithActorMove(
+            scene.pathForActor(a.id)?.points ?? const [],
+            time: t,
+            x: x,
+            y: y,
+            startX: a.position.x,
+            startY: a.position.y,
+            startId: uuid.v4(),
+            pointId: uuid.v4(),
+          ),
+        ));
+      }
     }
     final ci = scene.cameras.indexWhere((c) => c.id == id);
-    if (next == null && ci >= 0) {
+    if (next == null && ci >= 0 && _typeAllowed(SelectionType.camera)) {
       next = scene.updateCameraAt(
           ci, scene.cameras[ci].copyWith(position: scene.cameras[ci].position.copyWith(x: x, y: y)));
     }
@@ -286,22 +338,43 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     final scene = ref.read(sceneControllerProvider);
     SceneState? next;
     final fui = scene.furniture.indexWhere((f) => f.id == id);
-    if (fui >= 0 && !scene.furniture[fui].locked) {
+    if (fui >= 0 &&
+        !scene.furniture[fui].locked &&
+        _typeAllowed(SelectionType.furniture)) {
       next = scene.updateFurnitureAt(
           fui, scene.furniture[fui].copyWith(rotation: rotation));
     }
     final fi = scene.fixtures.indexWhere((f) => f.id == id);
-    if (next == null && fi >= 0) {
+    if (next == null && fi >= 0 && _typeAllowed(SelectionType.fixture)) {
       next = scene.updateFixtureAt(
           fi, scene.fixtures[fi].copyWith(rotation: rotation));
     }
     final ai = scene.actors.indexWhere((a) => a.id == id);
-    if (next == null && ai >= 0) {
+    if (next == null && ai >= 0 && _typeAllowed(SelectionType.actor)) {
+      final a = scene.actors[ai];
       next = scene.updateActorAt(
-          ai, scene.actors[ai].copyWith(rotation: rotation));
+          ai, a.copyWith(rotation: rotation));
+      if (ref.read(appSectionProvider) == AppSection.mise) {
+        final t = ref.read(misePlaybackProvider).time;
+        const uuid = Uuid();
+        next = next.upsertActorPath(ActorPath(
+          actorId: a.id,
+          points: pointsWithActorMove(
+            scene.pathForActor(a.id)?.points ?? const [],
+            time: t,
+            x: a.position.x,
+            y: a.position.y,
+            startX: a.position.x,
+            startY: a.position.y,
+            startId: uuid.v4(),
+            pointId: uuid.v4(),
+            rotation: rotation,
+          ),
+        ));
+      }
     }
     final ci = scene.cameras.indexWhere((c) => c.id == id);
-    if (next == null && ci >= 0) {
+    if (next == null && ci >= 0 && _typeAllowed(SelectionType.camera)) {
       next = scene.updateCameraAt(
           ci, scene.cameras[ci].copyWith(rotation: rotation));
     }
@@ -331,6 +404,70 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   }
 
   int _lastFlyInfoBucket = -1;
+  FlyPose? _autoBasePose;
+  bool _autoRecorded = false;
+  Timer? _autoTimer;
+
+  /// Автоточка камеры (Шаг 5 по замечанию пользователя): как только свободная
+  /// камера в полёте заметно сместилась, в текущем кадре на текущем времени
+  /// появляется/обновляется точка камеры. Серия быстрых движений — одна запись undo.
+  void _maybeAutoCameraPoint(FlyPose pose) {
+    if (!ref.read(flyRuntimeProvider).active) return;
+    final base = _autoBasePose;
+    if (base == null) {
+      _autoBasePose = pose;
+      return;
+    }
+    final dx = pose.x - base.x;
+    final dy = pose.y - base.y;
+    final dz = pose.z - base.z;
+    var dyaw = (pose.yaw - base.yaw) % 360;
+    if (dyaw > 180) dyaw -= 360;
+    if (dyaw < -180) dyaw += 360;
+    final moved = dx * dx + dy * dy + dz * dz > 0.0225 ||
+        dyaw.abs() > 3 ||
+        (pose.focal - base.focal).abs() > 1;
+    if (!moved) return;
+    _autoBasePose = pose;
+    final shot = ref.read(shotControllerProvider).currentShot;
+    if (shot == null) return;
+    final t = ref.read(misePlaybackProvider).time;
+    final point = CameraPoint(
+      id: const Uuid().v4(),
+      time: t,
+      x: pose.x,
+      y: pose.y,
+      height: pose.z,
+      yaw: normalizeDeg(pose.yaw),
+      tilt: pose.pitch,
+      focalLength: pose.focal,
+    );
+    ref.read(shotControllerProvider.notifier).updateShot(
+          shot.id,
+          (s) {
+            final pts = [...s.cameraPoints];
+            final existing =
+                pts.indexWhere((e) => (e.time - t).abs() < 0.05);
+            if (existing >= 0) {
+              pts[existing] = point.copyWith(id: pts[existing].id);
+            } else {
+              pts.add(point);
+            }
+            pts.sort((a, b) => a.time.compareTo(b.time));
+            return s.copyWith(
+              cameraPoints: pts,
+              sceneState: applyPoseToShotCamera(s.sceneState, point),
+            );
+          },
+          record: !_autoRecorded,
+        );
+    _autoRecorded = true;
+    _autoTimer?.cancel();
+    _autoTimer = Timer(const Duration(milliseconds: 900), () {
+      _autoRecorded = false;
+    });
+    _sendFlyInfo();
+  }
 
   Future<void> _sendFlyInfo() async {
     if (!_ready) return;
@@ -374,6 +511,22 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
         'tilt': cam.tilt,
         'vFov': cam.verticalFieldOfView,
         'aspect': aspect,
+        'sensorH': cam.sensorSize.heightMm,
+        'time': ref.read(misePlaybackProvider).time,
+        'points': [
+          for (final p in shot?.cameraPoints ?? const [])
+            {
+              'id': p.id,
+              'time': p.time,
+              'x': p.x,
+              'y': p.y,
+              'height': p.height,
+              'yaw': p.yaw,
+              'tilt': p.tilt,
+              'focalLength': p.focalLength,
+              'segmentMode': p.segmentMode,
+            },
+        ],
       };
     }
     try {
@@ -424,7 +577,10 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     if (!_ready || _error != null) return;
     final scene = ref.read(sceneControllerProvider);
     final selected = ref.read(selectionControllerProvider).selectedIds;
-    final json = jsonEncode(exportSceneFor3D(scene, selected));
+    final shotPoints =
+        ref.read(shotControllerProvider).currentShot?.cameraPoints ?? const [];
+    final json = jsonEncode(exportSceneFor3D(scene, selected,
+        cameraPoints: shotPoints));
     try {
       await _controller.executeScript(
           'window.__gaffer3d && window.__gaffer3d.setScene($json);');
@@ -442,6 +598,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
 
   @override
   void dispose() {
+    _autoTimer?.cancel();
     _msgSub?.cancel();
     _loadSub?.cancel();
     _controller.dispose();
@@ -470,6 +627,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     });
     // Камера кадра изменилась (переключение кадра/правки) — обновить вид из камеры.
     ref.listen(shotControllerProvider, (prev, next) {
+      _sendScene();
       if (ref.read(cameraViewProvider)) _sendCameraView();
       if (ref.read(flyRuntimeProvider).active) _sendFlyInfo();
     });

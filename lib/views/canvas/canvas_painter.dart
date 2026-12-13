@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../models/project/camera_point.dart';
 import '../../models/scene_objects/actor.dart';
 import '../../models/scene_objects/actor_path.dart';
 import '../../models/scene_objects/camera.dart';
@@ -14,6 +15,7 @@ import '../../models/scene_objects/note.dart';
 import '../../models/scene_objects/opening.dart';
 import '../../models/scene_objects/wall.dart';
 import '../../models/scene_state.dart';
+import '../../services/camera_path.dart';
 import '../../services/tools/measurement_tool.dart';
 import '../../theme/app_theme.dart';
 import '../../utils/constants.dart';
@@ -67,6 +69,12 @@ class CanvasPainter extends CustomPainter {
   /// Позы проигрывания: actorId → (x, y, rotation для холста).
   final Map<String, ({double x, double y, double rotation})> actorPoses;
 
+  /// Точки камеры текущего кадра (Шаг 5): траектория в плане.
+  final List<CameraPoint> cameraPathPoints;
+
+  /// Свободная камера полёта (Шаг 4): позиция/поворот из WebView в реальном времени.
+  final Camera? flyCamera;
+
   const CanvasPainter({
     required this.viewport,
     this.scene,
@@ -81,6 +89,8 @@ class CanvasPainter extends CustomPainter {
     this.calibrationPoints = const [],
     this.showActorPaths = false,
     this.actorPoses = const {},
+    this.cameraPathPoints = const [],
+    this.flyCamera,
   });
 
   // ── Цвета ──────────────────────────────────────────────────────────────────
@@ -155,7 +165,13 @@ class CanvasPainter extends CustomPainter {
       _paintFlags(canvas, size, flags);
       _paintFixtures(canvas, size, fixtures);
       _paintActors(canvas, size, actors);
+      if (cameraPathPoints.isNotEmpty) {
+        _paintCameraPath(canvas, size, cameraPathPoints);
+      }
       _paintCameras(canvas, size, cameras);
+      if (flyCamera != null) {
+        _paintCamera(canvas, size, flyCamera!, true);
+      }
 
       // Аннотации измерений (Req 58.4)
       _paintMeasurementAnnotations(canvas, size, scene!.measurementAnnotations);
@@ -923,6 +939,65 @@ class CanvasPainter extends CustomPainter {
   static const Color _cameraColor = AppTheme.camera;
   static const Color _cameraSelectedColor = AppTheme.cameraSelected;
   static const Color _fovColor = AppTheme.cameraFov;
+
+  /// Траектория камеры кадра в плане (Шаг 5): плавная линия по сэмплам,
+  /// точки с номером и временем.
+  void _paintCameraPath(Canvas canvas, Size size, List<CameraPoint> points) {
+    const color = Color(0xFF4FC3F7);
+    final sorted = [...points]..sort((a, b) => a.time.compareTo(b.time));
+    if (sorted.length >= 2) {
+      final duration = cameraPathDuration(sorted);
+      final path = Path();
+      var first = true;
+      const samples = 64;
+      for (var s = 0; s <= samples; s++) {
+        final t = sorted.first.time +
+            (duration - sorted.first.time) * s / samples;
+        final pose = sampleCameraPath(sorted, t);
+        if (pose == null) continue;
+        final sp = viewport.worldToScreen(Offset(pose.x, pose.y), size);
+        if (first) {
+          path.moveTo(sp.dx, sp.dy);
+          first = false;
+        } else {
+          path.lineTo(sp.dx, sp.dy);
+        }
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = color.withValues(alpha: 0.85)
+          ..strokeWidth = 2.5
+          ..strokeCap = StrokeCap.round
+          ..style = PaintingStyle.stroke,
+      );
+    }
+    for (var i = 0; i < sorted.length; i++) {
+      final p = sorted[i];
+      final sp = viewport.worldToScreen(Offset(p.x, p.y), size);
+      final selected = selectedIds.contains(p.id);
+      canvas.drawCircle(
+        sp,
+        selected ? 8 : 6,
+        Paint()
+          ..color = selected ? Colors.white : color
+          ..style = PaintingStyle.fill,
+      );
+      canvas.drawCircle(
+        sp,
+        selected ? 8 : 6,
+        Paint()
+          ..color = Colors.black54
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2,
+      );
+      if (viewport.zoom > 0.35) {
+        _drawLabel(canvas, '${i + 1} · ${p.time.toStringAsFixed(1)}с',
+            sp + const Offset(9, -10),
+            color: color);
+      }
+    }
+  }
 
   /// Рисует все камеры с конусом FOV.
   void _paintCameras(Canvas canvas, Size size, List<Camera> cameras) {

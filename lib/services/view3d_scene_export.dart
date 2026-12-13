@@ -1,3 +1,4 @@
+import '../models/project/camera_point.dart';
 import '../models/scene_objects/camera.dart';
 import '../models/scene_state.dart';
 
@@ -25,7 +26,10 @@ import '../models/scene_state.dart';
 /// Экспорт сцены для three.js (Этап 3б): чистая функция, покрыта unit-тестами.
 /// Координаты плана: Dart x → three x, Dart y → three z, высота — three y.
 Map<String, dynamic> exportSceneFor3D(
-    SceneState scene, Set<String> selectedIds) {
+  SceneState scene,
+  Set<String> selectedIds, {
+  List<CameraPoint> cameraPoints = const [],
+}) {
   String css(int argb) =>
       '#${argb.toRadixString(16).padLeft(8, '0').substring(2)}';
 
@@ -84,6 +88,7 @@ Map<String, dynamic> exportSceneFor3D(
           'tilt': f.tilt,
           'zoomAngle': f.zoomAngle,
           'power': f.power,
+          'lumens': f.photometricData.lumens,
           'castShadow': f.castShadow,
         },
     ],
@@ -131,6 +136,20 @@ Map<String, dynamic> exportSceneFor3D(
                 'rotation': pt.rotation,
               },
           ],
+        },
+    ],
+    'cameraPoints': [
+      for (final p in cameraPoints)
+        {
+          'id': p.id,
+          'time': p.time,
+          'x': p.x,
+          'y': p.y,
+          'height': p.height,
+          'yaw': p.yaw,
+          'tilt': p.tilt,
+          'focalLength': p.focalLength,
+          'segmentMode': p.segmentMode,
         },
     ],
   };

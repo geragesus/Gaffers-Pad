@@ -76,3 +76,95 @@ export function lookAngles(dx, dy, sensitivity = 1, invertY = false) {
     dPitch: (invertY ? -dy : dy) * perPx,
   };
 }
+
+// ── Траектория камеры кадра (Шаг 5): зеркало Dart sampleCameraPath ──────────
+// Точки: {time,x,y,height,yaw,tilt,focalLength,segmentMode?} в конвенции модели
+// камеры (yaw как в Camera.rotation). Режим отрезка — из стартовой точки.
+function _shortDelta(from, to) {
+  let d = normalizeYaw(to - from);
+  return d > 180 ? d - 360 : d;
+}
+
+export function prepareCameraPath(points) {
+  const sorted = [...(points || [])].sort((a, b) => a.time - b.time);
+  const pts = [];
+  for (const p of sorted) {
+    if (pts.length && Math.abs(p.time - pts[pts.length - 1].time) < 1e-9) {
+      pts[pts.length - 1] = p;
+    } else {
+      pts.push(p);
+    }
+  }
+  const yawU = [];
+  for (let i = 0; i < pts.length; i++) {
+    yawU.push(i === 0 ? pts[i].yaw : yawU[i - 1] + _shortDelta(pts[i - 1].yaw, pts[i].yaw));
+  }
+  return { pts, yawU };
+}
+
+function _tangents(v, t) {
+  const n = v.length;
+  if (n < 2) return v.map(() => 0);
+  const m = new Array(n).fill(0);
+  for (let i = 0; i < n; i++) {
+    if (i === 0) m[i] = (v[1] - v[0]) / (t[1] - t[0]);
+    else if (i === n - 1) m[i] = (v[n - 1] - v[n - 2]) / (t[n - 1] - t[n - 2]);
+    else m[i] = (v[i + 1] - v[i - 1]) / (t[i + 1] - t[i - 1]);
+  }
+  return m;
+}
+
+function _hermite(p0, p1, m0, m1, dt, u) {
+  const u2 = u * u, u3 = u2 * u;
+  const h00 = 2 * u3 - 3 * u2 + 1;
+  const h10 = u3 - 2 * u2 + u;
+  const h01 = -2 * u3 + 3 * u2;
+  const h11 = u3 - u2;
+  return h00 * p0 + h10 * dt * m0 + h01 * p1 + h11 * dt * m1;
+}
+
+export function sampleCameraPath(points, t) {
+  if (!points || !points.length) return null;
+  const { pts, yawU } = prepareCameraPath(points);
+  const poseAt = (i) => ({
+    x: pts[i].x, y: pts[i].y, height: pts[i].height,
+    yaw: normalizeYaw(yawU[i]), tilt: pts[i].tilt || 0,
+    focalLength: pts[i].focalLength,
+  });
+  if (pts.length === 1 || t <= pts[0].time) return poseAt(0);
+  if (t >= pts[pts.length - 1].time) return poseAt(pts.length - 1);
+
+  let i = 0;
+  while (i < pts.length - 2 && t > pts[i + 1].time) i++;
+  const a = pts[i], b = pts[i + 1];
+  const dt = b.time - a.time;
+  const u = dt <= 0 ? 1 : Math.min(1, Math.max(0, (t - a.time) / dt));
+  const mode = a.segmentMode === 'linear' || a.segmentMode === 'easeEnds' ? a.segmentMode : 'smooth';
+
+  const times = pts.map((e) => e.time);
+  const tangentsFor = (get) => _tangents(pts.map(get), times);
+  const fields = {
+    x: tangentsFor((e) => e.x),
+    y: tangentsFor((e) => e.y),
+    height: tangentsFor((e) => e.height),
+    tilt: tangentsFor((e) => e.tilt || 0),
+    focalLength: tangentsFor((e) => e.focalLength),
+    yawU: _tangents(yawU, times),
+  };
+  const interp = (va, vb, ma, mb) => {
+    if (mode === 'linear') return va + (vb - va) * u;
+    if (mode === 'easeEnds') {
+      const k = u * u * (3 - 2 * u);
+      return va + (vb - va) * k;
+    }
+    return _hermite(va, vb, ma, mb, dt, u);
+  };
+  return {
+    x: interp(a.x, b.x, fields.x[i], fields.x[i + 1]),
+    y: interp(a.y, b.y, fields.y[i], fields.y[i + 1]),
+    height: interp(a.height, b.height, fields.height[i], fields.height[i + 1]),
+    yaw: normalizeYaw(interp(yawU[i], yawU[i + 1], fields.yawU[i], fields.yawU[i + 1])),
+    tilt: interp(a.tilt || 0, b.tilt || 0, fields.tilt[i], fields.tilt[i + 1]),
+    focalLength: interp(a.focalLength, b.focalLength, fields.focalLength[i], fields.focalLength[i + 1]),
+  };
+}

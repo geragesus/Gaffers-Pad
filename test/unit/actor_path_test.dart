@@ -90,6 +90,46 @@ void main() {
     });
   });
 
+  group('pointsWithActorMove (Шаг 5: drag актёра на таймлайне)', () {
+    test('пустой маршрут: стартовая точка в 0 и точка перемещения на времени t', () {
+      final pts = pointsWithActorMove(
+        const [],
+        time: 2,
+        x: 3,
+        y: 4,
+        startX: 1,
+        startY: 1,
+        startId: 's',
+        pointId: 'p',
+      );
+      expect(pts.length, 2);
+      expect(pts[0].time, 0);
+      expect(pts[0].x, 1);
+      expect(pts[1].time, 2);
+      expect(pts[1].x, 3);
+      expect(pts[1].y, 4);
+    });
+
+    test('повторный drag на том же времени заменяет точку, а не плодит', () {
+      var pts = pointsWithActorMove(const [], time: 2, x: 3, y: 4, startX: 1, startY: 1, startId: 's', pointId: 'p');
+      pts = pointsWithActorMove(pts, time: 2.02, x: 5, y: 6, startX: 3, startY: 4, startId: 's2', pointId: 'p2');
+      expect(pts.length, 2);
+      expect(pts[1].x, 5);
+      expect(pts[1].id, 'p');
+    });
+
+    test('существующий маршрут: остальные точки не сдвигаются', () {
+      const existing = [
+        PathPoint(id: 'a', x: 0, y: 0, time: 0),
+        PathPoint(id: 'b', x: 9, y: 9, time: 10),
+      ];
+      final pts = pointsWithActorMove(existing, time: 4, x: 2, y: 2, startX: 0, startY: 0, startId: 's', pointId: 'p');
+      expect(pts.length, 3);
+      expect(pts.map((e) => e.time), [0.0, 4.0, 10.0]);
+      expect(pts.last.x, 9);
+    });
+  });
+
   group('JSON и SceneState', () {
     test('путь сохраняется и читается обратно', () {
       const scene = SceneState(

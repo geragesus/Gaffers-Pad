@@ -60,7 +60,9 @@ tc.addEventListener('dragging-changed', e=>{ controls.enabled = !e.value && mode
 tc.addEventListener('mouseUp', ()=>{
   const o = tc.object; if(!o || !o.userData.selectId) return;
   if(tc.mode==='rotate'){
-    let deg = -THREE.MathUtils.radToDeg(o.rotation.y);
+    // План-угол: актёр (модель смотрит +Z) — 90°−rotY; остальные (смотрят +X) — −rotY.
+    const rotYdeg = THREE.MathUtils.radToDeg(o.rotation.y);
+    let deg = o.userData.dragType === 'actor' ? 90 - rotYdeg : -rotYdeg;
     deg = ((deg%360)+360)%360;
     post({type:'rotate', id:o.userData.selectId, rotation:deg});
   } else {
@@ -93,6 +95,7 @@ const grid = new THREE.GridHelper(20,20,0x555b63,0x43464c); grid.position.y = 0.
 
 const dyn = new THREE.Group(); scene.add(dyn);
 const heavy = new THREE.Group(); scene.add(heavy);
+const camPathGroup = new THREE.Group(); scene.add(camPathGroup);
 
 const mat = (c,r=0.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:0});
 function box(w,h,d,c,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||dyn).add(m);return m;}
@@ -165,7 +168,10 @@ function buildFixture(f,selected,castShadow=true){
   const head = box(0.34,0.26,0.3, selected?0x3e6b8f:0x2b2e33, 0,headH,0,g);
   if(selected) head.material.emissive = new THREE.Color(0x225577);
   for(let i=0;i<3;i++){ const a=i/3*Math.PI*2; const leg=box(0.5,0.03,0.05,0x222222, Math.cos(a)*0.22,0.02,Math.sin(a)*0.22,g); leg.rotation.y=-a; }
-  const spot = new THREE.SpotLight(0xffd9a0, 55, 18, THREE.MathUtils.degToRad(Math.max(10,Math.min(80,(f.zoomAngle||28)))), 0.5, 1.2);
+  const lumens = typeof f.lumens === 'number' && f.lumens > 0 ? f.lumens : 5500;
+  const power01 = Math.max(0, Math.min(1, typeof f.power === 'number' ? f.power : 1));
+  const spotIntensity = Math.min(250, (lumens / 100) * power01);
+  const spot = new THREE.SpotLight(0xffd9a0, spotIntensity, 18, THREE.MathUtils.degToRad(Math.max(10,Math.min(80,(f.zoomAngle||28)))), 0.5, 1.2);
   spot.position.set(0,headH,0); spot.castShadow=castShadow;
   spot.shadow.mapSize.set(shadowMapSize,shadowMapSize); spot.shadow.bias=-0.0004; spot.shadow.normalBias=0.02;
   if(castShadow){
@@ -191,7 +197,7 @@ function buildActorCapsule(a,selected){
   body.position.y=h*0.52; body.castShadow=true; body.receiveShadow=true; g.add(body);
   const head=new THREE.Mesh(new THREE.SphereGeometry(0.12,18,14), mat(0xd9a986,0.6));
   head.position.y=h*0.93; head.castShadow=true; g.add(head);
-  g.position.set(a.x||0,0,a.y||0); g.rotation.y=-rad(a.rotation||0);
+  g.position.set(a.x||0,0,a.y||0); g.rotation.y=rad(90-(a.rotation||0));
   return tagGroup(g,a.id,'actor',true);
 }
 
@@ -242,15 +248,58 @@ async function buildActor(a,selected){
         if(Array.isArray(o.material) && o.material.length===1) o.material = o.material[0];
       }
     });
-    g.position.set(a.x||0,0,a.y||0); g.rotation.y=-rad(a.rotation||0);
+    g.position.set(a.x||0,0,a.y||0); g.rotation.y=rad(90-(a.rotation||0));
     return tagGroup(g,a.id,'actor',true);
   }catch(e){
     post({type:'error',message:'MANNEQUIN: '+e.message});
     return buildActorCapsule(a,selected);
   }
 }
-function buildCamera(c,selected){
-  const g=new THREE.Group();
+// Траектория камеры кадра в 3D (Шаг 5): плавная линия + точки с номером/временем.
+function _makeLabelSprite(text) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(10,14,20,0.72)';
+  g.beginPath(); g.roundRect(28, 14, 200, 62, 14); g.fill();
+  g.strokeStyle = 'rgba(120,210,255,0.9)'; g.lineWidth = 4; g.stroke();
+  g.fillStyle = '#dff4ff'; g.font = 'bold 40px Segoe UI, Arial';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 128, 47);
+  const tex = new THREE.CanvasTexture(c);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  spr.scale.set(0.85, 0.32, 1);
+  spr.renderOrder = 20;
+  return spr;
+}
+function rebuildCameraPath(points) {
+  clearGroup(camPathGroup);
+  if (!points || !points.length || !FlyMath) return;
+  const prepared = FlyMath.prepareCameraPath(points).pts;
+  if (prepared.length >= 2) {
+    const t0 = prepared[0].time, t1 = prepared[prepared.length - 1].time;
+    const positions = [];
+    const N = 72;
+    for (let s = 0; s <= N; s++) {
+      const pose = FlyMath.sampleCameraPath(prepared, t0 + (t1 - t0) * s / N);
+      if (pose) positions.push(pose.x, pose.height, pose.y);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    camPathGroup.add(new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x4fc3f7 })));
+  }
+  prepared.forEach((p, i) => {
+    const sphere = new THREE.Mesh(
+      new THREE.SphereGeometry(0.07, 14, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffb03a }));
+    sphere.position.set(p.x, p.height, p.y);
+    camPathGroup.add(sphere);
+    const label = _makeLabelSprite((i + 1) + ' · ' + Number(p.time).toFixed(1) + 'с');
+    label.position.set(p.x, p.height + 0.32, p.y);
+    camPathGroup.add(label);
+  });
+}
+
+function buildCamera(c,selected){  const g=new THREE.Group();
   const h=Math.max(0.4,c.z||1.5);
   const body=box(0.34,0.22,0.5, selected?0x3e6b8f:0x30343a, 0,h,0,g);
   if(selected) body.material.emissive = new THREE.Color(0x225577);
@@ -328,6 +377,7 @@ function setScene(data){
   for(const f of data.furniture||[]) dyn.add(buildFurniture(f, selSet.has(f.id)));
   lastFixtures = data.fixtures||[];
   for(const c of data.cameras||[]) dyn.add(buildCamera(c, selSet.has(c.id)));
+  rebuildCameraPath(data.cameraPoints||[]);
   applyShadowAllocation();
   rebuildActors(data);
   if((data.walls||[]).length){
@@ -636,7 +686,7 @@ function _shortDelta(from,to){ let d=_normDeg(to-from); return d>180?d-360:d; }
 function _segDirDeg(x1,y1,x2,y2){ return _normDeg(Math.atan2(y2-y1,x2-x1)*180/Math.PI); }
 function _facingAt(pts,i){
   const p=pts[i];
-  if(p.rotation!=null) return _normDeg(-p.rotation);
+  if(p.rotation!=null) return _normDeg(p.rotation);
   if(i+1<pts.length) return _segDirDeg(p.x,p.y,pts[i+1].x,pts[i+1].y);
   return _segDirDeg(pts[i-1].x,pts[i-1].y,p.x,p.y);
 }
@@ -647,15 +697,15 @@ function _samplePath(pts,t){
   for(let i=0;i<pts.length-1;i++){
     const depart=pts[i].time+(pts[i].pause||0), arrive=pts[i+1].time;
     if(t<depart){
-      const phi = pts[i].rotation!=null ? _normDeg(-pts[i].rotation) : _facingAt(pts,i);
+      const phi = pts[i].rotation!=null ? _normDeg(pts[i].rotation) : _facingAt(pts,i);
       return {x:pts[i].x,y:pts[i].y,phi};
     }
     if(t<=arrive){
       const span=arrive-depart;
       const k=span<=0?1:Math.min(1,Math.max(0,(t-depart)/span));
       const seg=_segDirDeg(pts[i].x,pts[i].y,pts[i+1].x,pts[i+1].y);
-      const startRot = pts[i].rotation!=null ? _normDeg(-pts[i].rotation) : seg;
-      const endRot = pts[i+1].rotation!=null ? _normDeg(-pts[i+1].rotation) : seg;
+      const startRot = pts[i].rotation!=null ? _normDeg(pts[i].rotation) : seg;
+      const endRot = pts[i+1].rotation!=null ? _normDeg(pts[i+1].rotation) : seg;
       const phi=_normDeg(startRot+_shortDelta(startRot,endRot)*k);
       return {x:pts[i].x+(pts[i+1].x-pts[i].x)*k, y:pts[i].y+(pts[i+1].y-pts[i].y)*k, phi};
     }
@@ -663,7 +713,11 @@ function _samplePath(pts,t){
   const last=pts[pts.length-1];
   return {x:last.x,y:last.y,phi:_facingAt(pts,pts.length-1)};
 }
-function setPlaybackTime(t){  for(const path of lastPaths){
+let currentPlaybackTime = 0;
+let camViewPayload = null;
+function setPlaybackTime(t){
+  currentPlaybackTime = t;
+  for(const path of lastPaths){
     const g = actorGroups.get(path.actorId);
     if(!g) continue;
     const s = _samplePath(path.points||[], t);
@@ -672,6 +726,7 @@ function setPlaybackTime(t){  for(const path of lastPaths){
     const fx=Math.cos(s.phi*Math.PI/180), fy=Math.sin(s.phi*Math.PI/180);
     g.rotation.y = Math.atan2(fx, fy);
   }
+  if(camViewActive && camViewPayload) applyCameraViewPose(camViewPayload, t);
   renderer.shadowMap.needsUpdate = true;
 }
 
@@ -690,21 +745,40 @@ function layoutFrameMask(){
   frameMask.style.left = ((innerWidth-w)/2)+'px';
   frameMask.style.top = ((innerHeight-h)/2)+'px';
 }
+function applyCameraViewPose(v, t) {
+  let pose = null;
+  if (v.points && v.points.length && FlyMath) {
+    pose = FlyMath.sampleCameraPath(v.points, t);
+  }
+  const x = pose ? pose.x : (v.x || 0);
+  const y = pose ? pose.y : (v.y || 0);
+  const z = pose ? pose.height : (v.z ?? 1.55);
+  const yawDeg = pose ? pose.yaw : (v.yaw || 0);
+  const tiltDeg = pose ? pose.tilt : (v.tilt || 0);
+  const yaw = THREE.MathUtils.degToRad(yawDeg);
+  const tilt = THREE.MathUtils.degToRad(tiltDeg);
+  camera.position.set(x, z, y);
+  const dir = new THREE.Vector3(
+    Math.cos(yaw) * Math.cos(tilt),
+    -Math.sin(tilt),
+    Math.sin(yaw) * Math.cos(tilt)).normalize();
+  camera.lookAt(camera.position.clone().add(dir.multiplyScalar(10)));
+  const focal = pose ? pose.focalLength : (v.focal || 0);
+  if (focal > 0 && v.sensorH > 0) {
+    camera.fov = Math.max(5, Math.min(120,
+      2 * Math.atan(v.sensorH / (2 * focal)) * 180 / Math.PI));
+  } else {
+    camera.fov = Math.max(5, Math.min(120, v.vFov || 40));
+  }
+  camera.updateProjectionMatrix();
+}
 function setCameraView(v){
+  camViewPayload = v || null;
   camViewActive = !!v?.active;
   frameMask.style.display = camViewActive ? 'block' : 'none';
   controls.enabled = !camViewActive && mode==='orbit';
   if(!camViewActive){ camera.fov = 50; camera.updateProjectionMatrix(); resetCamera(); return; }
-  const yaw = THREE.MathUtils.degToRad(v.yaw||0);
-  const tilt = THREE.MathUtils.degToRad(v.tilt||0); // положительное — вниз
-  camera.position.set(v.x||0, v.z??1.55, v.y||0);
-  const dir = new THREE.Vector3(
-    Math.cos(yaw)*Math.cos(tilt),
-    -Math.sin(tilt),
-    Math.sin(yaw)*Math.cos(tilt)).normalize();
-  camera.lookAt(camera.position.clone().add(dir.multiplyScalar(10)));
-  camera.fov = Math.max(5, Math.min(120, v.vFov||40));
-  camera.updateProjectionMatrix();
+  applyCameraViewPose(v, typeof v.time === 'number' ? v.time : currentPlaybackTime);
   camViewAspect = v.aspect>0 ? v.aspect : 16/9;
   layoutFrameMask();
 }
