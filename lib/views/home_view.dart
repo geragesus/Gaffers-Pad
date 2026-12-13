@@ -18,6 +18,7 @@ import '../services/plan_exporter.dart';
 import '../services/production_schedule.dart';
 import '../services/project_serializer.dart';
 import '../services/scene_controller.dart';
+import '../services/self_test.dart';
 import '../services/selection_controller.dart';
 import '../services/shot_controller.dart';
 import '../services/shot_list_exporter.dart';
@@ -1797,6 +1798,78 @@ class _TimelinePanel extends ConsumerWidget {
 
 // ── Status bar ────────────────────────────────────────────────────────────
 
+/// Диалог самопроверки при запуске: список проверок и повторный запуск.
+Future<void> _showSelfTestDialog(BuildContext context, WidgetRef ref) async {
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Проверка при запуске'),
+      content: SizedBox(
+        width: 460,
+        child: Consumer(
+          builder: (ctx2, ref2, _) {
+            final selfTest = ref2.watch(startupSelfTestProvider);
+            return selfTest.when(
+              data: (results) => Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final r in results)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                              r.ok
+                                  ? Icons.check_circle
+                                  : Icons.error_outline,
+                              size: 18,
+                              color: r.ok
+                                  ? const Color(0xFF7DD87D)
+                                  : const Color(0xFFFF8A80)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(r.name,
+                                    style: const TextStyle(fontSize: 13)),
+                                Text(r.detail,
+                                    style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF9E9E9E))),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+              loading: () => const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (e, _) => Text('Не удалось выполнить проверку: $e'),
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => ref.invalidate(startupSelfTestProvider),
+          child: const Text('Повторить'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Закрыть'),
+        ),
+      ],
+    ),
+  );
+}
+
 class _StatusBar extends ConsumerWidget {
   const _StatusBar();
 
@@ -1824,6 +1897,45 @@ class _StatusBar extends ConsumerWidget {
             ),
           ],
           const Spacer(),
+          // Самопроверка при запуске: индикатор и диалог по клику.
+          Builder(builder: (ctx) {
+            final selfTest = ref.watch(startupSelfTestProvider);
+            final (label, color) = selfTest.when(
+              data: (results) {
+                final failed =
+                    results.where((r) => !r.ok).length;
+                return failed == 0
+                    ? ('Самопроверка OK (${results.length})',
+                        const Color(0xFF7DD87D))
+                    : ('Самопроверка: ошибок $failed из ${results.length}',
+                        const Color(0xFFFFD54F));
+              },
+              loading: () => ('Проверка при запуске…', const Color(0xFF888888)),
+              error: (e, _) =>
+                  ('Самопроверка недоступна', const Color(0xFFFF8A80)),
+            );
+            return InkWell(
+              onTap: () => _showSelfTestDialog(ctx, ref),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                        label.startsWith('Самопроверка OK')
+                            ? Icons.verified_user
+                            : Icons.health_and_safety_outlined,
+                        size: 12,
+                        color: color),
+                    const SizedBox(width: 4),
+                    Text(label,
+                        style: TextStyle(fontSize: 10, color: color)),
+                  ],
+                ),
+              ),
+            );
+          }),
+          const SizedBox(width: 8),
           Text(
             'Масштаб: ${(viewport.zoom * 100).round()}%',
             style: const TextStyle(fontSize: 10, color: Color(0xFF666666)),
