@@ -1,0 +1,185 @@
+﻿# CHECKLIST.md — инвентаризация и аудит ночной сессии
+
+## Экраны (вкладки приложения)
+- [x] Сценарий (список сцен, импорт) — widget-прогон ui_overflow
+- [x] Локация (план/3D, каталог, шаблоны R7) — ui_overflow
+- [x] Персонажи C1 (R5) — ui_overflow
+- [x] Мизансцена (таймлайн актёров/реплик/маркеров) — ui_overflow + timeline тесты
+- [x] Раскадровка (кадры-композиции R4) — ui_overflow
+- [x] Сетапы (R8) — ui_overflow
+- [x] Свет (библиотека, ключи R8) — ui_overflow
+- [x] Экспорт — ui_overflow
+- Состояния: пустое (нет сцены), загрузка (3D heavy/loading), ошибка WebView — покрыты частично тестами; живьём НЕ проверено.
+
+## Сценарии для проверки на круге 1
+- [ ] Сохранение/загрузка .gpd v1 и v2 (миграции) на копиях файлов
+- [ ] Undo/redo по типам операций (панели, таймлайн, 3D)
+- [ ] Пустой и неверный ввод в числовых полях панелей
+- [ ] Дубликаты/пересечения: кадры на таймлайне, реплики актёра
+- [ ] Фазз JSON-состояния (случайные мутации → fromJson не падает)
+- [ ] Производительность: большая сцена (100+ объектов) в планах/тестах
+
+## Код (свои файлы, без flutter/ и сгенерированных) — отмечать при аудите
+- [ ] `lib/controllers/canvas_controller.dart`
+- [ ] `lib/controllers/cloud_sync_provider.dart`
+- [ ] `lib/controllers/panel_size_controller.dart`
+- [ ] `lib/controllers/schedule_provider.dart`
+- [ ] `lib/main.dart`
+- [ ] `lib/models/animation/keyframe.dart`
+- [ ] `lib/models/animation/timeline_annotation.dart`
+- [ ] `lib/models/geometry/dimensions.dart`
+- [ ] `lib/models/geometry/point.dart`
+- [ ] `lib/models/geometry/point3d.dart`
+- [ ] `lib/models/project/bundle.dart`
+- [ ] `lib/models/project/camera_point.dart`
+- [ ] `lib/models/project/floor.dart`
+- [ ] `lib/models/project/light_key.dart`
+- [ ] `lib/models/project/location.dart`
+- [ ] `lib/models/project/project_version.dart`
+- [ ] `lib/models/project/shot.dart`
+- [ ] `lib/models/scene_objects/actor.dart`
+- [ ] `lib/models/scene_objects/actor_path.dart`
+- [ ] `lib/models/scene_objects/actor_pose.dart`
+- [ ] `lib/models/scene_objects/body_block.dart`
+- [ ] `lib/models/scene_objects/camera.dart`
+- [ ] `lib/models/scene_objects/character_record.dart`
+- [ ] `lib/models/scene_objects/fixture.dart`
+- [ ] `lib/models/scene_objects/flag.dart`
+- [ ] `lib/models/scene_objects/furniture.dart`
+- [ ] `lib/models/scene_objects/gel.dart`
+- [ ] `lib/models/scene_objects/lens.dart`
+- [ ] `lib/models/scene_objects/measurement_annotation.dart`
+- [ ] `lib/models/scene_objects/note.dart`
+- [ ] `lib/models/scene_objects/opening.dart`
+- [ ] `lib/models/scene_objects/photometric_data.dart`
+- [ ] `lib/models/scene_objects/replica.dart`
+- [ ] `lib/models/scene_objects/stand.dart`
+- [ ] `lib/models/scene_objects/timeline_marker.dart`
+- [ ] `lib/models/scene_objects/wall.dart`
+- [ ] `lib/models/scene_state.dart`
+- [ ] `lib/models/schedule/equipment_availability.dart`
+- [ ] `lib/models/schedule/equipment_category.dart`
+- [ ] `lib/models/schedule/equipment_conflict.dart`
+- [ ] `lib/models/schedule/production_schedule.dart`
+- [ ] `lib/models/schedule/rental_item.dart`
+- [ ] `lib/models/schedule/rental_list.dart`
+- [ ] `lib/models/schedule/rental_rates.dart`
+- [ ] `lib/models/schedule/schedule_models.dart`
+- [ ] `lib/models/schedule/shooting_day.dart`
+- [ ] `lib/models/viewport_state.dart`
+- [ ] `lib/services/actor_animation.dart`
+- [ ] `lib/services/animation_engine.dart`
+- [ ] `lib/services/animation_exporter.dart`
+- [ ] `lib/services/auto_keyframe_service.dart`
+- [ ] `lib/services/background_image_service.dart`
+- [ ] `lib/services/bundle_service.dart`
+- [ ] `lib/services/calendar_exporter.dart`
+- [ ] `lib/services/camera_path.dart`
+- [ ] `lib/services/cloud_sync/cloud_sync_manager.dart`
+- [ ] `lib/services/cloud_sync/cloud_sync_models.dart`
+- [ ] `lib/services/cloud_sync/stub_cloud_sync_manager.dart`
+- [ ] `lib/services/color_profile_service.dart`
+- [ ] `lib/services/conflict_detector.dart`
+- [ ] `lib/services/cost_estimator.dart`
+- [ ] `lib/services/dmx_patch_exporter.dart`
+- [ ] `lib/services/dmx_service.dart`
+- [ ] `lib/services/dxf_importer.dart`
+- [ ] `lib/services/dxf_wall_converter.dart`
+- [ ] `lib/services/electrical_service.dart`
+- [ ] `lib/services/example_project.dart`
+- [ ] `lib/services/excel_exporter.dart`
+- [ ] `lib/services/fly_state.dart`
+- [ ] `lib/services/gel_service.dart`
+- [ ] `lib/services/google_calendar_service.dart`
+- [ ] `lib/services/ies_parser.dart`
+- [ ] `lib/services/keyboard_shortcuts.dart`
+- [ ] `lib/services/lens_service.dart`
+- [ ] `lib/services/library_manager.dart`
+- [ ] `lib/services/location_service.dart`
+- [ ] `lib/services/location_templates.dart`
+- [ ] `lib/services/measurement_tool_service.dart`
+- [ ] `lib/services/mise_playback.dart`
+- [ ] `lib/services/monitor_calibration_service.dart`
+- [ ] `lib/services/object_actions.dart`
+- [ ] `lib/services/occlusion.dart`
+- [ ] `lib/services/photometric_engine.dart`
+- [ ] `lib/services/plan_exporter.dart`
+- [ ] `lib/services/production_schedule.dart`
+- [ ] `lib/services/project_migration.dart`
+- [ ] `lib/services/project_serializer.dart`
+- [ ] `lib/services/rental_list_generator.dart`
+- [ ] `lib/services/report_generator.dart`
+- [ ] `lib/services/scene_controller.dart`
+- [ ] `lib/services/selection_controller.dart`
+- [ ] `lib/services/self_test.dart`
+- [ ] `lib/services/setup_templates.dart`
+- [ ] `lib/services/shot_controller.dart`
+- [ ] `lib/services/shot_list_exporter.dart`
+- [ ] `lib/services/shot_list_generator.dart`
+- [ ] `lib/services/split_view_controller.dart`
+- [ ] `lib/services/stand_service.dart`
+- [ ] `lib/services/timeline_snap.dart`
+- [ ] `lib/services/tools/actor_tool.dart`
+- [ ] `lib/services/tools/camera_tool.dart`
+- [ ] `lib/services/tools/fixture_tool.dart`
+- [ ] `lib/services/tools/flag_tool.dart`
+- [ ] `lib/services/tools/furniture_tool.dart`
+- [ ] `lib/services/tools/measurement_tool.dart`
+- [ ] `lib/services/tools/note_tool.dart`
+- [ ] `lib/services/tools/opening_tool.dart`
+- [ ] `lib/services/tools/sketch_tool.dart`
+- [ ] `lib/services/tools/snap_utils.dart`
+- [ ] `lib/services/tools/stand_tool.dart`
+- [ ] `lib/services/tools/tool.dart`
+- [ ] `lib/services/tools/wall_tool.dart`
+- [ ] `lib/services/undo_manager.dart`
+- [ ] `lib/services/version_manager.dart`
+- [ ] `lib/services/view3d_scene_export.dart`
+- [ ] `lib/services/view3d_server.dart`
+- [ ] `lib/theme/app_theme.dart`
+- [ ] `lib/utils/constants.dart`
+- [ ] `lib/utils/path_simplifier.dart`
+- [ ] `lib/views/app.dart`
+- [ ] `lib/views/app_section.dart`
+- [ ] `lib/views/canvas/canvas_painter.dart`
+- [ ] `lib/views/canvas/canvas_state.dart`
+- [ ] `lib/views/canvas/canvas_view.dart`
+- [ ] `lib/views/canvas/split_canvas_view.dart`
+- [ ] `lib/views/dialogs/animation_export_dialog.dart`
+- [ ] `lib/views/dialogs/dxf_import_dialog.dart`
+- [ ] `lib/views/dialogs/precise_plan_dialog.dart`
+- [ ] `lib/views/home_view.dart`
+- [ ] `lib/views/panels/floor_selector_panel.dart`
+- [ ] `lib/views/panels/version_history_panel.dart`
+- [ ] `lib/views/properties/actor_properties_panel.dart`
+- [ ] `lib/views/properties/background_image_panel.dart`
+- [ ] `lib/views/properties/camera_properties_panel.dart`
+- [ ] `lib/views/properties/character_properties_panel.dart`
+- [ ] `lib/views/properties/fixture_properties_panel.dart`
+- [ ] `lib/views/properties/furniture_properties_panel.dart`
+- [ ] `lib/views/properties/note_properties_panel.dart`
+- [ ] `lib/views/properties/opening_properties_panel.dart`
+- [ ] `lib/views/properties/path_point_panel.dart`
+- [ ] `lib/views/properties/shot_properties_panel.dart`
+- [ ] `lib/views/properties/wall_properties_panel.dart`
+- [ ] `lib/views/schedule/conflict_indicator.dart`
+- [ ] `lib/views/schedule/cost_estimation_panel.dart`
+- [ ] `lib/views/schedule/schedule_panel.dart`
+- [ ] `lib/views/view3d/view3d_widget.dart`
+- [ ] `lib/views/widgets/bundle_library_panel.dart`
+- [ ] `lib/views/widgets/cloud_sync_status_widget.dart`
+- [ ] `lib/views/widgets/color_accuracy_indicator.dart`
+- [ ] `lib/views/widgets/color_profile_selector.dart`
+- [ ] `lib/views/widgets/electrical_load_panel.dart`
+- [ ] `lib/views/widgets/fixture_library_panel.dart`
+- [ ] `lib/views/widgets/location_library_panel.dart`
+- [ ] `lib/views/widgets/mise_timeline.dart`
+- [ ] `lib/views/widgets/onboarding_overlay.dart`
+- [ ] `lib/views/widgets/photometric_calculator.dart`
+- [ ] `lib/views/widgets/production_schedule_panel.dart`
+- [ ] `lib/views/widgets/project_navigator.dart`
+- [ ] `lib/views/widgets/rental_cost_panel.dart`
+- [ ] `lib/views/widgets/resize_handle.dart`
+- [ ] `lib/views/widgets/shot_filmstrip.dart`
+- [ ] `lib/views/widgets/split_view_panel.dart`
+- [ ] `lib/views/widgets/timeline_widget.dart`
