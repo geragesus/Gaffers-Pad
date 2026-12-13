@@ -96,6 +96,56 @@ const grid = new THREE.GridHelper(20,20,0x555b63,0x43464c); grid.position.y = 0.
 const dyn = new THREE.Group(); scene.add(dyn);
 const heavy = new THREE.Group(); scene.add(heavy);
 const camPathGroup = new THREE.Group(); scene.add(camPathGroup);
+const bubbleGroup = new THREE.Group(); scene.add(bubbleGroup);
+let bubbleSprites = []; // {sprite, actorId, start, end}
+let bubblesEnabled = true;
+function _makeBubbleSprite(text) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    if ((line + ' ' + w).trim().length > 22 && line) { lines.push(line); line = w; }
+    else line = (line + ' ' + w).trim();
+    if (lines.length >= 3) break;
+  }
+  if (line && lines.length < 3) lines.push(line);
+  if (!lines.length) lines.push('…');
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  const bx = 26, by = 36, bw = 460, bh = 150;
+  g.fillStyle = 'rgba(255,255,255,0.94)';
+  g.beginPath(); g.roundRect(bx, by, bw, bh, 28); g.fill();
+  g.beginPath();
+  g.moveTo(236, by + bh - 2); g.lineTo(256, by + bh + 44); g.lineTo(286, by + bh - 2);
+  g.closePath(); g.fill();
+  g.fillStyle = '#17202a'; g.font = 'bold 44px Segoe UI, Arial';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const lh = 52;
+  lines.forEach((ln, i) => {
+    g.fillText(ln, 256, by + bh / 2 + (i - (lines.length - 1) / 2) * lh);
+  });
+  const tex = new THREE.CanvasTexture(c);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  spr.scale.set(1.5, 0.75, 1);
+  spr.renderOrder = 30;
+  spr.visible = false;
+  return spr;
+}
+function rebuildBubbles(data) {
+  for (let i = bubbleGroup.children.length - 1; i >= 0; i--) {
+    const c = bubbleGroup.children[i];
+    c.traverse(o => { if (o.material && o.material.map) o.material.map.dispose(); if (o.material) o.material.dispose(); if (o.geometry) o.geometry.dispose(); });
+    bubbleGroup.remove(c);
+  }
+  bubbleSprites = [];
+  bubblesEnabled = data.bubblesEnabled !== false;
+  for (const r of data.replicas || []) {
+    if (!r.actorId) continue;
+    const spr = _makeBubbleSprite(r.text);
+    bubbleGroup.add(spr);
+    bubbleSprites.push({ sprite: spr, actorId: r.actorId, start: r.start, end: r.start + (r.duration || 0) });
+  }
+}
 
 const mat = (c,r=0.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:0});
 function box(w,h,d,c,x,y,z,parent){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;(parent||dyn).add(m);return m;}
@@ -242,6 +292,7 @@ async function buildActor(a,selected){
         o.material = (Array.isArray(o.material)?o.material:[o.material]).map(m=>{
           const c = m.clone();
           if(selected) c.emissive = new THREE.Color(0x225577);
+          if(a.tint && c.color) c.color.lerp(new THREE.Color(a.tint), 0.35);
           return c;
         });
         if(!Array.isArray(o.material) && o.material.length===undefined) {}
@@ -378,6 +429,7 @@ function setScene(data){
   lastFixtures = data.fixtures||[];
   for(const c of data.cameras||[]) dyn.add(buildCamera(c, selSet.has(c.id)));
   rebuildCameraPath(data.cameraPoints||[]);
+  rebuildBubbles(data);
   applyShadowAllocation();
   rebuildActors(data);
   if((data.walls||[]).length){
@@ -756,6 +808,19 @@ function setPlaybackTime(t){
     g.rotation.y = Math.atan2(fx, fy);
   }
   if(camViewActive && camViewPayload) applyCameraViewPose(camViewPayload, t);
+  // Облачка реплик (R5): активны в [start, end), стопка по актёру.
+  {
+    const perActor = {};
+    for (const b of bubbleSprites) {
+      const active = bubblesEnabled && t >= b.start && t < b.end;
+      const g = actorGroups.get(b.actorId);
+      if (!active || !g) { b.sprite.visible = false; continue; }
+      const idx = perActor[b.actorId] || 0;
+      perActor[b.actorId] = idx + 1;
+      b.sprite.visible = true;
+      b.sprite.position.set(g.position.x, 2.15 + idx * 0.55, g.position.z);
+    }
+  }
   renderer.shadowMap.needsUpdate = true;
 }
 

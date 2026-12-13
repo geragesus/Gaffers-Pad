@@ -75,6 +75,9 @@ class CanvasPainter extends CustomPainter {
   /// Свободная камера полёта (Шаг 4): позиция/поворот из WebView в реальном времени.
   final Camera? flyCamera;
 
+  /// Активные реплики актёров на плане (R5): actorId → текст реплики.
+  final Map<String, String> actorReplicaLabels;
+
   const CanvasPainter({
     required this.viewport,
     this.scene,
@@ -91,6 +94,7 @@ class CanvasPainter extends CustomPainter {
     this.actorPoses = const {},
     this.cameraPathPoints = const [],
     this.flyCamera,
+    this.actorReplicaLabels = const {},
   });
 
   // ── Цвета ──────────────────────────────────────────────────────────────────
@@ -948,6 +952,29 @@ class CanvasPainter extends CustomPainter {
         screenPos + Offset(-radius, radius + 2),
         color: color,
       );
+      // Облачко активной реплики над актёром (R5).
+      final replicaText = actorReplicaLabels[actor.id];
+      if (replicaText != null && replicaText.isNotEmpty) {
+        final tp = _getCachedTextPainter(
+            replicaText, const Color(0xFF17202A), 11);
+        final w = tp.width + 12;
+        final h = tp.height + 8;
+        final rect = RRect.fromRectAndRadius(
+          Rect.fromCenter(
+              center: screenPos + Offset(0, -radius - h / 2 - 4),
+              width: w,
+              height: h),
+          const Radius.circular(6),
+        );
+        canvas.drawRRect(
+            rect,
+            Paint()
+              ..color = Colors.white.withValues(alpha: 0.92)
+              ..style = PaintingStyle.fill);
+        tp.paint(
+            canvas,
+            Offset(rect.left + 6, rect.top + 4));
+      }
     }
   }
 

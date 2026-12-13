@@ -220,6 +220,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
     // Позы проигрывания для холста: sample даёт план-конвенцию поворота,
     // холст рисует стрелку (cos, −sin) — инвертируем знак.
     final actorPoses = <String, ({double x, double y, double rotation})>{};
+    final actorReplicaLabels = <String, String>{};
     if (isMise) {
       for (final path in scene.actorPaths) {
         final s = sampleActorPath(path, playback.time);
@@ -229,6 +230,19 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
             y: s.y,
             rotation: normalizeDeg(s.rotation),
           );
+        }
+      }
+      // Облачка реплик в 2D (R5): активная реплика актёра на текущем времени.
+      if (scene.replicaBubblesEnabled) {
+        for (final actor in scene.actors) {
+          for (final r in scene.replicas) {
+            if (r.characterName == actor.name &&
+                playback.time >= r.start &&
+                playback.time < r.start + r.duration) {
+              actorReplicaLabels[actor.id] = r.text;
+              break;
+            }
+          }
         }
       }
     }
@@ -609,6 +623,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                     actorPoses: actorPoses,
                     cameraPathPoints: cameraPathPoints,
                     flyCamera: flyCamera,
+                    actorReplicaLabels: actorReplicaLabels,
                   ),
                   child: const SizedBox.expand(),
                 ),

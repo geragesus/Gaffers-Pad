@@ -1,6 +1,6 @@
 {
   "version": "2.0",
-  "savedAt": "2026-12-13T13:17:36.778291",
+  "savedAt": "2026-12-13T15:57:41.878128",
   "project": {
     "id": "proj-main",
     "name": "Проект"
@@ -206,7 +206,24 @@
             ]
           }
         ],
-        "timelineMarkers": []
+        "replicas": [
+          {
+            "id": "example-replica-1",
+            "text": "Анна, ты уже видела этот дом?",
+            "character": "Анна",
+            "start": 1.0,
+            "duration": 2.0
+          },
+          {
+            "id": "example-replica-2",
+            "text": "Видел. И он мне не нравится.",
+            "character": "Борис",
+            "start": 5.0,
+            "duration": 2.0
+          }
+        ],
+        "timelineMarkers": [],
+        "characters": []
       },
       "baseLighting": {
         "fixtures": [
@@ -622,6 +639,22 @@
               }
             ]
           }
+        ],
+        "replicas": [
+          {
+            "id": "example-replica-1",
+            "text": "Анна, ты уже видела этот дом?",
+            "character": "Анна",
+            "start": 1.0,
+            "duration": 2.0
+          },
+          {
+            "id": "example-replica-2",
+            "text": "Видел. И он мне не нравится.",
+            "character": "Борис",
+            "start": 5.0,
+            "duration": 2.0
+          }
         ]
       },
       "animation": {
@@ -962,6 +995,22 @@
                 "time": 0.9166666666666664
               }
             ]
+          }
+        ],
+        "replicas": [
+          {
+            "id": "example-replica-1",
+            "text": "Анна, ты уже видела этот дом?",
+            "character": "Анна",
+            "start": 1.0,
+            "duration": 2.0
+          },
+          {
+            "id": "example-replica-2",
+            "text": "Видел. И он мне не нравится.",
+            "character": "Борис",
+            "start": 5.0,
+            "duration": 2.0
           }
         ]
       },
@@ -1314,6 +1363,22 @@
                 "time": 0.9166666666666664
               }
             ]
+          }
+        ],
+        "replicas": [
+          {
+            "id": "example-replica-1",
+            "text": "Анна, ты уже видела этот дом?",
+            "character": "Анна",
+            "start": 1.0,
+            "duration": 2.0
+          },
+          {
+            "id": "example-replica-2",
+            "text": "Видел. И он мне не нравится.",
+            "character": "Борис",
+            "start": 5.0,
+            "duration": 2.0
           }
         ]
       },

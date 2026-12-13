@@ -126,6 +126,54 @@ class _ActorPropertiesPanelState extends ConsumerState<ActorPropertiesPanel> {
           },
         ),
         const SizedBox(height: 8),
+        // Связь с персонажем (R5, C1)
+        DropdownButtonFormField<String>(
+          value: actor.characterId ?? '',
+          isDense: true,
+          decoration: const InputDecoration(
+            labelText: 'Персонаж',
+            labelStyle: TextStyle(fontSize: 11, color: Colors.white54),
+            isDense: true,
+            contentPadding:
+                EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+            border: OutlineInputBorder(),
+            filled: true,
+            fillColor: Color(0xFF1A1A1A),
+          ),
+          items: [
+            const DropdownMenuItem(
+                value: '', child: Text('Без персонажа', style: TextStyle(fontSize: 12))),
+            for (final ch in ref.watch(sceneControllerProvider).characters)
+              DropdownMenuItem(
+                  value: ch.id,
+                  child: Text(ch.name, style: const TextStyle(fontSize: 12))),
+          ],
+          onChanged: (v) {
+            if (v == null) return;
+            final before = ref.read(sceneControllerProvider);
+            final character = before.characters
+                .where((ch) => ch.id == v)
+                .firstOrNull;
+            ref.read(undoManagerProvider.notifier).recordAction(before);
+            ref.read(sceneControllerProvider.notifier).update((s) {
+              var next = s.updateActorAt(
+                widget.actorIndex,
+                actor.copyWith(
+                  characterId: v.isEmpty ? null : v,
+                  clearCharacterId: v.isEmpty,
+                  modelVariant: character?.gender ?? actor.modelVariant,
+                  height: character?.height ?? actor.height,
+                ),
+              );
+              if (character != null) {
+                next = next.upsertCharacter(
+                    character.copyWith(actorId: actor.id));
+              }
+              return next;
+            });
+          },
+        ),
+        const SizedBox(height: 8),
         // Поворот с ползунком
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           const Text('Направление',

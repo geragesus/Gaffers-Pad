@@ -8,6 +8,9 @@ enum AppSection {
   /// 2. Локация: конструктор площадки.
   location,
 
+  /// 2a. Персонажи (R5, C1): параметры внешности и связь с актёрами.
+  characters,
+
   /// 3. Мизансцена: актёры, маршруты, таймлайн.
   mise,
 
@@ -27,6 +30,7 @@ extension AppSectionX on AppSection {
   String get label => switch (this) {
         AppSection.script => 'Сценарий',
         AppSection.location => 'Локация',
+        AppSection.characters => 'Персонажи',
         AppSection.mise => 'Мизансцена',
         AppSection.board => 'Раскадровка',
         AppSection.light => 'Свет',
@@ -40,6 +44,7 @@ extension AppSectionX on AppSection {
   String get hint => switch (this) {
         AppSection.script => 'выберите сцену слева; она связана с локацией и кадрами.',
         AppSection.location => 'нарисуйте стены или создайте комнату по размерам.',
+        AppSection.characters => 'создайте персонажа и свяжите его с актёром в мизансцене.',
         AppSection.mise => 'добавьте актёра и нарисуйте его маршрут по плану.',
         AppSection.board => 'выберите кадр и поставьте камеру.',
         AppSection.light => 'настройте свет выбранного кадра; база сцены не трогается.',

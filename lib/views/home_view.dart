@@ -37,6 +37,10 @@ import '../services/dxf_wall_converter.dart';
 import 'properties/actor_properties_panel.dart';
 import 'properties/camera_properties_panel.dart';
 import 'properties/background_image_panel.dart';
+import '../models/scene_objects/character_record.dart';
+import '../models/scene_objects/replica.dart';
+import '../services/mise_playback.dart';
+import 'properties/character_properties_panel.dart';
 import 'properties/fixture_properties_panel.dart';
 import 'properties/furniture_properties_panel.dart';
 import 'properties/opening_properties_panel.dart';
@@ -61,6 +65,9 @@ final _timelineExpandedProvider = StateProvider<bool>((ref) => true);
 
 /// Стартовый экран показан, пока проект пуст и не закрыт вручную (Фаза 1).
 final _welcomeDismissedProvider = StateProvider<bool>((ref) => false);
+
+/// Выбранный персонаж на вкладке «Персонажи» (R5, C1).
+final selectedCharacterProvider = StateProvider<String?>((ref) => null);
 
 /// Main application screen.
 class HomeView extends ConsumerStatefulWidget {
@@ -202,7 +209,10 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                       child: Stack(
                                         children: [
                                           Positioned.fill(
-                                            child: splitState.isActive
+                                            child: section ==
+                                                    AppSection.characters
+                                                ? const _CharacterPreview()
+                                                : splitState.isActive
                                                 ? const SplitViewPanel()
                                                 : (show3D &&
                                                         (section ==
@@ -320,8 +330,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                                       .state = true;
                                                 },
                                               ),
-                                            ),
-                                        ],
+          ),
+        ],
                                       ),
                                     ),
                                     const _StatusBar(),
@@ -1957,6 +1967,9 @@ class _PropertiesPanel extends ConsumerWidget {
     final scene = ref.watch(sceneControllerProvider);
     final isSketchActive = ref.watch(sketchToolActiveProvider);
     final isBoard = ref.watch(appSectionProvider) == AppSection.board;
+    final isCharacters =
+        ref.watch(appSectionProvider) == AppSection.characters;
+    final selectedCharId = ref.watch(selectedCharacterProvider);
     final boardShotId = ref.watch(shotControllerProvider).currentShotId;
 
     if (isSketchActive) return const SizedBox.shrink();
@@ -1998,6 +2011,9 @@ class _PropertiesPanel extends ConsumerWidget {
       }
     }
 
+    if (panel == null && isCharacters && selectedCharId != null) {
+      panel = CharacterPropertiesPanel(characterId: selectedCharId);
+    }
     if (panel == null && isBoard && boardShotId != null) {
       panel = ShotPropertiesPanel(shotId: boardShotId);
     }
@@ -2421,6 +2437,7 @@ class _SectionLeftPanel extends StatelessWidget {
           onImportDxf: onImportDxf,
           onRoomBySize: onRoomBySize,
           onCalibrateUnderlay: onCalibrateUnderlay),
+      AppSection.characters => const _CharactersPanel(),
       AppSection.mise => const _ActorsPanel(),
       AppSection.board => const _ShotsPanel(),
       AppSection.light => const _LibraryPanel(),
@@ -2599,6 +2616,377 @@ class _LocationLeftPanel extends ConsumerWidget {
 }
 
 /// Левая панель «Мизансцены»: актёры текущей сцены.
+/// Левая панель «Персонажей» (R5, C1): список, создание вручную и по имени из сценария.
+class _CharactersPanel extends ConsumerStatefulWidget {
+  const _CharactersPanel();
+
+  @override
+  ConsumerState<_CharactersPanel> createState() => _CharactersPanelState();
+}
+
+class _CharactersPanelState extends ConsumerState<_CharactersPanel> {
+  final _nameCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    super.dispose();
+  }
+
+  void _create(String name, {String? actorId}) {
+    final scene = ref.read(sceneControllerProvider);
+    final actor = actorId == null
+        ? null
+        : scene.actors.where((a) => a.id == actorId).firstOrNull;
+    final character = CharacterRecord(
+      id: const Uuid().v4(),
+      name: name.isEmpty ? 'Персонаж' : name,
+      gender: actor?.modelVariant == 'm' ? 'm' : 'f',
+      height: actor?.height ?? 1.7,
+      actorId: actorId,
+    );
+    ref.read(undoManagerProvider.notifier).recordAction(scene);
+    ref.read(sceneControllerProvider.notifier).update(
+          (s) => s
+              .upsertCharacter(character)
+              .copyWith(actors: [
+            for (final a in s.actors)
+              a.id == actorId
+                  ? a.copyWith(
+                      characterId: character.id,
+                      modelVariant: character.gender,
+                      height: character.height,
+                    )
+                  : a,
+          ]),
+        );
+    ref.read(selectedCharacterProvider.notifier).state = character.id;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scene = ref.watch(sceneControllerProvider);
+    final selectedId = ref.watch(selectedCharacterProvider);
+
+    InputDecoration deco(String label) => InputDecoration(
+          labelText: label,
+          labelStyle:
+              const TextStyle(fontSize: 11, color: Color(0xFF9E9E9E)),
+          isDense: true,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          border: const OutlineInputBorder(),
+          filled: true,
+          fillColor: const Color(0xFF1A1A1A),
+        );
+
+    return ListView(
+      padding: const EdgeInsets.all(10),
+      children: [
+        const Text('ПЕРСОНАЖИ',
+            style: TextStyle(
+                fontSize: 11, color: Color(0xFF9E9E9E), letterSpacing: 0.8)),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () =>
+              _create(scene.actors.firstOrNull?.name ?? 'Персонаж',
+                  actorId: scene.actors.firstOrNull?.id),
+          icon: const Icon(Icons.person_add_outlined, size: 16),
+          label: const Text('Создать из первого актёра'),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _nameCtrl,
+          style: const TextStyle(fontSize: 12.5),
+          decoration: deco('Имя из сценария'),
+          onSubmitted: (v) {
+            if (v.trim().isNotEmpty) {
+              _create(v.trim());
+              _nameCtrl.clear();
+            }
+          },
+        ),
+        const SizedBox(height: 6),
+        OutlinedButton(
+          onPressed: () {
+            final v = _nameCtrl.text.trim();
+            if (v.isEmpty) return;
+            _create(v);
+            _nameCtrl.clear();
+          },
+          child: const Text('Создать по имени'),
+        ),
+        const SizedBox(height: 12),
+        if (scene.characters.isEmpty)
+          const Text('Персонажей нет. Создайте первого.',
+              style: TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E)))
+        else
+          for (final ch in scene.characters)
+            InkWell(
+              onTap: () =>
+                  ref.read(selectedCharacterProvider.notifier).state = ch.id,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+                decoration: BoxDecoration(
+                  color: selectedId == ch.id
+                      ? const Color(0xFF2B7BBB).withValues(alpha: 0.35)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 13,
+                      backgroundColor: Color(ch.topColor),
+                      child: Text(
+                        ch.name.isEmpty ? '?' : ch.name[0].toUpperCase(),
+                        style: const TextStyle(
+                            fontSize: 12, color: Colors.white),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: Text(ch.name,
+                            style: const TextStyle(fontSize: 13))),
+                    Text('${ch.height.toStringAsFixed(2)} м',
+                        style: const TextStyle(
+                            fontSize: 11, color: Color(0xFF9E9E9E))),
+                  ],
+                ),
+              ),
+            ),
+      ],
+    );
+  }
+}
+
+/// Превью персонажа в центре вкладки (R5, C1): цветной аватар и сводка параметров.
+class _CharacterPreview extends ConsumerWidget {
+  const _CharacterPreview();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scene = ref.watch(sceneControllerProvider);
+    final selectedId = ref.watch(selectedCharacterProvider);
+    final character = scene.characters
+        .where((c) => c.id == selectedId)
+        .firstOrNull;
+    if (character == null) {
+      return const Center(
+        child: Text('Выберите персонажа слева или создайте нового.',
+            style: TextStyle(fontSize: 13, color: Color(0xFF9E9E9E))),
+      );
+    }
+    Widget swatch(String label, int argb) => Column(
+          children: [
+            CircleAvatar(radius: 14, backgroundColor: Color(argb)),
+            const SizedBox(height: 4),
+            Text(label,
+                style: const TextStyle(fontSize: 11, color: Color(0xFF9E9E9E))),
+          ],
+        );
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 64,
+            backgroundColor: Color(character.topColor),
+            child: Icon(
+                character.gender == 'm' ? Icons.man : Icons.woman,
+                size: 72,
+                color: Color(character.skinColor)),
+          ),
+          const SizedBox(height: 14),
+          Text(character.name,
+              style:
+                  const TextStyle(fontSize: 22, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Text(
+              '${character.gender == 'm' ? 'Мужчина' : 'Женщина'} · ${character.height.toStringAsFixed(2)} м · ${character.build}',
+              style: const TextStyle(fontSize: 13, color: Color(0xFF9E9E9E))),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              swatch('Кожа', character.skinColor),
+              const SizedBox(width: 14),
+              swatch('Волосы', character.hairColor),
+              const SizedBox(width: 14),
+              swatch('Верх', character.topColor),
+              const SizedBox(width: 14),
+              swatch('Низ', character.bottomColor),
+              const SizedBox(width: 14),
+              swatch('Обувь', character.shoeColor),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Панель реплик сцены в «Мизансцене» (R5): список, добавление на таймлайн,
+/// скорость речи. Реплики редактируются только здесь (в раскадровке — чтение).
+class _ReplicaScenePanel extends ConsumerStatefulWidget {
+  const _ReplicaScenePanel();
+
+  @override
+  ConsumerState<_ReplicaScenePanel> createState() => _ReplicaScenePanelState();
+}
+
+class _ReplicaScenePanelState extends ConsumerState<_ReplicaScenePanel> {
+  final _textCtrl = TextEditingController();
+  String? _characterName;
+
+  @override
+  void dispose() {
+    _textCtrl.dispose();
+    super.dispose();
+  }
+
+  void _add({required bool afterLast}) {
+    final text = _textCtrl.text.trim();
+    if (text.isEmpty) return;
+    final scene = ref.read(sceneControllerProvider);
+    final character = _characterName ??
+        (scene.actors.isNotEmpty ? scene.actors.first.name : '');
+    final start = afterLast
+        ? (scene.replicas.isEmpty
+            ? ref.read(misePlaybackProvider).time
+            : scene.replicas
+                .map((r) => r.start + r.duration)
+                .reduce((a, b) => a > b ? a : b))
+        : ref.read(misePlaybackProvider).time;
+    ref.read(undoManagerProvider.notifier).recordAction(scene);
+    ref.read(sceneControllerProvider.notifier).update(
+          (s) => s.upsertReplica(Replica(
+            id: const Uuid().v4(),
+            text: text,
+            characterName: character,
+            start: start,
+            duration: estimateReplicaDuration(text,
+                wordsPerSecond: s.replicaWordsPerSecond),
+          )),
+        );
+    setState(() => _textCtrl.clear());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scene = ref.watch(sceneControllerProvider);
+    InputDecoration deco(String label) => InputDecoration(
+          labelText: label,
+          labelStyle:
+              const TextStyle(fontSize: 11, color: Color(0xFF9E9E9E)),
+          isDense: true,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          border: const OutlineInputBorder(),
+          filled: true,
+          fillColor: const Color(0xFF1A1A1A),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('РЕПЛИКИ СЦЕНЫ',
+            style: TextStyle(
+                fontSize: 11, color: Color(0xFF9E9E9E), letterSpacing: 0.8)),
+        const SizedBox(height: 6),
+        if (scene.replicas.isEmpty)
+          const Text('Реплик нет. Добавьте реплику ниже — она встанет на таймлайн.',
+              style: TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E)))
+        else
+          for (final r in scene.replicas)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${r.characterName.isEmpty ? '?' : r.characterName} · ${r.start.toStringAsFixed(1)} с: ${r.text}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Удалить реплику',
+                    icon: const Icon(Icons.delete_outline, size: 16),
+                    onPressed: () {
+                      final before = ref.read(sceneControllerProvider);
+                      ref
+                          .read(undoManagerProvider.notifier)
+                          .recordAction(before);
+                      ref.read(sceneControllerProvider.notifier).update(
+                          (s) => s.removeReplica(r.id));
+                    },
+                    constraints:
+                        const BoxConstraints(minWidth: 28, minHeight: 28),
+                    padding: EdgeInsets.zero,
+                  ),
+                ],
+              ),
+            ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _textCtrl,
+          style: const TextStyle(fontSize: 12.5),
+          decoration: deco('Текст реплики'),
+          onSubmitted: (_) => _add(afterLast: false),
+        ),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          value: _characterName ??
+              (scene.actors.isNotEmpty ? scene.actors.first.name : ''),
+          isDense: true,
+          decoration: deco('Персонаж'),
+          items: [
+            for (final a in scene.actors)
+              DropdownMenuItem(value: a.name, child: Text(a.name)),
+            if (scene.actors.isEmpty)
+              const DropdownMenuItem(value: '', child: Text('Без актёра')),
+          ],
+          onChanged: (v) => setState(() => _characterName = v),
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton(
+              onPressed: () => _add(afterLast: false),
+              child: const Text('На таймлайн'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton(
+              onPressed: () => _add(afterLast: true),
+              child: const Text('Следующая'),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        TextFormField(
+          key: ValueKey('wps-${scene.replicaWordsPerSecond}'),
+          initialValue: scene.replicaWordsPerSecond.toStringAsFixed(1),
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          style: const TextStyle(fontSize: 12.5),
+          decoration: deco('Слов в секунду'),
+          onFieldSubmitted: (v) {
+            final parsed = double.tryParse(v.replaceAll(',', '.'));
+            if (parsed == null || parsed <= 0) return;
+            final before = ref.read(sceneControllerProvider);
+            ref.read(undoManagerProvider.notifier).recordAction(before);
+            ref.read(sceneControllerProvider.notifier).update(
+                (s) => s.copyWith(replicaWordsPerSecond: parsed));
+          },
+        ),
+      ],
+    );
+  }
+}
+
 class _ActorsPanel extends ConsumerWidget {
   const _ActorsPanel();
 
@@ -2780,6 +3168,8 @@ class _ActorsPanel extends ConsumerWidget {
               ),
             ),
           ),
+        const SizedBox(height: 14),
+        const _ReplicaScenePanel(),
       ],
     );
   }

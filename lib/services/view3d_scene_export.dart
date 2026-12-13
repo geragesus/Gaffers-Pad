@@ -102,6 +102,13 @@ Map<String, dynamic> exportSceneFor3D(
           'rotation': a.rotation,
           'height': a.height,
           'model': a.modelVariant,
+          'tint': a.characterId == null
+              ? null
+              : css(scene.characters
+                      .where((ch) => ch.id == a.characterId)
+                      .firstOrNull
+                      ?.topColor ??
+                  0xFF3355AA),
         },
     ],
     'cameras': [
@@ -122,8 +129,7 @@ Map<String, dynamic> exportSceneFor3D(
         },
     ],
     'actorPaths': [
-      for (final p in scene.actorPaths)
-        {
+      for (final p in scene.actorPaths)        {
           'actorId': p.actorId,
           'points': [
             for (final pt in p.points)
@@ -153,5 +159,20 @@ Map<String, dynamic> exportSceneFor3D(
           'segmentMode': p.segmentMode,
         },
     ],
+    'replicas': [
+      for (final r in scene.replicas)
+        {
+          'id': r.id,
+          'text': r.text,
+          'character': r.characterName,
+          'actorId': scene.actors
+              .where((a) => a.name == r.characterName)
+              .firstOrNull
+              ?.id,
+          'start': r.start,
+          'duration': r.duration,
+        },
+    ],
+    'bubblesEnabled': scene.replicaBubblesEnabled,
   };
 }

@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'project/floor.dart';
 import 'scene_objects/actor.dart';
 import 'scene_objects/actor_path.dart';
+import 'scene_objects/character_record.dart';
+import 'scene_objects/replica.dart';
 import 'scene_objects/timeline_marker.dart';
 import 'scene_objects/camera.dart';
 import 'scene_objects/fixture.dart';
@@ -76,6 +78,18 @@ class SceneState {
   /// Маркеры общего таймлайна сцены (R3). Старые файлы — пустой список.
   final List<TimelineMarker> timelineMarkers;
 
+  /// Реплики сцены (R5). Старые файлы — пустой список.
+  final List<Replica> replicas;
+
+  /// Скорость речи для оценки длительности реплик, слов/с (R5).
+  final double replicaWordsPerSecond;
+
+  /// Показывать облачка реплик в 3D (R5).
+  final bool replicaBubblesEnabled;
+
+  /// Персонажи-шаблоны (R5, C1). Старые файлы — пустой список.
+  final List<CharacterRecord> characters;
+
   const SceneState({
     this.walls = const [],
     this.openings = const [],
@@ -96,6 +110,10 @@ class SceneState {
     this.activeFloorId,
     this.actorPaths = const [],
     this.timelineMarkers = const [],
+    this.replicas = const [],
+    this.replicaWordsPerSecond = 2.5,
+    this.replicaBubblesEnabled = true,
+    this.characters = const [],
   });
 
   /// Создать пустую сцену
@@ -154,6 +172,15 @@ class SceneState {
         timelineMarkers: (json['timelineMarkers'] as List<dynamic>? ?? [])
             .map((e) => TimelineMarker.fromJson(e as Map<String, dynamic>))
             .toList(),
+        replicas: (json['replicas'] as List<dynamic>? ?? [])
+            .map((e) => Replica.fromJson(e as Map<String, dynamic>))
+            .toList(),
+        replicaWordsPerSecond:
+            (json['replicaWordsPerSecond'] as num? ?? 2.5).toDouble(),
+        replicaBubblesEnabled: json['replicaBubblesEnabled'] as bool? ?? true,
+        characters: (json['characters'] as List<dynamic>? ?? [])
+            .map((e) => CharacterRecord.fromJson(e as Map<String, dynamic>))
+            .toList(),
       );
 
   /// Сериализовать в JSON
@@ -180,6 +207,13 @@ class SceneState {
           'actorPaths': actorPaths.map((e) => e.toJson()).toList(),
         if (timelineMarkers.isNotEmpty)
           'timelineMarkers': timelineMarkers.map((e) => e.toJson()).toList(),
+        if (replicas.isNotEmpty)
+          'replicas': replicas.map((e) => e.toJson()).toList(),
+        if (replicaWordsPerSecond != 2.5)
+          'replicaWordsPerSecond': replicaWordsPerSecond,
+        if (!replicaBubblesEnabled) 'replicaBubblesEnabled': false,
+        if (characters.isNotEmpty)
+          'characters': characters.map((e) => e.toJson()).toList(),
       };
 
   /// Вернуть копию с изменёнными полями
@@ -205,6 +239,10 @@ class SceneState {
     bool clearActiveFloorId = false,
     List<ActorPath>? actorPaths,
     List<TimelineMarker>? timelineMarkers,
+    List<Replica>? replicas,
+    double? replicaWordsPerSecond,
+    bool? replicaBubblesEnabled,
+    List<CharacterRecord>? characters,
   }) =>
       SceneState(
         walls: walls ?? this.walls,
@@ -233,6 +271,12 @@ class SceneState {
             clearActiveFloorId ? null : activeFloorId ?? this.activeFloorId,
         actorPaths: actorPaths ?? this.actorPaths,
         timelineMarkers: timelineMarkers ?? this.timelineMarkers,
+        replicas: replicas ?? this.replicas,
+        replicaWordsPerSecond:
+            replicaWordsPerSecond ?? this.replicaWordsPerSecond,
+        replicaBubblesEnabled:
+            replicaBubblesEnabled ?? this.replicaBubblesEnabled,
+        characters: characters ?? this.characters,
       );
 
   // ── Удобные методы для работы с объектами ─────────────────────────────────
@@ -311,6 +355,32 @@ class SceneState {
     return copyWith(
         timelineMarkers: [...timelineMarkers]..[idx] = marker);
   }
+
+  /// Добавить или заменить реплику (R5).
+  SceneState upsertReplica(Replica replica) {
+    final idx = replicas.indexWhere((r) => r.id == replica.id);
+    if (idx < 0) {
+      final list = [...replicas, replica]
+        ..sort((a, b) => a.start.compareTo(b.start));
+      return copyWith(replicas: list);
+    }
+    return copyWith(replicas: [...replicas]..[idx] = replica);
+  }
+
+  /// Убрать реплику.
+  SceneState removeReplica(String replicaId) => copyWith(
+      replicas: replicas.where((r) => r.id != replicaId).toList());
+
+  /// Добавить или заменить персонажа (R5, C1).
+  SceneState upsertCharacter(CharacterRecord character) {
+    final idx = characters.indexWhere((c) => c.id == character.id);
+    if (idx < 0) return copyWith(characters: [...characters, character]);
+    return copyWith(characters: [...characters]..[idx] = character);
+  }
+
+  /// Убрать персонажа.
+  SceneState removeCharacter(String characterId) => copyWith(
+      characters: characters.where((c) => c.id != characterId).toList());
 
   /// Убрать маркер таймлайна.
   SceneState removeTimelineMarker(String markerId) => copyWith(
@@ -604,29 +674,43 @@ class SceneState {
           listEquals(floors, other.floors) &&
           listEquals(actorPaths, other.actorPaths) &&
           listEquals(timelineMarkers, other.timelineMarkers) &&
+          listEquals(replicas, other.replicas) &&
+          replicaWordsPerSecond == other.replicaWordsPerSecond &&
+          replicaBubblesEnabled == other.replicaBubblesEnabled &&
+          listEquals(characters, other.characters) &&
           activeFloorId == other.activeFloorId;
 
   @override
   int get hashCode => Object.hash(
-        Object.hashAll(walls),
-        Object.hashAll(openings),
-        Object.hashAll(actors),
-        Object.hashAll(cameras),
-        Object.hashAll(fixtures),
-        Object.hashAll(stands),
-        Object.hashAll(furniture),
-        Object.hashAll(flags),
-        Object.hashAll(measurementAnnotations),
-        Object.hashAll(notes),
-        backgroundImagePath,
-        backgroundImageScale,
-        backgroundImageOffsetX,
-        backgroundImageOffsetY,
-        backgroundImageOpacity,
-        Object.hashAll(floors),
-        Object.hashAll(actorPaths),
-        Object.hashAll(timelineMarkers),
-        activeFloorId,
+        Object.hash(
+          Object.hashAll(walls),
+          Object.hashAll(openings),
+          Object.hashAll(actors),
+          Object.hashAll(cameras),
+          Object.hashAll(fixtures),
+          Object.hashAll(stands),
+          Object.hashAll(furniture),
+          Object.hashAll(flags),
+          Object.hashAll(measurementAnnotations),
+          Object.hashAll(notes),
+        ),
+        Object.hash(
+          backgroundImagePath,
+          backgroundImageScale,
+          backgroundImageOffsetX,
+          backgroundImageOffsetY,
+          backgroundImageOpacity,
+          Object.hashAll(floors),
+          Object.hashAll(actorPaths),
+          Object.hashAll(timelineMarkers),
+          Object.hashAll(replicas),
+        ),
+        Object.hash(
+          replicaWordsPerSecond,
+          replicaBubblesEnabled,
+          Object.hashAll(characters),
+          activeFloorId,
+        ),
       );
 
   @override

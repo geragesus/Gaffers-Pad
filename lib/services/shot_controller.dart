@@ -73,6 +73,10 @@ class ShotController extends StateNotifier<ProjectStructure> {
       !identical(a.furniture, b.furniture) ||
       !identical(a.floors, b.floors) ||
       !identical(a.timelineMarkers, b.timelineMarkers) ||
+      !identical(a.replicas, b.replicas) ||
+      a.replicaWordsPerSecond != b.replicaWordsPerSecond ||
+      a.replicaBubblesEnabled != b.replicaBubblesEnabled ||
+      !identical(a.characters, b.characters) ||
       a.backgroundImagePath != b.backgroundImagePath ||
       a.backgroundImageScale != b.backgroundImageScale ||
       a.backgroundImageOffsetX != b.backgroundImageOffsetX ||
@@ -94,6 +98,10 @@ class ShotController extends StateNotifier<ProjectStructure> {
                 furniture: next.furniture,
                 floors: next.floors,
                 timelineMarkers: next.timelineMarkers,
+                replicas: next.replicas,
+                replicaWordsPerSecond: next.replicaWordsPerSecond,
+                replicaBubblesEnabled: next.replicaBubblesEnabled,
+                characters: next.characters,
                 backgroundImagePath: next.backgroundImagePath,
                 backgroundImageScale: next.backgroundImageScale,
                 backgroundImageOffsetX: next.backgroundImageOffsetX,

@@ -7,6 +7,7 @@ import '../models/scene_objects/camera.dart';
 import '../models/scene_objects/fixture.dart';
 import '../models/scene_objects/furniture.dart';
 import '../models/scene_objects/opening.dart';
+import '../models/scene_objects/replica.dart';
 import '../models/scene_objects/photometric_data.dart';
 import '../models/scene_objects/wall.dart';
 import '../models/project/camera_point.dart';
@@ -132,6 +133,22 @@ SceneState buildExampleProject() {
         rotation: 180,
         tilt: 6,
         focalLength: 24,
+      ),
+    ],
+    replicas: const [
+      Replica(
+        id: 'example-replica-1',
+        text: 'Анна, ты уже видела этот дом?',
+        characterName: 'Анна',
+        start: 1,
+        duration: 2,
+      ),
+      Replica(
+        id: 'example-replica-2',
+        text: 'Видел. И он мне не нравится.',
+        characterName: 'Борис',
+        start: 5,
+        duration: 2,
       ),
     ],
     actorPaths: [

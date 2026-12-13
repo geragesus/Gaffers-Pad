@@ -39,6 +39,10 @@ const _geometryKeys = [
   'activeFloorId',
   'actorPaths',
   'timelineMarkers',
+  'replicas',
+  'replicaWordsPerSecond',
+  'replicaBubblesEnabled',
+  'characters',
 ];
 
 const _geometryListKeys = [
@@ -51,6 +55,8 @@ const _geometryListKeys = [
   'notes',
   'actorPaths',
   'timelineMarkers',
+  'replicas',
+  'characters',
 ];
 
 List<Map<String, dynamic>> _asMapList(dynamic value) =>

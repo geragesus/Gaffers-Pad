@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/project/shot.dart';
 import '../../models/scene_objects/actor_path.dart';
+import '../../models/scene_objects/replica.dart';
 import '../../models/scene_objects/timeline_marker.dart';
 import '../../services/fly_state.dart';
 import '../../services/mise_playback.dart';
@@ -15,17 +16,8 @@ import '../../services/shot_controller.dart';
 import '../../services/timeline_snap.dart';
 import '../../services/undo_manager.dart';
 
-/// Блок реплики-заглушки на таймлайне (Этап 4: только заглушка, текст позже).
-typedef ReplicaBlock = ({double start, double duration});
-
-final replicaBlocksProvider =
-    StateProvider<List<ReplicaBlock>>((ref) => const [
-          (start: 1.0, duration: 2.0),
-          (start: 5.0, duration: 2.0),
-        ]);
-
 /// Таймлайн мизансцены: транспорт, дорожки актёров с точками маршрута,
-/// дорожка реплик-заглушек. Проигрывание двигает провайдер [misePlaybackProvider].
+/// дорожка реплик. Проигрывание двигает провайдер [misePlaybackProvider].
 class MiseTimelineWidget extends ConsumerStatefulWidget {
   /// Показывать блоки кадров (Раскадровка). В «Мизансцене» — только бледные метки (R3).
   final bool showShotBlocks;
@@ -33,8 +25,14 @@ class MiseTimelineWidget extends ConsumerStatefulWidget {
   /// Локальное окно кадра (R4, вход в кадр): показаны только точки камеры кадра.
   final Shot? shotWindow;
 
+  /// Реплики редактируются только в «Мизансцене» (R5); в раскадровке — чтение.
+  final bool replicasEditable;
+
   const MiseTimelineWidget(
-      {super.key, this.showShotBlocks = true, this.shotWindow});
+      {super.key,
+      this.showShotBlocks = true,
+      this.shotWindow,
+      this.replicasEditable = true});
 
   @override
   ConsumerState<MiseTimelineWidget> createState() => _MiseTimelineWidgetState();
@@ -54,6 +52,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
   int? _selectedReplica;
   int? _dragReplicaIndex;
   double _dragReplicaStart = 0;
+  int? _resizeReplicaIndex;
+  double _resizeReplicaDuration = 0;
   double _zoomPxPerSec = 0; // 0 = fit
   double _scrollSec = 0;
   double _lastTrackWidth = 0;
@@ -122,7 +122,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
   Widget build(BuildContext context) {
     final scene = ref.watch(sceneControllerProvider);
     final playback = ref.watch(misePlaybackProvider);
-    final replicas = ref.watch(replicaBlocksProvider);
+    final replicas = scene.replicas;
     final currentShot = ref.watch(shotControllerProvider).currentShot;
     final sceneFps =
         ref.watch(shotControllerProvider).currentScene?.fps ?? 24;
@@ -367,16 +367,20 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                     minimumSize: const Size(0, 26),
                   ),
                 ),
-              if (_selectedReplica != null)
+              if (_selectedReplica != null && widget.replicasEditable)
                 IconButton(
                   tooltip: 'Удалить реплику',
                   icon: const Icon(Icons.delete_outline, size: 17),
                   onPressed: () {
-                    final list = [...replicas];
                     if (_selectedReplica! >= 0 &&
-                        _selectedReplica! < list.length) {
-                      list.removeAt(_selectedReplica!);
-                      ref.read(replicaBlocksProvider.notifier).state = list;
+                        _selectedReplica! < replicas.length) {
+                      final before = ref.read(sceneControllerProvider);
+                      ref
+                          .read(undoManagerProvider.notifier)
+                          .recordAction(before);
+                      ref.read(sceneControllerProvider.notifier).update(
+                          (s) => s.removeReplica(
+                              replicas[_selectedReplica!].id));
                     }
                     setState(() => _selectedReplica = null);
                   },
@@ -385,12 +389,49 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                   padding: EdgeInsets.zero,
                 ),
               const Spacer(),
-              OutlinedButton.icon(
-                onPressed: () {
-                  final list = [...replicas];
-                  list.add((start: playback.time, duration: 2.0));
-                  ref.read(replicaBlocksProvider.notifier).state = list;
-                },
+              if (widget.replicasEditable)
+                IconButton(
+                  tooltip: scene.replicaBubblesEnabled
+                      ? 'Облачка реплик: включены'
+                      : 'Облачка реплик: выключены',
+                  icon: Icon(
+                      scene.replicaBubblesEnabled
+                          ? Icons.chat_bubble_outline
+                          : Icons.chat_bubble_outline,
+                      size: 17,
+                      color: scene.replicaBubblesEnabled
+                          ? const Color(0xFF8EC9FF)
+                          : Colors.white54),
+                  onPressed: () {
+                    final before = ref.read(sceneControllerProvider);
+                    ref.read(undoManagerProvider.notifier).recordAction(before);
+                    ref.read(sceneControllerProvider.notifier).update(
+                        (s) => s.copyWith(
+                            replicaBubblesEnabled:
+                                !s.replicaBubblesEnabled));
+                  },
+                  constraints:
+                      const BoxConstraints(minWidth: 30, minHeight: 30),
+                  padding: EdgeInsets.zero,
+                ),
+              if (widget.replicasEditable)
+                OutlinedButton.icon(
+                  onPressed: () {
+                    final text = 'Новая реплика';
+                    final before = ref.read(sceneControllerProvider);
+                    ref.read(undoManagerProvider.notifier).recordAction(before);
+                    ref.read(sceneControllerProvider.notifier).update(
+                          (s) => s.upsertReplica(Replica(
+                            id: const Uuid().v4(),
+                            text: text,
+                            characterName:
+                                s.actors.firstOrNull?.name ?? '',
+                            start: playback.time,
+                            duration: estimateReplicaDuration(text,
+                                wordsPerSecond: s.replicaWordsPerSecond),
+                          )),
+                        );
+                  },
                 icon: const Icon(Icons.add, size: 14),
                 label:
                     const Text('Реплика', style: TextStyle(fontSize: 12)),
@@ -930,62 +971,168 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                               ? _dragReplicaStart
                               : replicas[ri].start),
                           top: 44 + actorRows * 26 + 57,
-                          width: (replicas[ri].duration / duration * trackWidth)
-                              .clamp(18, 400),
+                          width: ((_resizeReplicaIndex == ri
+                                      ? _resizeReplicaDuration
+                                      : replicas[ri].duration) /
+                                  view.length *
+                                  trackWidth)
+                              .clamp(18, 2000),
                           height: 18,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () =>
-                                setState(() => _selectedReplica = ri),
-                            onPanStart: (_) => setState(() {
-                              _dragReplicaIndex = ri;
-                              _dragReplicaStart = replicas[ri].start;
-                              _selectedReplica = ri;
-                            }),
-                            onPanUpdate: (d) => setState(() {
-                              _dragReplicaStart +=
-                                  d.delta.dx / trackWidth * view.length;
-                            }),
-                            onPanEnd: (_) {
-                              final idx = _dragReplicaIndex;
-                              final start = _dragReplicaStart;
-                              setState(() {
-                                _dragReplicaIndex = null;
-                              });
-                              if (idx == null) return;
-                              final snapped = snapTimelineTime(start,
-                                  enabled: _snap,
-                                  targets: [
-                                    for (final s in allShots) ...[
-                                      s.miseStart,
-                                      s.miseStart + s.durationSeconds,
+                          child: widget.replicasEditable
+                              ? GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () =>
+                                      setState(() => _selectedReplica = ri),
+                                  onPanStart: (_) => setState(() {
+                                    _dragReplicaIndex = ri;
+                                    _dragReplicaStart = replicas[ri].start;
+                                    _selectedReplica = ri;
+                                  }),
+                                  onPanUpdate: (d) => setState(() {
+                                    _dragReplicaStart +=
+                                        d.delta.dx / trackWidth * view.length;
+                                  }),
+                                  onPanEnd: (_) {
+                                    final idx = _dragReplicaIndex;
+                                    final start = _dragReplicaStart;
+                                    setState(() {
+                                      _dragReplicaIndex = null;
+                                    });
+                                    if (idx == null || idx >= replicas.length) {
+                                      return;
+                                    }
+                                    final snapped = snapTimelineTime(start,
+                                        enabled: _snap,
+                                        targets: [
+                                          for (final s in allShots) ...[
+                                            s.miseStart,
+                                            s.miseStart + s.durationSeconds,
+                                          ],
+                                        ]);
+                                    final before =
+                                        ref.read(sceneControllerProvider);
+                                    ref
+                                        .read(undoManagerProvider.notifier)
+                                        .recordAction(before);
+                                    ref
+                                        .read(sceneControllerProvider.notifier)
+                                        .update((s) => s.upsertReplica(
+                                            replicas[idx]
+                                                .copyWith(start: snapped)));
+                                  },
+                                  child: Stack(
+                                    children: [
+                                      Container(
+                                        alignment: Alignment.center,
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF3A3F4A),
+                                          borderRadius:
+                                              BorderRadius.circular(4),
+                                          border: Border.all(
+                                              color: _selectedReplica == ri
+                                                  ? const Color(0xFF8EC9FF)
+                                                  : Colors.white24),
+                                        ),
+                                        child: Text(
+                                            replicas[ri].text.isEmpty
+                                                ? 'Реплика'
+                                                : replicas[ri].text,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                                fontSize: 10,
+                                                color: Colors.white70)),
+                                      ),
+                                      Positioned(
+                                        right: 0,
+                                        top: 0,
+                                        bottom: 0,
+                                        width: 10,
+                                        child: MouseRegion(
+                                          cursor:
+                                              SystemMouseCursors.resizeColumn,
+                                          child: GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onPanStart: (_) => setState(() {
+                                              _resizeReplicaIndex = ri;
+                                              _resizeReplicaDuration =
+                                                  replicas[ri].duration;
+                                              _selectedReplica = ri;
+                                            }),
+                                            onPanUpdate: (d) => setState(() {
+                                              _resizeReplicaDuration =
+                                                  (_resizeReplicaDuration +
+                                                          d.delta.dx /
+                                                              trackWidth *
+                                                              view.length)
+                                                      .clamp(0.5, 600.0);
+                                            }),
+                                            onPanEnd: (_) {
+                                              final idx = _resizeReplicaIndex;
+                                              final dur =
+                                                  _resizeReplicaDuration;
+                                              setState(() {
+                                                _resizeReplicaIndex = null;
+                                                _resizeReplicaDuration = 0;
+                                              });
+                                              if (idx == null ||
+                                                  idx >= replicas.length) {
+                                                return;
+                                              }
+                                              final rep = replicas[idx];
+                                              final endSnap = snapTimelineTime(
+                                                  rep.start + dur,
+                                                  enabled: _snap,
+                                                  targets: [
+                                                    for (final s in allShots) s
+                                                        .miseStart,
+                                                    for (final s in allShots)
+                                                      s.miseStart +
+                                                          s.durationSeconds,
+                                                  ]);
+                                              final newDur =
+                                                  (endSnap - rep.start)
+                                                      .clamp(0.5, 600.0)
+                                                      .toDouble();
+                                              final before = ref.read(
+                                                  sceneControllerProvider);
+                                              ref
+                                                  .read(undoManagerProvider
+                                                      .notifier)
+                                                  .recordAction(before);
+                                              ref
+                                                  .read(sceneControllerProvider
+                                                      .notifier)
+                                                  .update((s) =>
+                                                      s.upsertReplica(rep
+                                                          .copyWith(
+                                                              duration:
+                                                                  newDur)));
+                                            },
+                                          ),
+                                        ),
+                                      ),
                                     ],
-                                  ]);
-                              final list = [...replicas];
-                              if (idx < list.length) {
-                                list[idx] = (
-                                  start: snapped,
-                                  duration: list[idx].duration,
-                                );
-                                ref.read(replicaBlocksProvider.notifier).state =
-                                    list;
-                              }
-                            },
-                            child: Container(
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF3A3F4A),
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(
-                                    color: _selectedReplica == ri
-                                        ? const Color(0xFF8EC9FF)
-                                        : Colors.white24),
-                              ),
-                              child: const Text('Реплика',
-                                  style: TextStyle(
-                                      fontSize: 10, color: Colors.white70)),
-                            ),
-                          ),
+                                  ),
+                                )
+                              : Container(
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF3A3F4A),
+                                    borderRadius: BorderRadius.circular(4),
+                                    border:
+                                        Border.all(color: Colors.white24),
+                                  ),
+                                  child: Text(
+                                      replicas[ri].text.isEmpty
+                                          ? 'Реплика'
+                                          : replicas[ri].text,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontSize: 10,
+                                          color: Colors.white70)),
+                                ),
                         ),
                       // Курсор времени
                       Positioned(

@@ -11,6 +11,8 @@ class Actor {
   final double height; // метры, по умолчанию 1.75
   /// Вариант 3D-модели: 'm' (мужчина) или 'f' (женщина); старые файлы — 'm'.
   final String modelVariant;
+  /// Связанный персонаж (R5, C1), null — без персонажа.
+  final String? characterId;
   /// ID этажа, к которому принадлежит объект (null = виден на всех этажах)
   final String? floorId;
 
@@ -21,6 +23,7 @@ class Actor {
     this.rotation = 0.0,
     this.height = 1.75,
     this.modelVariant = 'm',
+    this.characterId,
     this.floorId,
   });
 
@@ -31,6 +34,8 @@ class Actor {
     double? rotation,
     double? height,
     String? modelVariant,
+    String? characterId,
+    bool clearCharacterId = false,
     String? floorId,
     bool clearFloorId = false,
   }) =>
@@ -41,6 +46,8 @@ class Actor {
         rotation: rotation ?? this.rotation,
         height: height ?? this.height,
         modelVariant: modelVariant ?? this.modelVariant,
+        characterId:
+            clearCharacterId ? null : characterId ?? this.characterId,
         floorId: clearFloorId ? null : floorId ?? this.floorId,
       );
 
@@ -51,6 +58,7 @@ class Actor {
         rotation: (json['rotation'] as num).toDouble(),
         height: (json['height'] as num).toDouble(),
         modelVariant: json['model'] as String? ?? 'm',
+        characterId: json['characterId'] as String?,
         floorId: json['floorId'] as String?,
       );
 
@@ -61,6 +69,7 @@ class Actor {
         'rotation': rotation,
         'height': height,
         if (modelVariant != 'm') 'model': modelVariant,
+        if (characterId != null) 'characterId': characterId,
         if (floorId != null) 'floorId': floorId,
       };
 

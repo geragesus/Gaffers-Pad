@@ -133,7 +133,7 @@ class ShotFilmstrip extends ConsumerWidget {
                     shotWindow: currentShot,
                   )
                 : bottomMode == 'timeline'
-                ? const MiseTimelineWidget()
+                ? const MiseTimelineWidget(replicasEditable: false)
                 : shots.isEmpty
                 ? const Center(
                     child: Text(
