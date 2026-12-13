@@ -174,5 +174,8 @@ Map<String, dynamic> exportSceneFor3D(
         },
     ],
     'bubblesEnabled': scene.replicaBubblesEnabled,
+    'locationType': scene.locationType,
+    'showGrid': scene.showGrid,
+    'snapStepM': scene.snapStepM,
   };
 }

@@ -624,6 +624,8 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                     cameraPathPoints: cameraPathPoints,
                     flyCamera: flyCamera,
                     actorReplicaLabels: actorReplicaLabels,
+                    showGrid: scene.showGrid,
+                    gridStepM: scene.snapStepM,
                   ),
                   child: const SizedBox.expand(),
                 ),
@@ -940,7 +942,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
   /// 45° от неподвижного конца (Shift отключает ограничение угла, как в WallTool).
   void _dragWallOrOpening(Offset world) {
     final scene = ref.read(sceneControllerProvider);
-    final snapped = snapToGrid01(world);
+    final snapped = snapToGrid(world, scene.snapStepM);
     if (_dragWallId != null) {
       final idx = scene.walls.indexWhere((w) => w.id == _dragWallId);
       if (idx < 0) return;

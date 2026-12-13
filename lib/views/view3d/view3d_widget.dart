@@ -7,7 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter_windows/webview_flutter_windows.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../models/geometry/dimensions.dart';
 import '../../models/geometry/point.dart';
+import '../../models/scene_objects/furniture.dart';
 import '../../models/project/camera_point.dart';
 import '../../models/project/shot.dart';
 import '../../models/scene_objects/camera.dart';
@@ -33,6 +35,33 @@ ViewMode nextViewModeOnF4(ViewMode mode) =>
     mode == ViewMode.plan ? ViewMode.view3d : ViewMode.plan;
 
 final viewModeProvider = StateProvider<ViewMode>((ref) => ViewMode.plan);
+
+/// Запрос призрачного размещения мебели в 3D (R7): панель «Локации» ставит
+/// его, View3DWidget шлёт в JS, клик в 3D возвращает `placeFurniture`.
+class PlaceFurnitureRequest {
+  final String name;
+  final double widthM;
+  final double depthM;
+  final double heightM;
+  final double stepM;
+  const PlaceFurnitureRequest({
+    required this.name,
+    required this.widthM,
+    required this.depthM,
+    required this.heightM,
+    required this.stepM,
+  });
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'w': widthM,
+        'd': depthM,
+        'h': heightM,
+        'step': stepM,
+      };
+}
+
+final placeFurniture3DProvider =
+    StateProvider<PlaceFurnitureRequest?>((ref) => null);
 
 /// Диагностические данные 3D (FPS, счётчики, тени) в шапке вьювера.
 /// По умолчанию скрыты; включаются из Справка → Диагностика.
@@ -113,6 +142,8 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       case 'ready':
         _ready = true;
         _sendScene();
+        final pendingPlace = ref.read(placeFurniture3DProvider);
+        if (pendingPlace != null) _sendBeginPlace(pendingPlace);
         _sendTransformMode();
         _sendCameraView();
         if (ref.read(heavy3DProvider)) _sendHeavy();
@@ -211,6 +242,8 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
           decoded['id'] as String?,
           (decoded['rotation'] as num?)?.toDouble(),
         );
+      case 'placeFurniture':
+        _applyPlaceFurniture(decoded);
     }
   }
 
@@ -284,6 +317,54 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     if (fui >= 0 && _typeAllowed(SelectionType.furniture)) {
       sel.selectOne(SelectedObject(
           id: id, type: SelectionType.furniture, index: fui));
+    }
+  }
+
+  /// Старт/стоп призрачного размещения в JS (R7).
+  void _sendBeginPlace(PlaceFurnitureRequest req) {
+    if (!_ready) return;
+    _controller
+        .executeScript(
+            'window.__gaffer3d && window.__gaffer3d.beginPlaceFurniture(${jsonEncode(req.toJson())});')
+        .catchError((_) {});
+  }
+
+  void _sendCancelPlace() {
+    if (!_ready) return;
+    _controller
+        .executeScript(
+            'window.__gaffer3d && window.__gaffer3d.cancelPlaceFurniture();')
+        .catchError((_) {});
+  }
+
+  /// Клик в режиме призрака (R7): добавить предмет сцены через undo и выделить.
+  void _applyPlaceFurniture(Map<String, dynamic> decoded) {
+    final x = (decoded['x'] as num?)?.toDouble();
+    final y = (decoded['y'] as num?)?.toDouble();
+    if (x == null || y == null) return;
+    final scene = ref.read(sceneControllerProvider);
+    ref.read(undoManagerProvider.notifier).recordAction(scene);
+    final item = Furniture(
+      id: const Uuid().v4(),
+      type: 'furniture',
+      name: decoded['name'] as String? ?? 'Мебель',
+      position: Point(x, y),
+      size: Dimensions(
+        (decoded['w'] as num?)?.toDouble() ?? 1.0,
+        (decoded['d'] as num?)?.toDouble() ?? 0.5,
+      ),
+      objectHeight: (decoded['h'] as num?)?.toDouble() ?? 0.75,
+    );
+    ref.read(sceneControllerProvider.notifier).update(
+          (s) => s.addFurniture(item),
+        );
+    ref.read(placeFurniture3DProvider.notifier).state = null;
+    final next = ref.read(sceneControllerProvider);
+    final idx = next.furniture.indexWhere((f) => f.id == item.id);
+    if (idx >= 0) {
+      ref.read(selectionControllerProvider.notifier).selectOne(
+          SelectedObject(
+              id: item.id, type: SelectionType.furniture, index: idx));
     }
   }
 
@@ -678,6 +759,14 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     // Синхронизация Dart→JS при любом изменении сцены/выделения.
     ref.listen(sceneControllerProvider, (_, __) => _sendScene());
     ref.listen(selectionControllerProvider, (_, __) => _sendScene());
+    // Призрачное размещение мебели (R7): запрос панели → JS и обратно.
+    ref.listen(placeFurniture3DProvider, (_, next) {
+      if (next != null) {
+        _sendBeginPlace(next);
+      } else {
+        _sendCancelPlace();
+      }
+    });
     // Позы проигрывания мизансцены — каждый тик в JS.
     ref.listen(misePlaybackProvider, (prev, next) {
       if (!_ready || next.time == prev?.time) return;

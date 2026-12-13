@@ -44,6 +44,9 @@ const _geometryKeys = [
   'replicaBubblesEnabled',
   'characters',
   'bodyBlocks',
+  'locationType',
+  'showGrid',
+  'snapStepM',
 ];
 
 const _geometryListKeys = [

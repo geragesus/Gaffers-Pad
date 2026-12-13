@@ -78,6 +78,12 @@ class CanvasPainter extends CustomPainter {
   /// Активные реплики актёров на плане (R5): actorId → текст реплики.
   final Map<String, String> actorReplicaLabels;
 
+  /// Показывать сетку (R7, настройка сцены).
+  final bool showGrid;
+
+  /// Шаг мелкой сетки, м (R7, настройка сцены).
+  final double gridStepM;
+
   const CanvasPainter({
     required this.viewport,
     this.scene,
@@ -95,6 +101,8 @@ class CanvasPainter extends CustomPainter {
     this.cameraPathPoints = const [],
     this.flyCamera,
     this.actorReplicaLabels = const {},
+    this.showGrid = true,
+    this.gridStepM = 0.1,
   });
 
   // ── Цвета ──────────────────────────────────────────────────────────────────
@@ -138,7 +146,7 @@ class CanvasPainter extends CustomPainter {
     }
 
     // 3. Сетка
-    _paintGrid(canvas, size);
+    if (showGrid) _paintGrid(canvas, size);
 
     // 4. Объекты сцены
     if (scene != null) {
@@ -1283,7 +1291,7 @@ class CanvasPainter extends CustomPainter {
     final ppm = viewport.pixelsPerMeter; // пикселей на метр
 
     // Пиксельный шаг для мелкой и крупной сетки
-    final minorPixelStep = _minorGridStep * ppm;
+    final minorPixelStep = gridStepM * ppm;
     final majorPixelStep = _majorGridStep * ppm;
 
     // Определяем, какие уровни сетки рисовать
@@ -1311,7 +1319,7 @@ class CanvasPainter extends CustomPainter {
       _drawGridLines(
         canvas,
         size,
-        step: _minorGridStep,
+        step: gridStepM,
         worldLeft: worldLeft,
         worldRight: worldRight,
         worldTop: worldTop,

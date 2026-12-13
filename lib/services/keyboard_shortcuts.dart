@@ -29,7 +29,12 @@ import '../views/canvas/canvas_view.dart'
         underlayCalibrationProvider,
         calibrationPointsProvider;
 import '../views/view3d/view3d_widget.dart'
-    show viewModeProvider, nextViewModeOnF4, ViewMode, heavy3DProvider;
+    show
+        viewModeProvider,
+        nextViewModeOnF4,
+        ViewMode,
+        heavy3DProvider,
+        placeFurniture3DProvider;
 
 /// Обработчик горячих клавиш приложения.
 ///
@@ -161,6 +166,7 @@ class AppKeyboardShortcuts extends ConsumerWidget {
       ref.read(noteToolActiveProvider.notifier).state = false;
       ref.read(sketchToolActiveProvider.notifier).state = false;
       ref.read(furnitureToolProvider.notifier).state = null;
+      ref.read(placeFurniture3DProvider.notifier).state = null;
       ref.read(wallLengthInputProvider.notifier).state = null;
       ref.read(underlayCalibrationProvider.notifier).state = false;
       ref.read(calibrationPointsProvider.notifier).state = const [];

@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../../models/geometry/point.dart';
 import '../../models/scene_objects/wall.dart';
 import '../../models/scene_state.dart';
+import 'snap_utils.dart';
 import 'tool.dart';
 
 /// Инструмент рисования стен.
@@ -33,7 +34,7 @@ class WallTool extends Tool {
   void onPointerDown(PointerDownEvent event, ToolContext context) {
     if (event.buttons != 1) return; // только левая кнопка
     final worldPoint = context.screenToWorld(event.localPosition);
-    final snapped = _snapToGrid(worldPoint);
+    final snapped = _snapToGrid(worldPoint, context.scene.snapStepM);
     // Сохраняем начальную точку в временном состоянии через updateScene
     // Используем специальный маркер: стена с нулевой длиной = "в процессе"
     final tempWall = Wall(
@@ -54,7 +55,7 @@ class WallTool extends Tool {
     if (previewIndex < 0) return;
 
     final worldPoint = context.screenToWorld(event.localPosition);
-    var snapped = _snapToGrid(worldPoint);
+    var snapped = _snapToGrid(worldPoint, context.scene.snapStepM);
 
     // Ограничение угла: по умолчанию 0°/45°/90°, Shift отключает ограничение
     final start = context.scene.walls[previewIndex].start;
@@ -99,14 +100,9 @@ class WallTool extends Tool {
 
   // ── Вспомогательные методы ────────────────────────────────────────────────
 
-  /// Привязка к сетке 10 см (Requirement 2.2)
-  Offset _snapToGrid(Offset worldPoint) {
-    const gridStep = 0.1; // 10 см
-    return Offset(
-      (worldPoint.dx / gridStep).round() * gridStep,
-      (worldPoint.dy / gridStep).round() * gridStep,
-    );
-  }
+  /// Привязка к сетке конструктора локации (R7: шаг из сцены, по умолчанию 0.1 м).
+  Offset _snapToGrid(Offset worldPoint, double stepM) =>
+      snapToGrid(worldPoint, stepM);
 
   /// Ограничение угла до 0°, 45°, 90°, 135°, 180° (Requirement 2.3)
   Offset _constrainAngle(Point start, Offset end) {

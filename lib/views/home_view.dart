@@ -26,6 +26,8 @@ import '../services/shot_list_generator.dart';
 import '../services/example_project.dart';
 import '../services/object_actions.dart';
 import '../services/tools/furniture_tool.dart';
+import '../services/location_templates.dart';
+import '../services/tools/snap_utils.dart';
 import '../services/undo_manager.dart';
 import '../services/auto_keyframe_service.dart';
 import '../services/animation_engine.dart';
@@ -2525,6 +2527,109 @@ class _LocationLeftPanel extends ConsumerWidget {
               const SizedBox(height: 6),
             ],
           )),
+          // ── Тип локации, сетка и шаг привязки (R7) ──────────────────
+          Material(color: Colors.transparent, child: ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            initiallyExpanded: true,
+            title: const Text('Тип и сетка',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            children: [
+              DropdownButtonFormField<String>(
+                value: scene.locationType,
+                isDense: true,
+                decoration: const InputDecoration(
+                  labelText: 'Тип локации',
+                  labelStyle:
+                      TextStyle(fontSize: 11, color: Color(0xFF9E9E9E)),
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(
+                      value: 'interior', child: Text('Интерьер')),
+                  DropdownMenuItem(
+                      value: 'exterior', child: Text('Натура')),
+                  DropdownMenuItem(
+                      value: 'studio', child: Text('Павильон')),
+                ],
+                onChanged: (v) {
+                  if (v == null) return;
+                  ref.read(undoManagerProvider.notifier).recordAction(scene);
+                  ref.read(sceneControllerProvider.notifier).update(
+                      (s) => s.copyWith(locationType: v));
+                },
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Сетка на плане',
+                    style: TextStyle(fontSize: 12.5)),
+                value: scene.showGrid,
+                onChanged: (v) {
+                  ref.read(undoManagerProvider.notifier).recordAction(scene);
+                  ref.read(sceneControllerProvider.notifier).update(
+                      (s) => s.copyWith(showGrid: v));
+                },
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Шаг привязки',
+                    style: TextStyle(
+                        fontSize: 11, color: const Color(0xFF9E9E9E))),
+              ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final step in locationSnapSteps)
+                    ChoiceChip(
+                      label: Text('${step.toString().replaceAll('0.', '.')} м',
+                          style: const TextStyle(fontSize: 12)),
+                      selected: scene.snapStepM == step,
+                      onSelected: (_) {
+                        ref
+                            .read(undoManagerProvider.notifier)
+                            .recordAction(scene);
+                        ref.read(sceneControllerProvider.notifier).update(
+                            (s) => s.copyWith(snapStepM: step));
+                      },
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+            ],
+          )),
+          // ── Шаблоны локаций (R7) ────────────────────────────────────
+          Material(color: Colors.transparent, child: ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            initiallyExpanded: false,
+            title: const Text('Шаблоны локаций',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+            children: [
+              const Text(
+                  'Применение заменяет стены, проёмы и мебель сцены '
+                  '(актёры, камеры и приборы остаются). Действие отменяется.',
+                  style: TextStyle(fontSize: 11.5, color: Color(0xFF9E9E9E))),
+              const SizedBox(height: 6),
+              for (final t in locationTemplates)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      ref.read(undoManagerProvider.notifier).recordAction(scene);
+                      ref.read(sceneControllerProvider.notifier).update(
+                          (s) => applyLocationTemplate(s, t));
+                    },
+                    icon: const Icon(Icons.maps_home_work_outlined,
+                        size: 16),
+                    label: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('${t.name} — ${t.description}',
+                          style: const TextStyle(fontSize: 12)),
+                    ),
+                  ),
+                ),
+            ],
+          )),
           // ── Шаг 2: Двери и окна ────────────────────────────────────
           Material(color: Colors.transparent, child: ExpansionTile(
             tilePadding: EdgeInsets.zero,
@@ -2589,6 +2694,17 @@ class _LocationLeftPanel extends ConsumerWidget {
                           depthM: p.$3,
                           objectHeightM: p.$4,
                         );
+                        // В 3D-режиме тот же предмет ставится призраком по земле (R7).
+                        if (ref.read(viewModeProvider) != ViewMode.plan) {
+                          ref.read(placeFurniture3DProvider.notifier).state =
+                              PlaceFurnitureRequest(
+                            name: p.$1,
+                            widthM: p.$2,
+                            depthM: p.$3,
+                            heightM: p.$4,
+                            stepM: scene.snapStepM,
+                          );
+                        }
                       },
                       child: Text(p.$1, style: const TextStyle(fontSize: 12)),
                     ),
@@ -2597,6 +2713,10 @@ class _LocationLeftPanel extends ConsumerWidget {
               const SizedBox(height: 6),
             ],
           )),
+          const Text(
+              'Выберите предмет и кликните план — он встанет в точку курсора '
+              'с шагом привязки выше. Esc — инструмент «Выделение».',
+              style: TextStyle(fontSize: 11.5, color: Color(0xFF9E9E9E))),
           const SizedBox(height: 14),
           const Text('ПЛАН-ПОДЛОЖКА',
               style: TextStyle(

@@ -78,6 +78,9 @@ class ShotController extends StateNotifier<ProjectStructure> {
       a.replicaBubblesEnabled != b.replicaBubblesEnabled ||
       !identical(a.characters, b.characters) ||
       !identical(a.bodyBlocks, b.bodyBlocks) ||
+      a.locationType != b.locationType ||
+      a.showGrid != b.showGrid ||
+      a.snapStepM != b.snapStepM ||
       a.backgroundImagePath != b.backgroundImagePath ||
       a.backgroundImageScale != b.backgroundImageScale ||
       a.backgroundImageOffsetX != b.backgroundImageOffsetX ||
@@ -104,6 +107,9 @@ class ShotController extends StateNotifier<ProjectStructure> {
                 replicaBubblesEnabled: next.replicaBubblesEnabled,
                 characters: next.characters,
                 bodyBlocks: next.bodyBlocks,
+                locationType: next.locationType,
+                showGrid: next.showGrid,
+                snapStepM: next.snapStepM,
                 backgroundImagePath: next.backgroundImagePath,
                 backgroundImageScale: next.backgroundImageScale,
                 backgroundImageOffsetX: next.backgroundImageOffsetX,

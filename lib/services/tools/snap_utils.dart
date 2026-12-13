@@ -8,9 +8,20 @@ import '../../models/scene_objects/wall.dart';
 /// калибровка подложки. Без состояния — покрыта unit-тестами.
 
 /// Привязка точки (метры) к сетке 0.1 м.
-Offset snapToGrid01(Offset p) {
-  // Деление, а не умножение на 0.1: 29*0.1 != 2.9 в double, а 29/10 == 2.9.
-  return Offset((p.dx * 10).round() / 10, (p.dy * 10).round() / 10);
+Offset snapToGrid01(Offset p) => snapToGrid(p, 0.1);
+
+/// Допустимые шаги привязки конструктора локации (R7), м.
+const List<double> locationSnapSteps = [0.1, 0.25, 0.5, 1.0];
+
+/// Привязка точки к сетке [step] м; шаг вне списка R7 сводится к 0.1.
+/// Через целое число шагов на метр: 29/10 == 2.9 точно, а 29*0.1 — нет.
+Offset snapToGrid(Offset p, double step) {
+  final s = locationSnapSteps.contains(step) ? step : 0.1;
+  final perMeter = (1 / s).round();
+  return Offset(
+    (p.dx * perMeter).round() / perMeter,
+    (p.dy * perMeter).round() / perMeter,
+  );
 }
 
 /// Ограничить направление от [start] к [end] ближайшим углом, кратным 45°.

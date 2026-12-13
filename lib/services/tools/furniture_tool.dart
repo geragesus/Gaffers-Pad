@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 import '../../models/geometry/dimensions.dart';
 import '../../models/geometry/point.dart';
 import '../../models/scene_objects/furniture.dart';
+import 'snap_utils.dart';
 import 'tool.dart';
 
 /// Инструмент размещения мебели.
@@ -48,7 +49,7 @@ class FurnitureTool extends Tool {
     if (event.buttons != 1) return;
 
     final worldPoint = context.screenToWorld(event.localPosition);
-    final snapped = _snap(worldPoint);
+    final snapped = snapToGrid(worldPoint, context.scene.snapStepM);
 
     final item = Furniture(
       id: _uuid.v4(),
@@ -60,10 +61,5 @@ class FurnitureTool extends Tool {
     );
 
     context.updateScene(context.scene.addFurniture(item));
-  }
-
-  Offset _snap(Offset p) {
-    const s = 0.1;
-    return Offset((p.dx / s).round() * s, (p.dy / s).round() * s);
   }
 }

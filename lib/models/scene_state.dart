@@ -94,6 +94,15 @@ class SceneState {
   /// Блоки анимации частей тела (R6). Старые файлы — пустой список.
   final List<BodyBlock> bodyBlocks;
 
+  /// Тип локации (R7): 'interior' | 'exterior' | 'studio'. Старые файлы — interior.
+  final String locationType;
+
+  /// Показывать сетку на плане и в 3D (R7).
+  final bool showGrid;
+
+  /// Шаг привязки конструктора локации, м (R7): 0.1 / 0.25 / 0.5 / 1.
+  final double snapStepM;
+
   const SceneState({
     this.walls = const [],
     this.openings = const [],
@@ -119,6 +128,9 @@ class SceneState {
     this.replicaBubblesEnabled = true,
     this.characters = const [],
     this.bodyBlocks = const [],
+    this.locationType = 'interior',
+    this.showGrid = true,
+    this.snapStepM = 0.1,
   });
 
   /// Создать пустую сцену
@@ -189,6 +201,15 @@ class SceneState {
         bodyBlocks: (json['bodyBlocks'] as List<dynamic>? ?? [])
             .map((e) => BodyBlock.fromJson(e as Map<String, dynamic>))
             .toList(),
+        locationType: switch (json['locationType'] as String?) {
+          'exterior' || 'studio' => json['locationType'] as String,
+          _ => 'interior',
+        },
+        showGrid: json['showGrid'] as bool? ?? true,
+        snapStepM: const [0.1, 0.25, 0.5, 1.0].contains(
+                (json['snapStepM'] as num? ?? 0.1).toDouble())
+            ? (json['snapStepM'] as num? ?? 0.1).toDouble()
+            : 0.1,
       );
 
   /// Сериализовать в JSON
@@ -224,6 +245,9 @@ class SceneState {
           'characters': characters.map((e) => e.toJson()).toList(),
         if (bodyBlocks.isNotEmpty)
           'bodyBlocks': bodyBlocks.map((e) => e.toJson()).toList(),
+        if (locationType != 'interior') 'locationType': locationType,
+        if (!showGrid) 'showGrid': false,
+        if (snapStepM != 0.1) 'snapStepM': snapStepM,
       };
 
   /// Вернуть копию с изменёнными полями
@@ -254,6 +278,9 @@ class SceneState {
     bool? replicaBubblesEnabled,
     List<CharacterRecord>? characters,
     List<BodyBlock>? bodyBlocks,
+    String? locationType,
+    bool? showGrid,
+    double? snapStepM,
   }) =>
       SceneState(
         walls: walls ?? this.walls,
@@ -289,6 +316,9 @@ class SceneState {
             replicaBubblesEnabled ?? this.replicaBubblesEnabled,
         characters: characters ?? this.characters,
         bodyBlocks: bodyBlocks ?? this.bodyBlocks,
+        locationType: locationType ?? this.locationType,
+        showGrid: showGrid ?? this.showGrid,
+        snapStepM: snapStepM ?? this.snapStepM,
       );
 
   // ── Удобные методы для работы с объектами ─────────────────────────────────
@@ -702,6 +732,9 @@ class SceneState {
           replicaBubblesEnabled == other.replicaBubblesEnabled &&
           listEquals(characters, other.characters) &&
           listEquals(bodyBlocks, other.bodyBlocks) &&
+          locationType == other.locationType &&
+          showGrid == other.showGrid &&
+          snapStepM == other.snapStepM &&
           activeFloorId == other.activeFloorId;
 
   @override
@@ -734,6 +767,9 @@ class SceneState {
           replicaBubblesEnabled,
           Object.hashAll(characters),
         Object.hashAll(bodyBlocks),
+          locationType,
+          showGrid,
+          snapStepM,
           activeFloorId,
         ),
       );
