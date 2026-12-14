@@ -357,6 +357,40 @@ class ShotController extends StateNotifier<ProjectStructure> {
     );
   }
 
+  /// Импорт сценария (Фаза 2, шаг 2.4): сцены добавляются в конец проекта
+  /// парными SceneItem + ScriptScene (id защищены от коллизий), одним
+  /// шагом undo, и открывается первая импортированная сцена. Вызывается
+  /// только после предпросмотра и подтверждения пользователем.
+  void importScriptScenes(List<ScriptScene> imported) {
+    if (imported.isEmpty) return;
+    _recordBefore();
+    final existingIds = <String>{
+      for (final s in state.scenes) s.id,
+      for (final s in state.scriptScenes) s.id,
+    };
+    final newScenes = [...state.scenes];
+    final newScript = [...state.scriptScenes];
+    var order = newScript.length;
+    String? firstImportedId;
+    for (final s in imported) {
+      var id = s.id;
+      if (id.isEmpty || existingIds.contains(id)) id = _uuid.v4();
+      existingIds.add(id);
+      firstImportedId ??= id;
+      newScenes.add(SceneItem(
+        id: id,
+        name: s.heading,
+        description: s.description,
+        locationId: s.locationId,
+        durationSeconds: s.durationSeconds,
+        fps: s.fps,
+      ));
+      newScript.add(s.copyWith(id: id, order: order++));
+    }
+    state = state.copyWith(scenes: newScenes, scriptScenes: newScript);
+    if (firstImportedId != null) switchToScene(firstImportedId);
+  }
+
   // ── Шоты ──────────────────────────────────────────────────────────────────
 
   /// Переключиться на сцену (Req 35.1).
