@@ -1006,6 +1006,27 @@ function loop(now){
 requestAnimationFrame(loop);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
-window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls, setCameraView, enterFly, exitFly, setFlyInfo, setFlySettings, setActorPoses, beginPlaceFurniture, cancelPlaceFurniture };
+// Миниатюра кадра (Шаг 6): синхронный рендер в целевом размере и снимок
+// канваса. Временный размер ставится только в буфер (updateStyle=false),
+// после снимка восстанавливаются pixelRatio/размер/aspect и кадр перерисовывается.
+function captureThumbnail(w,h,aspect){
+  try{
+    const prevPR = renderer.getPixelRatio();
+    const prevW = innerWidth, prevH = innerHeight, prevA = camera.aspect;
+    renderer.setPixelRatio(1);
+    renderer.setSize(w,h,false);
+    camera.aspect = (typeof aspect==='number' && aspect>0) ? aspect : (w/h);
+    camera.updateProjectionMatrix();
+    renderer.render(scene,camera);
+    const url = renderer.domElement.toDataURL('image/png');
+    renderer.setPixelRatio(prevPR);
+    renderer.setSize(prevW,prevH,false);
+    camera.aspect = prevA; camera.updateProjectionMatrix();
+    renderer.render(scene,camera);
+    post({type:'thumbnail', dataUrl:url});
+  }catch(e){ post({type:'thumbnailError', message:String(e&&e.message||e)}); }
+}
+
+window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls, setCameraView, enterFly, exitFly, setFlyInfo, setFlySettings, setActorPoses, beginPlaceFurniture, cancelPlaceFurniture, captureThumbnail };
 post({type:'ready'});
 </script></body></html>

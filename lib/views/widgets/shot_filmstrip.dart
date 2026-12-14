@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,6 +7,7 @@ import '../../models/project/shot.dart';
 import '../../services/fly_state.dart';
 import '../../services/mise_playback.dart';
 import '../../services/shot_controller.dart';
+import '../../services/shot_thumbnail_store.dart';
 import '../../services/undo_manager.dart';
 import 'mise_timeline.dart';
 
@@ -13,7 +16,8 @@ final storyboardBottomModeProvider = StateProvider<String>((ref) => 'frames');
 
 /// Лента кадров внизу «Раскадровки» (Шаг 2): карточки кадров,
 /// «+ Новый кадр», дублирование, перестановка, удаление, откат структуры.
-/// Миниатюры — заглушки до Фазы 6 (рендер из камеры кадра).
+/// Миниатюры — рендер из камеры кадра в 3D (Шаг 6), кэш по сигнатуре снимка
+/// кадра; пока 3D не снял кадр, карточка показывает его номер.
 class ShotFilmstrip extends ConsumerWidget {
   const ShotFilmstrip({super.key});
 
@@ -24,6 +28,7 @@ class ShotFilmstrip extends ConsumerWidget {
     final shots = scene?.shots ?? const <Shot>[];
     final controller = ref.read(shotControllerProvider.notifier);
     final bottomMode = ref.watch(storyboardBottomModeProvider);
+    final thumbTick = ref.watch(shotThumbnailTickProvider);
     final insideShot = ref.watch(storyboardInsideShotProvider);
     final currentShot = structure.currentShot;
 
@@ -190,23 +195,13 @@ class ShotFilmstrip extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Заглушка миниатюры (рендер — Фаза 6).
-                              Container(
-                                height: 22,
-                                width: double.infinity,
-                                decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [Color(0xFF3A3F4A), Color(0xFF25282E)],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(shot.number,
-                                    style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w700)),
+                              // Миниатюра из камеры кадра (Шаг 6); ключ — от
+                              // сигнатуры снимка и тика кэша: новая миниатюра
+                              // или изменившийся кадр пересоздают виджет.
+                              _ShotThumbnail(
+                                key: ValueKey(
+                                    '${shot.id}-$thumbTick-${shotThumbnailSignature(shot)}'),
+                                shot: shot,
                               ),
                               const SizedBox(height: 4),
                               Text(
@@ -288,6 +283,64 @@ class ShotFilmstrip extends ConsumerWidget {
         child: Icon(icon,
             size: 14, color: onTap == null ? Colors.white24 : null),
       ),
+    );
+  }
+}
+
+/// Миниатюра карточки кадра: PNG из кэша по сигнатуре снимка кадра.
+/// Нет файла (3D ещё не снимал кадр) — номер кадра на градиенте, как раньше.
+class _ShotThumbnail extends ConsumerStatefulWidget {
+  final Shot shot;
+
+  const _ShotThumbnail({super.key, required this.shot});
+
+  @override
+  ConsumerState<_ShotThumbnail> createState() => _ShotThumbnailState();
+}
+
+class _ShotThumbnailState extends ConsumerState<_ShotThumbnail> {
+  Uint8List? _bytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final store = await ref.read(shotThumbnailStoreProvider.future);
+      final bytes = await store.load(
+          widget.shot.id, shotThumbnailSignature(widget.shot));
+      if (!mounted || bytes == null) return;
+      setState(() => _bytes = bytes);
+    } catch (_) {
+      // Кэш недоступен (нет каталога) — остаёмся с номером кадра.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 38,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF3A3F4A), Color(0xFF25282E)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      clipBehavior: Clip.antiAlias,
+      alignment: Alignment.center,
+      child: _bytes != null
+          ? Image.memory(_bytes!,
+              width: double.infinity, height: 38, fit: BoxFit.cover,
+              gaplessPlayback: true)
+          : Text(widget.shot.number,
+              style: const TextStyle(
+                  fontSize: 16, fontWeight: FontWeight.w700)),
     );
   }
 }

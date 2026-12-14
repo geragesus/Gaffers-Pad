@@ -25,6 +25,7 @@ import '../../services/selection_controller.dart';
 import '../../services/undo_manager.dart';
 import '../../services/view3d_scene_export.dart';
 import '../../services/view3d_server.dart';
+import '../../services/shot_thumbnail_store.dart';
 import '../app_section.dart';
 
 /// Режим просмотра центра: план, 3D, или оба рядом (Фаза 1).
@@ -99,6 +100,11 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   // Плановая позиция камеры (x, three z) для окклюзии; старт — начальная камера JS.
   ({double x, double y}) _cameraPlan = (x: 6, y: 8);
   String _gizmoMode = 'move'; // 'move' | 'rotate' | 'off'
+  // Миниатюры кадров (Шаг 6): дебаунс, последняя снятая сигнатура и
+  // ожидаемый ответ JS (кадр мог смениться, пока шёл захват).
+  Timer? _thumbTimer;
+  String? _lastThumbSig;
+  ({String shotId, String sig})? _pendingThumb;
 
   @override
   void initState() {
@@ -244,6 +250,14 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
         );
       case 'placeFurniture':
         _applyPlaceFurniture(decoded);
+      case 'thumbnail':
+        final pending = _pendingThumb;
+        if (pending != null) {
+          unawaited(_saveThumbnail(pending, decoded['dataUrl']));
+        }
+      case 'thumbnailError':
+        // Следующая отправка сцены повторит захват.
+        _lastThumbSig = null;
     }
   }
 
@@ -637,9 +651,9 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     } catch (_) {}
   }
 
-  Future<void> _sendCameraView({Shot? shotOverride}) async {
+  Future<void> _sendCameraView({Shot? shotOverride, bool forceActive = false}) async {
     if (!_ready) return;
-    final active = ref.read(cameraViewProvider);
+    final active = forceActive || ref.read(cameraViewProvider);
     final structure = ref.read(shotControllerProvider);
     final shot = shotOverride ??
         shotAtGlobalTime(structure.currentScene?.shots ?? const [],
@@ -738,6 +752,43 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
           'window.__gaffer3d && window.__gaffer3d.setScene($json);');
       _sendActorPoses(ref.read(misePlaybackProvider).time);
       _sendOcclusion();
+      _maybeCaptureThumbnail();
+    } catch (_) {}
+  }
+
+  /// Миниатюра текущего кадра в ленту раскадровки (Шаг 6): если сигнатура
+  /// кадра изменилась, с дебаунсом просим JS снять вид из его камеры.
+  /// Сигнатура — от снимка кадра: правки живой сцены подхватятся после
+  /// синхронизации снимка (переключение кадров).
+  void _maybeCaptureThumbnail() {
+    if (ref.read(appSectionProvider) != AppSection.board) return;
+    final shot = ref.read(shotControllerProvider).currentShot;
+    if (shot == null) return;
+    final sig = shotThumbnailSignature(shot);
+    if (sig == _lastThumbSig) return;
+    _lastThumbSig = sig;
+    _pendingThumb = (shotId: shot.id, sig: sig);
+    _thumbTimer?.cancel();
+    _thumbTimer = Timer(const Duration(milliseconds: 700), () async {
+      await _sendCameraView(shotOverride: shot, forceActive: true);
+      final aspect = shotAspectFromFormat(shot.format);
+      final w = 320;
+      final h = (320 / aspect).round().clamp(90, 480);
+      try {
+        await _controller.executeScript(
+            'window.__gaffer3d && window.__gaffer3d.captureThumbnail($w, $h, $aspect);');
+      } catch (_) {}
+    });
+  }
+
+  Future<void> _saveThumbnail(
+      ({String shotId, String sig}) pending, dynamic dataUrl) async {
+    final bytes = decodePngDataUrl(dataUrl as String?);
+    if (bytes == null) return;
+    try {
+      final store = await ref.read(shotThumbnailStoreProvider.future);
+      await store.save(pending.shotId, pending.sig, bytes);
+      ref.read(shotThumbnailTickProvider.notifier).state++;
     } catch (_) {}
   }
 
@@ -751,6 +802,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
 
   @override
   void dispose() {
+    _thumbTimer?.cancel();
     _autoTimer?.cancel();
     _msgSub?.cancel();
     _loadSub?.cancel();
