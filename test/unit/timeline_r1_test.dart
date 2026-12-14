@@ -2,8 +2,6 @@
 /// длительность и FPS сцены, миграция глобальных точек v1 в локальные.
 library;
 
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaffers_pad/models/project/camera_point.dart';
 import 'package:gaffers_pad/models/project/shot.dart';

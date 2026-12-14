@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import 'scene_controller.dart';
-import 'shot_controller.dart';
 import 'selection_controller.dart';
 import 'object_actions.dart';
 import 'tools/wall_tool.dart';

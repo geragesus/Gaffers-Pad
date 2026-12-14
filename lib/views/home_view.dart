@@ -61,7 +61,6 @@ import 'widgets/shot_filmstrip.dart';
 import 'properties/note_properties_panel.dart';
 import 'widgets/onboarding_overlay.dart';
 import 'widgets/split_view_panel.dart';
-import 'widgets/timeline_widget.dart';
 import 'widgets/resize_handle.dart';
 import 'app_section.dart';
 import 'panels/floor_selector_panel.dart';
@@ -97,7 +96,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
   Widget build(BuildContext context) {
     final splitState = ref.watch(splitViewControllerProvider);
     final selection = ref.watch(selectionControllerProvider);
-    final timelineExpanded = ref.watch(_timelineExpandedProvider);
+    ref.watch(_timelineExpandedProvider);
     final panelSizes = ref.watch(panelSizeControllerProvider);
     final section = ref.watch(appSectionProvider);
     final viewMode = ref.watch(viewModeProvider);
@@ -1175,7 +1174,7 @@ class _Toolbar extends ConsumerWidget {
             PopupMenuButton<(String, double, double, double)>(
               tooltip: furnitureTool == null
                   ? 'Мебель'
-                  : 'Мебель: ${furnitureTool!.furnitureName}',
+                  : 'Мебель: ${furnitureTool.furnitureName}',
               onSelected: (preset) {
                 ref.read(activeToolProvider.notifier).state =
                     ActiveTool.select;
@@ -1797,20 +1796,6 @@ class _ShotRow extends ConsumerWidget {
         ),
       ),
     );
-  }
-}
-
-// ── Timeline panel ────────────────────────────────────────────────────────
-
-class _TimelinePanel extends ConsumerWidget {
-  final bool expanded;
-  final VoidCallback onToggle;
-
-  const _TimelinePanel({required this.expanded, required this.onToggle});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return const TimelineWidget();
   }
 }
 
@@ -2774,7 +2759,7 @@ class _SetupsPanelState extends ConsumerState<_SetupsPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final scene = ref.watch(sceneControllerProvider);
+    ref.watch(sceneControllerProvider);
     final library = ref.watch(fixturesLibraryProvider);
     final template = setupTemplates[_templateIndex];
     final height = (_height ?? template.defaultHeightM)

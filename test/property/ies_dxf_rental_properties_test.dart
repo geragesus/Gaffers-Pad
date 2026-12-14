@@ -10,7 +10,6 @@ library;
 
 import 'dart:math';
 
-import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaffers_pad/services/dxf_importer.dart';
 import 'package:gaffers_pad/services/dxf_wall_converter.dart';

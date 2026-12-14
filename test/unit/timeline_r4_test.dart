@@ -4,7 +4,6 @@ library;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaffers_pad/models/project/shot.dart';
-import 'package:gaffers_pad/models/scene_state.dart';
 import 'package:gaffers_pad/services/example_project.dart';
 import 'package:gaffers_pad/services/fly_state.dart';
 import 'package:gaffers_pad/services/scene_controller.dart';

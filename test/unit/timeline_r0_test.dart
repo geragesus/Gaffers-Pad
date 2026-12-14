@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:gaffers_pad/models/project/camera_point.dart';
 import 'package:gaffers_pad/services/example_project.dart';
 import 'package:gaffers_pad/services/fly_state.dart';
 import 'package:gaffers_pad/services/scene_controller.dart';

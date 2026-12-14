@@ -18,7 +18,6 @@ import '../../models/scene_state.dart';
 import '../../services/camera_path.dart';
 import '../../services/tools/measurement_tool.dart';
 import '../../theme/app_theme.dart';
-import '../../utils/constants.dart';
 import 'canvas_state.dart';
 // ignore: unused_import — sketch path rendering (Req 74.1)
 import '../../services/tools/sketch_tool.dart';
@@ -116,9 +115,6 @@ class CanvasPainter extends CustomPainter {
   static const Color _zoomTextColor = AppTheme.hudText;
 
   // ── Параметры сетки ────────────────────────────────────────────────────────
-
-  /// Шаг мелкой сетки в метрах (10 см)
-  static const double _minorGridStep = AppConstants.gridStep; // 0.1 m
 
   /// Шаг крупной сетки в метрах (1 м)
   static const double _majorGridStep = 1.0;
@@ -571,7 +567,6 @@ class CanvasPainter extends CustomPainter {
 
   static const Color _fixtureColor = AppTheme.fixture;
   static const Color _fixtureSelectedColor = AppTheme.fixtureSelected;
-  static const Color _lightRayColor = AppTheme.lightRay;
 
   /// Конвертирует цветовую температуру в цвет луча.
   ///

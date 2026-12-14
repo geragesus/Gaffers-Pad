@@ -16,7 +16,6 @@ import 'package:gaffers_pad/models/geometry/dimensions.dart';
 import 'package:gaffers_pad/models/geometry/point.dart';
 import 'package:gaffers_pad/models/geometry/point3d.dart';
 import 'package:gaffers_pad/models/project/floor.dart';
-import 'package:gaffers_pad/models/scene_objects/actor.dart';
 import 'package:gaffers_pad/models/scene_objects/camera.dart';
 import 'package:gaffers_pad/models/scene_objects/fixture.dart';
 import 'package:gaffers_pad/models/scene_objects/photometric_data.dart';

@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaffers_pad/models/geometry/point.dart';
 import 'package:gaffers_pad/models/scene_objects/wall.dart';
-import 'package:gaffers_pad/models/scene_state.dart';
 import 'package:gaffers_pad/services/scene_controller.dart';
 import 'package:gaffers_pad/services/shot_controller.dart';
 import 'package:gaffers_pad/services/undo_manager.dart';

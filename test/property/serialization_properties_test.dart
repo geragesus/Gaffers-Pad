@@ -7,7 +7,6 @@ library;
 
 import 'dart:math';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaffers_pad/models/geometry/dimensions.dart';
 import 'package:gaffers_pad/models/geometry/point.dart';
