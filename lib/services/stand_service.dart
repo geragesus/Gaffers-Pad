@@ -18,11 +18,12 @@ class StandService {
   /// Привязать прибор [fixtureId] к стойке [standId].
   void attachFixtureToStand(String fixtureId, String standId) {
     final scene = _ref.read(sceneControllerProvider);
-    _ref.read(undoManagerProvider.notifier).recordAction(scene);
 
     final fixtureIdx = scene.fixtures.indexWhere((f) => f.id == fixtureId);
     final standIdx = scene.stands.indexWhere((s) => s.id == standId);
     if (fixtureIdx < 0 || standIdx < 0) return;
+    // AUDIT C9: запись в undo — только после валидации, иначе фантомный шаг.
+    _ref.read(undoManagerProvider.notifier).recordAction(scene);
 
     final stand = scene.stands[standIdx];
     final fixture = scene.fixtures[fixtureIdx];
@@ -47,10 +48,10 @@ class StandService {
   /// Отвязать прибор от стойки.
   void detachFixture(String fixtureId) {
     final scene = _ref.read(sceneControllerProvider);
-    _ref.read(undoManagerProvider.notifier).recordAction(scene);
 
     final idx = scene.fixtures.indexWhere((f) => f.id == fixtureId);
     if (idx < 0) return;
+    _ref.read(undoManagerProvider.notifier).recordAction(scene);
 
       final updated = scene.fixtures[idx].copyWith(clearStandId: true);
     _ref
@@ -61,10 +62,10 @@ class StandService {
   /// Обновить высоту стойки и синхронизировать привязанные приборы (Req 26.10).
   void updateStandHeight(String standId, double newHeight) {
     final scene = _ref.read(sceneControllerProvider);
-    _ref.read(undoManagerProvider.notifier).recordAction(scene);
 
     final standIdx = scene.stands.indexWhere((s) => s.id == standId);
     if (standIdx < 0) return;
+    _ref.read(undoManagerProvider.notifier).recordAction(scene);
 
     final stand = scene.stands[standIdx];
     final clampedHeight = newHeight.clamp(stand.minHeight, stand.maxHeight);

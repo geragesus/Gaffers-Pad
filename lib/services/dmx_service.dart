@@ -42,6 +42,8 @@ class DmxService {
   /// при достижении границы 512 каналов (Req 45.3).
   void autoAddress() {
     final scene = _ref.read(sceneControllerProvider);
+    // AUDIT C9: без приборов записывать нечего — шага undo не должно быть.
+    if (scene.fixtures.isEmpty) return;
     _ref.read(undoManagerProvider.notifier).recordAction(scene);
 
     int universe = 1;
