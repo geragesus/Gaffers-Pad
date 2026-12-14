@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/geometry/point3d.dart';
 import '../models/project/camera_point.dart';
+import '../models/project/script_scene.dart';
 import '../models/project/shot.dart';
 import '../models/scene_objects/camera.dart';
 import '../models/scene_state.dart';
@@ -18,10 +19,15 @@ class ProjectStructure {
   final String? currentSceneId;
   final String? currentShotId;
 
+  /// Сцены сценария (Фаза 2): id совпадает с SceneItem.id той же сцены.
+  /// Входит в общий снапшот undo вместе со структурой.
+  final List<ScriptScene> scriptScenes;
+
   const ProjectStructure({
     this.scenes = const [],
     this.currentSceneId,
     this.currentShotId,
+    this.scriptScenes = const [],
   });
 
   ProjectStructure copyWith({
@@ -29,13 +35,21 @@ class ProjectStructure {
     String? currentSceneId,
     String? currentShotId,
     bool clearCurrentShot = false,
+    List<ScriptScene>? scriptScenes,
   }) =>
       ProjectStructure(
         scenes: scenes ?? this.scenes,
         currentSceneId: currentSceneId ?? this.currentSceneId,
         currentShotId:
             clearCurrentShot ? null : currentShotId ?? this.currentShotId,
+        scriptScenes: scriptScenes ?? this.scriptScenes,
       );
+
+  ScriptScene? scriptSceneById(String? id) =>
+      scriptScenes.where((s) => s.id == id).firstOrNull;
+
+  /// Сценарий-сцена текущей сцены проекта (или null, если ещё не заведена).
+  ScriptScene? get currentScriptScene => scriptSceneById(currentSceneId);
 
   SceneItem? get currentScene =>
       scenes.where((s) => s.id == currentSceneId).firstOrNull;
@@ -143,27 +157,56 @@ class ShotController extends StateNotifier<ProjectStructure> {
     state = state.copyWith(
       scenes: [scene],
       currentSceneId: scene.id,
+      scriptScenes: _deriveScriptScenes([scene]),
     );
   }
 
+  /// Сценарий-сцены из сцен проекта (для файлов без scriptScenes и новых сцен).
+  static List<ScriptScene> _deriveScriptScenes(List<SceneItem> scenes) => [
+        for (var i = 0; i < scenes.length; i++)
+          ScriptScene(
+            id: scenes[i].id,
+            heading: scenes[i].name,
+            description: scenes[i].description,
+            locationId: scenes[i].locationId,
+            order: i,
+            durationSeconds: scenes[i].durationSeconds,
+            fps: scenes[i].fps,
+          ),
+      ];
+
   // ── Сцены ─────────────────────────────────────────────────────────────────
 
-  /// Добавить новую сцену.
+  /// Добавить новую сцену (вместе с парной сценой сценария, тот же id).
   void addScene(String name) {
     final scene = SceneItem(id: _uuid.v4(), name: name);
     state = state.copyWith(
       scenes: [...state.scenes, scene],
       currentSceneId: scene.id,
+      scriptScenes: [
+        ...state.scriptScenes,
+        ScriptScene(
+          id: scene.id,
+          heading: name,
+          order: state.scenes.length,
+        ),
+      ],
     );
   }
 
-  /// Переименовать сцену.
+  /// Переименовать сцену (и заголовок парной сцены сценария).
   void renameScene(String sceneId, String newName) {
     final idx = state.scenes.indexWhere((s) => s.id == sceneId);
     if (idx < 0) return;
     final updated = state.scenes[idx].copyWith(name: newName);
     final list = [...state.scenes]..[idx] = updated;
-    state = state.copyWith(scenes: list);
+    state = state.copyWith(
+      scenes: list,
+      scriptScenes: [
+        for (final s in state.scriptScenes)
+          s.id == sceneId ? s.copyWith(heading: newName) : s,
+      ],
+    );
   }
 
   /// Настройки сцены (R3): название, длительность, fps, локация, время суток, формат.
@@ -190,15 +233,127 @@ class ShotController extends StateNotifier<ProjectStructure> {
       defaultFormat: defaultFormat,
     );
     final list = [...state.scenes]..[idx] = updated;
-    state = state.copyWith(scenes: list);
+    state = state.copyWith(
+      scenes: list,
+      scriptScenes: [
+        for (final s in state.scriptScenes)
+          if (s.id == sceneId)
+            s.copyWith(
+              heading: name ?? s.heading,
+              durationSeconds: durationSeconds ?? s.durationSeconds,
+              fps: fps ?? s.fps,
+              locationId: locationId,
+              clearLocationId: clearLocationId,
+            )
+          else
+            s,
+      ],
+    );
   }
 
-  /// Удалить сцену.
+  /// Удалить сцену (и парную сцену сценария).
   void removeScene(String sceneId) {
     final list = state.scenes.where((s) => s.id != sceneId).toList();
     state = state.copyWith(
       scenes: list,
       currentSceneId: list.isNotEmpty ? list.first.id : null,
+      scriptScenes:
+          state.scriptScenes.where((s) => s.id != sceneId).toList(),
+    );
+  }
+
+  // ── Сценарий (Фаза 2): блоки сцен, все правки — через общую undo-историю ──
+
+  void _updateScriptScene(String sceneId,
+      ScriptScene Function(ScriptScene) transform, {bool record = true}) {
+    final idx = state.scriptScenes.indexWhere((s) => s.id == sceneId);
+    if (idx < 0) return;
+    if (record) _recordBefore();
+    final list = [...state.scriptScenes]
+      ..[idx] = transform(state.scriptScenes[idx]);
+    state = state.copyWith(scriptScenes: list);
+  }
+
+  /// Добавить блок в сцену сценария (в конец).
+  void addScriptBlock(String sceneId, String kind,
+      {String character = '', String text = ''}) {
+    _updateScriptScene(sceneId, (s) {
+      final order = s.blocks.isEmpty
+          ? 0
+          : s.blocks.map((b) => b.order).reduce((a, b) => a > b ? a : b) + 1;
+      return s.copyWith(blocks: [
+        ...s.blocks,
+        ScriptBlock(
+          id: _uuid.v4(),
+          kind: kind,
+          character: character,
+          text: text,
+          order: order,
+        ),
+      ]);
+    });
+  }
+
+  /// Изменить блок. `record: false` — для живой правки текста в рамках
+  /// одной фокус-сессии (первый вызов с record: true пишет точку undo).
+  void updateScriptBlock(String sceneId, String blockId,
+      {String? kind, String? character, String? text, bool record = true}) {
+    _updateScriptScene(
+      sceneId,
+      (s) => s.copyWith(blocks: [
+        for (final b in s.blocks)
+          b.id == blockId
+              ? b.copyWith(kind: kind, character: character, text: text)
+              : b,
+      ]),
+      record: record,
+    );
+  }
+
+  /// Удалить блок (порядок остальных перенумеровывается).
+  void deleteScriptBlock(String sceneId, String blockId) {
+    _updateScriptScene(
+      sceneId,
+      (s) => s
+          .copyWith(blocks: s.blocks.where((b) => b.id != blockId).toList())
+          .renumbered(),
+    );
+  }
+
+  /// Переместить блок на соседнюю позицию (delta −1/+1).
+  void moveScriptBlock(String sceneId, String blockId, int delta) {
+    _updateScriptScene(sceneId, (s) {
+      final sorted = s.sortedBlocks;
+      final i = sorted.indexWhere((b) => b.id == blockId);
+      final j = i + delta;
+      if (i < 0 || j < 0 || j >= sorted.length) return s;
+      final tmp = sorted[i];
+      sorted[i] = sorted[j];
+      sorted[j] = tmp;
+      // Явная перенумеровка: renumbered() сортировал бы по старым order
+      // и отменял свап.
+      return s.copyWith(blocks: [
+        for (var k = 0; k < sorted.length; k++) sorted[k].copyWith(order: k),
+      ]);
+    });
+  }
+
+  /// Заголовок сцены сценария (синхронизирует имя SceneItem, один шаг undo).
+  void renameScriptSceneHeading(String sceneId, String heading,
+      {bool record = true}) {
+    final sIdx = state.scriptScenes.indexWhere((s) => s.id == sceneId);
+    if (sIdx < 0) return;
+    if (record) _recordBefore();
+    final sceneIdx = state.scenes.indexWhere((s) => s.id == sceneId);
+    state = state.copyWith(
+      scriptScenes: [
+        for (final s in state.scriptScenes)
+          s.id == sceneId ? s.copyWith(heading: heading) : s,
+      ],
+      scenes: [
+        for (var i = 0; i < state.scenes.length; i++)
+          i == sceneIdx ? state.scenes[i].copyWith(name: heading) : state.scenes[i],
+      ],
     );
   }
 
@@ -559,11 +714,30 @@ class ShotController extends StateNotifier<ProjectStructure> {
       final currentSceneId = json['currentSceneId'] as String?;
       final currentShotId = json['currentShotId'] as String?;
 
+      // Сценарий (Фаза 2): явный список из файла или вывод из сцен —
+      // старые файлы без scriptScenes получают пустые блоки, id совпадают.
+      var scriptScenes = <ScriptScene>[];
+      final rawScript = json['scriptScenes'];
+      if (rawScript is List) {
+        for (final entry in rawScript) {
+          if (entry is Map) {
+            try {
+              scriptScenes
+                  .add(ScriptScene.fromJson(entry.cast<String, dynamic>()));
+            } catch (_) {
+              // Битый элемент пропускаем, сцены не теряем.
+            }
+          }
+        }
+      }
+      if (scriptScenes.isEmpty) scriptScenes = _deriveScriptScenes(scenes);
+
       state = ProjectStructure(
         scenes: scenes,
         currentSceneId:
             currentSceneId ?? (scenes.isNotEmpty ? scenes.first.id : null),
         currentShotId: currentShotId,
+        scriptScenes: scriptScenes,
       );
       _syncGeometryToShots(_ref.read(sceneControllerProvider));
     } catch (_) {

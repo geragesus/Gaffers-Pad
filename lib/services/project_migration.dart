@@ -15,6 +15,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import '../models/project/script_scene.dart';
 import '../models/scene_state.dart';
 
 /// Текущая версия формата проекта.
@@ -193,6 +194,17 @@ Map<String, dynamic> buildV2({
   final miseScenes = <Map<String, dynamic>>[];
   final shots = <Map<String, dynamic>>[];
 
+  // Фаза 2: явные scriptScenes из структуры приложения (с блоками) имеют
+  // приоритет; без них — прежний вывод из сцен (пустые блоки).
+  final explicitScript = _asMapList(structureJson?['scriptScenes']);
+  for (final s in explicitScript) {
+    try {
+      scriptScenes.add(ScriptScene.fromJson(s).toJson());
+    } catch (_) {
+      // Битый элемент пропускаем; сцены ниже всё равно создадут fallback.
+    }
+  }
+
   void addShot(Map<String, dynamic> shot, String scriptSceneId) {
     final snap = (shot['sceneState'] as Map?)?.cast<String, dynamic>() ??
         <String, dynamic>{};
@@ -234,7 +246,7 @@ Map<String, dynamic> buildV2({
     });
   }
 
-  if (v1Scenes.isEmpty) {
+  if (v1Scenes.isEmpty && explicitScript.isEmpty) {
     scriptScenes.add({
       'id': 'scene-main',
       'heading': 'Сцена 1',
@@ -253,16 +265,18 @@ Map<String, dynamic> buildV2({
     for (var i = 0; i < v1Scenes.length; i++) {
       final s = v1Scenes[i];
       final id = s['id'] as String? ?? 'scene-$i';
-      scriptScenes.add({
-        'id': id,
-        'heading': s['name'] ?? 'Сцена ${i + 1}',
-        'description': s['description'] ?? '',
-        'locationId': kMainLocationId,
-        'order': i,
-        'durationSeconds': s['durationSeconds'] ?? 60,
-        'fps': s['fps'] ?? 24,
-        'blocks': <dynamic>[],
-      });
+      if (explicitScript.isEmpty) {
+        scriptScenes.add({
+          'id': id,
+          'heading': s['name'] ?? 'Сцена ${i + 1}',
+          'description': s['description'] ?? '',
+          'locationId': kMainLocationId,
+          'order': i,
+          'durationSeconds': s['durationSeconds'] ?? 60,
+          'fps': s['fps'] ?? 24,
+          'blocks': <dynamic>[],
+        });
+      }
       miseScenes.add({
         'id': 'mise-$id',
         'scriptSceneId': id,
@@ -273,6 +287,17 @@ Map<String, dynamic> buildV2({
         addShot(shot, id);
       }
     }
+  }
+
+  // Явные scriptScenes без сцен структуры: актёры базовой сцены не теряем.
+  if (miseScenes.isEmpty && scriptScenes.isNotEmpty) {
+    final firstId = scriptScenes.first['id'];
+    miseScenes.add({
+      'id': 'mise-$firstId',
+      'scriptSceneId': firstId,
+      'actors': sceneJson['actors'] ?? [],
+      'paths': <dynamic>[],
+    });
   }
 
   return {
@@ -403,10 +428,21 @@ Map<String, dynamic> structureFromV2(Map<String, dynamic> v2) {
     });
   }
 
+  // Фаза 2: блоки сценария пробрасываем в структуру (нормализация моделью).
+  final normalizedScript = <Map<String, dynamic>>[];
+  for (final s in scriptScenes) {
+    try {
+      normalizedScript.add(ScriptScene.fromJson(s).toJson());
+    } catch (_) {
+      // Битый элемент пропускаем; сцена в scenesJson строится выше отдельно.
+    }
+  }
+
   return {
     'scenes': scenesJson,
     'currentSceneId': scriptScenes.isEmpty ? null : scriptScenes.first['id'],
     'currentShotId': shots.isEmpty ? null : shots.first['id'],
+    'scriptScenes': normalizedScript,
   };
 }
 

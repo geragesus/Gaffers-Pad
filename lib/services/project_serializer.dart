@@ -298,11 +298,12 @@ class ProjectService {
       final bundleService = _ref.read(bundleServiceProvider);
       final versionManager = _ref.read(versionManagerProvider.notifier);
 
-      // Сериализуем структуру проекта
+      // Сериализуем структуру проекта (включая сценарий, Фаза 2)
       final structureJson = {
         'scenes': structure.scenes.map((s) => s.toJson()).toList(),
         'currentSceneId': structure.currentSceneId,
         'currentShotId': structure.currentShotId,
+        'scriptScenes': structure.scriptScenes.map((s) => s.toJson()).toList(),
       };
 
       await _serializer.save(
