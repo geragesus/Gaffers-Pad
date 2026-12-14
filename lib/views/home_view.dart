@@ -10,6 +10,7 @@ import '../models/geometry/point.dart';
 import '../models/geometry/point3d.dart';
 import '../models/scene_objects/wall.dart';
 import '../models/scene_objects/fixture.dart';
+import '../models/project/script_scene.dart';
 import '../services/calendar_exporter.dart';
 import '../services/dmx_patch_exporter.dart';
 import '../services/keyboard_shortcuts.dart';
@@ -3833,14 +3834,45 @@ class _ShotsPanel extends ConsumerWidget {
   }
 }
 
-/// Центр раздела «Сценарий»: выбранная сцена; импорт — Этап 7.
-class _ScriptSectionView extends ConsumerWidget {
+/// Центр раздела «Сценарий»: заголовок сцены и блоки (действие/реплика/
+/// ремарка) с ручной правкой — Фаза 2 (шаги 2.2–2.3). Все правки идут
+/// через ShotController в общую историю undo; живая правка текста — одна
+/// запись на фокус-сессию поля. Импорт файлов — шаг 2.4.
+class _ScriptSectionView extends ConsumerStatefulWidget {
   const _ScriptSectionView();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final project = ref.watch(shotControllerProvider);
-    if (project.scenes.isEmpty) {
+  ConsumerState<_ScriptSectionView> createState() => _ScriptSectionViewState();
+}
+
+class _ScriptSectionViewState extends ConsumerState<_ScriptSectionView> {
+  final _headingCtrl = TextEditingController();
+  final _headingFocus = FocusNode();
+  bool _headingRecorded = false;
+  String? _sceneId;
+
+  @override
+  void initState() {
+    super.initState();
+    _headingFocus.addListener(() {
+      if (_headingFocus.hasFocus) _headingRecorded = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _headingCtrl.dispose();
+    _headingFocus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final structure = ref.watch(shotControllerProvider);
+    final scriptScene = structure.currentScriptScene ??
+        (structure.scriptScenes.isEmpty ? null : structure.scriptScenes.first);
+
+    if (scriptScene == null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -3851,14 +3883,14 @@ class _ScriptSectionView extends ConsumerWidget {
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               const Text(
-                  'Импорт TXT/DOCX/FDX появится на Этапе 7. Сейчас можно создать сцену вручную.',
+                  'Импорт TXT/DOCX/FDX — следующий шаг. Сейчас сцену и её блоки можно создать и править вручную.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFF9E9E9E))),
               const SizedBox(height: 14),
               ElevatedButton(
                 onPressed: () => ref
                     .read(shotControllerProvider.notifier)
-                    .addScene('Сцена ${project.scenes.length + 1}'),
+                    .addScene('Сцена ${structure.scenes.length + 1}'),
                 child: const Text('＋ Сцена вручную'),
               ),
             ],
@@ -3866,33 +3898,271 @@ class _ScriptSectionView extends ConsumerWidget {
         ),
       );
     }
-    final current = project.scenes.firstWhere(
-      (s) => s.id == project.currentSceneId,
-      orElse: () => project.scenes.first,
-    );
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        Text(current.name,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        Text(current.description.isEmpty ? '(без описания)' : current.description,
-            style: const TextStyle(color: Color(0xFFCCCCCC))),
-        const SizedBox(height: 16),
-        Text('Кадров в сцене: ${current.shots.length}',
-            style: const TextStyle(color: Color(0xFF9E9E9E))),
-        const SizedBox(height: 6),
-        for (final shot in current.shots)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
-            child: Text('Кадр ${shot.number} — ${shot.description}',
-                style: const TextStyle(fontSize: 13)),
+
+    // Синхронизация текстового поля с состоянием при внешних изменениях
+    // (смена сцены, undo) — только когда поле не в фокусе.
+    if (_sceneId != scriptScene.id ||
+        (!_headingFocus.hasFocus && _headingCtrl.text != scriptScene.heading)) {
+      _sceneId = scriptScene.id;
+      _headingRecorded = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _headingCtrl.text != scriptScene.heading) {
+          _headingCtrl.text = scriptScene.heading;
+        }
+      });
+    }
+
+    final pairedScene = structure.scenes
+        .where((s) => s.id == scriptScene.id)
+        .firstOrNull;
+    final blocks = scriptScene.sortedBlocks;
+    final controller = ref.read(shotControllerProvider.notifier);
+
+    InputDecoration fieldDecoration(String hint) => InputDecoration(
+          hintText: hint,
+          isDense: true,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          filled: true,
+          fillColor: const Color(0xFF26282E),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(6),
+            borderSide: const BorderSide(color: Colors.white12),
           ),
-        const SizedBox(height: 18),
-        const Text(
-            'Разбор сценария на действия и реплики с ручной правкой — Этап 7. Пока сцены задаются вручную во вкладке слева.',
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E))),
-      ],
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(6),
+            borderSide: const BorderSide(color: Colors.white12),
+          ),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _headingCtrl,
+            focusNode: _headingFocus,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            decoration: fieldDecoration('Заголовок сцены (ИНТ./ЭКСТ. …)'),
+            onChanged: (value) {
+              controller.renameScriptSceneHeading(scriptScene.id, value,
+                  record: !_headingRecorded);
+              _headingRecorded = true;
+            },
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: blocks.isEmpty
+                ? const Center(
+                    child: Text(
+                        'Блоков пока нет. Добавьте действие, реплику или ремарку кнопками ниже.',
+                        style: TextStyle(color: Color(0xFF9E9E9E))),
+                  )
+                : ListView(
+                    children: [
+                      for (var i = 0; i < blocks.length; i++)
+                        _ScriptBlockRow(
+                          key: ValueKey(blocks[i].id),
+                          sceneId: scriptScene.id,
+                          block: blocks[i],
+                          canMoveUp: i > 0,
+                          canMoveDown: i < blocks.length - 1,
+                        ),
+                    ],
+                  ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final kind in kScriptBlockKinds)
+                OutlinedButton.icon(
+                  onPressed: () => controller.addScriptBlock(scriptScene.id, kind),
+                  icon: const Icon(Icons.add, size: 15),
+                  label: Text(scriptBlockKindLabel(kind),
+                      style: const TextStyle(fontSize: 12.5)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Кадров в сцене: ${pairedScene?.shots.length ?? 0}. '
+            'Импорт сценария из файла — следующий шаг (2.4).',
+            style: const TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Строка блока сценария: вид, персонаж (для реплики), текст, порядок, удаление.
+class _ScriptBlockRow extends ConsumerStatefulWidget {
+  final String sceneId;
+  final ScriptBlock block;
+  final bool canMoveUp;
+  final bool canMoveDown;
+
+  const _ScriptBlockRow({
+    super.key,
+    required this.sceneId,
+    required this.block,
+    required this.canMoveUp,
+    required this.canMoveDown,
+  });
+
+  @override
+  ConsumerState<_ScriptBlockRow> createState() => _ScriptBlockRowState();
+}
+
+class _ScriptBlockRowState extends ConsumerState<_ScriptBlockRow> {
+  late final _charCtrl = TextEditingController(text: widget.block.character);
+  late final _textCtrl = TextEditingController(text: widget.block.text);
+  final _charFocus = FocusNode();
+  final _textFocus = FocusNode();
+  bool _recorded = false;
+
+  void _onFocus() {
+    if (_charFocus.hasFocus || _textFocus.hasFocus) _recorded = false;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _charFocus.addListener(_onFocus);
+    _textFocus.addListener(_onFocus);
+  }
+
+  @override
+  void didUpdateWidget(covariant _ScriptBlockRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.block.text != oldWidget.block.text && !_textFocus.hasFocus) {
+      _textCtrl.text = widget.block.text;
+    }
+    if (widget.block.character != oldWidget.block.character &&
+        !_charFocus.hasFocus) {
+      _charCtrl.text = widget.block.character;
+    }
+  }
+
+  @override
+  void dispose() {
+    _charCtrl.dispose();
+    _textCtrl.dispose();
+    _charFocus.dispose();
+    _textFocus.dispose();
+    super.dispose();
+  }
+
+  void _changed({String? character, String? text}) {
+    ref.read(shotControllerProvider.notifier).updateScriptBlock(
+          widget.sceneId,
+          widget.block.id,
+          character: character,
+          text: text,
+          record: !_recorded,
+        );
+    _recorded = true;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = ref.read(shotControllerProvider.notifier);
+    final block = widget.block;
+    InputDecoration decoration(String hint) => InputDecoration(
+          hintText: hint,
+          isDense: true,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+          filled: true,
+          fillColor: const Color(0xFF26282E),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(6),
+            borderSide: const BorderSide(color: Colors.white12),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(6),
+            borderSide: const BorderSide(color: Colors.white12),
+          ),
+        );
+
+    Widget smallBtn(IconData icon, VoidCallback? onPressed) => IconButton(
+          icon: Icon(icon, size: 16),
+          onPressed: onPressed,
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          padding: EdgeInsets.zero,
+          tooltip: onPressed == null ? null : '',
+        );
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DropdownButton<String>(
+            value: block.kind,
+            isDense: true,
+            dropdownColor: const Color(0xFF2A2D33),
+            style: const TextStyle(fontSize: 12.5, color: Colors.white),
+            underline: const SizedBox.shrink(),
+            items: [
+              for (final kind in kScriptBlockKinds)
+                DropdownMenuItem(
+                    value: kind, child: Text(scriptBlockKindLabel(kind))),
+            ],
+            onChanged: (value) {
+              if (value == null) return;
+              controller.updateScriptBlock(
+                  widget.sceneId, block.id, kind: value);
+              _recorded = true;
+            },
+          ),
+          const SizedBox(width: 6),
+          if (block.kind == kScriptBlockDialogue) ...[
+            SizedBox(
+              width: 150,
+              child: TextField(
+                controller: _charCtrl,
+                focusNode: _charFocus,
+                style: const TextStyle(fontSize: 13),
+                decoration: decoration('Персонаж'),
+                onChanged: (v) => _changed(character: v),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
+          Expanded(
+            child: TextField(
+              controller: _textCtrl,
+              focusNode: _textFocus,
+              style: const TextStyle(fontSize: 13),
+              maxLines: 4,
+              minLines: 1,
+              decoration: decoration(switch (block.kind) {
+                kScriptBlockDialogue => 'Реплика…',
+                kScriptBlockRemark => 'Ремарка…',
+                _ => 'Действие…',
+              }),
+              onChanged: (v) => _changed(text: v),
+            ),
+          ),
+          smallBtn(Icons.keyboard_arrow_up,
+              widget.canMoveUp
+                  ? () => controller.moveScriptBlock(
+                      widget.sceneId, block.id, -1)
+                  : null),
+          smallBtn(Icons.keyboard_arrow_down,
+              widget.canMoveDown
+                  ? () =>
+                      controller.moveScriptBlock(widget.sceneId, block.id, 1)
+                  : null),
+          smallBtn(
+              Icons.delete_outline,
+              () => controller.deleteScriptBlock(
+                  widget.sceneId, block.id)),
+        ],
+      ),
     );
   }
 }
