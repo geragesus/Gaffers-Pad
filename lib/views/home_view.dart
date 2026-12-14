@@ -1,4 +1,6 @@
-﻿import 'package:file_picker/file_picker.dart';
+﻿import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -11,6 +13,7 @@ import '../models/geometry/point3d.dart';
 import '../models/scene_objects/wall.dart';
 import '../models/scene_objects/fixture.dart';
 import '../models/project/script_scene.dart';
+import '../services/script_import_service.dart';
 import '../services/calendar_exporter.dart';
 import '../services/dmx_patch_exporter.dart';
 import '../services/keyboard_shortcuts.dart';
@@ -3866,6 +3869,88 @@ class _ScriptSectionViewState extends ConsumerState<_ScriptSectionView> {
     super.dispose();
   }
 
+  /// Импорт сценария с предпросмотром (Фаза 2, шаг 2.4): проект меняется
+  /// только после подтверждения, одним шагом undo.
+  Future<void> _importScript() async {
+    final result = await FilePicker.platform.pickFiles(
+      dialogTitle: 'Импорт сценария',
+      type: FileType.custom,
+      allowedExtensions: ['txt', 'fdx', 'docx'],
+    );
+    if (result == null || result.files.isEmpty) return;
+    final path = result.files.first.path;
+    if (path == null || !mounted) return;
+    final ScriptImportPreview preview;
+    try {
+      preview = await ScriptImportService.parseFile(File(path));
+    } on FormatException catch (e) {
+      if (mounted) _showImportError(e.message);
+      return;
+    } catch (e) {
+      if (mounted) _showImportError('Не удалось прочитать файл: $e');
+      return;
+    }
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Импорт сценария'),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Файл: ${preview.sourceName}'),
+              const SizedBox(height: 8),
+              Text('Сцен: ${preview.scenes.length} · блоков: '
+                  '${preview.blockCount} · реплик: ${preview.dialogueCount}'),
+              const SizedBox(height: 10),
+              for (final s in preview.scenes.take(8))
+                Text('• ${s.heading} — блоков: ${s.blocks.length}',
+                    style: const TextStyle(fontSize: 12.5)),
+              if (preview.scenes.length > 8)
+                const Text('…', style: TextStyle(fontSize: 12.5)),
+              const SizedBox(height: 10),
+              const Text(
+                  'Сцены будут добавлены в конец проекта. Повторный импорт '
+                  'создаст дубли. Действие отменяется одним Ctrl+Z.',
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E))),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Отмена')),
+          ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Добавить в проект')),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      ref
+          .read(shotControllerProvider.notifier)
+          .importScriptScenes(preview.scenes);
+    }
+  }
+
+  void _showImportError(String message) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Импорт сценария'),
+        content: Text(message),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Понятно')),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final structure = ref.watch(shotControllerProvider);
@@ -3883,7 +3968,7 @@ class _ScriptSectionViewState extends ConsumerState<_ScriptSectionView> {
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               const Text(
-                  'Импорт TXT/DOCX/FDX — следующий шаг. Сейчас сцену и её блоки можно создать и править вручную.',
+                  'Сцену и её блоки можно создать и править вручную — или импортировать сценарий из файла кнопкой ниже.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFF9E9E9E))),
               const SizedBox(height: 14),
@@ -3892,6 +3977,12 @@ class _ScriptSectionViewState extends ConsumerState<_ScriptSectionView> {
                     .read(shotControllerProvider.notifier)
                     .addScene('Сцена ${structure.scenes.length + 1}'),
                 child: const Text('＋ Сцена вручную'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: _importScript,
+                icon: const Icon(Icons.file_upload_outlined, size: 16),
+                label: const Text('Импорт сценария (txt/fdx/docx)'),
               ),
             ],
           ),
@@ -3986,10 +4077,23 @@ class _ScriptSectionViewState extends ConsumerState<_ScriptSectionView> {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
-            'Кадров в сцене: ${pairedScene?.shots.length ?? 0}. '
-            'Импорт сценария из файла — следующий шаг (2.4).',
-            style: const TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E)),
+          Row(
+            children: [
+              OutlinedButton.icon(
+                onPressed: _importScript,
+                icon: const Icon(Icons.file_upload_outlined, size: 15),
+                label: const Text('Импорт сценария…',
+                    style: TextStyle(fontSize: 12.5)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Кадров в сцене: ${pairedScene?.shots.length ?? 0}.',
+                  style: const TextStyle(
+                      fontSize: 12.5, color: Color(0xFF9E9E9E)),
+                ),
+              ),
+            ],
           ),
         ],
       ),
