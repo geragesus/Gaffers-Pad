@@ -154,7 +154,12 @@ class ProjectDeserializer {
     }
 
     // Валидация версии (Req 12.5)
-    final version = data['version'] as String?;
+    final String? version;
+    try {
+      version = data['version'] as String?;
+    } catch (e) {
+      throw ProjectLoadException('Неверный тип версии формата файла: $e');
+    }
     if (version == null) {
       throw const ProjectLoadException(
           'Неверный формат файла: отсутствует версия');
@@ -189,15 +194,16 @@ class ProjectDeserializer {
           'Неподдерживаемая версия формата файла: $version');
     }
 
-    final sceneJson = data['scene'] as Map<String, dynamic>?;
-    if (sceneJson == null) {
-      throw const ProjectLoadException(
-          'Неверный формат файла: отсутствует сцена');
-    }
-
     SceneState scene;
     try {
+      final sceneJson = data['scene'] as Map<String, dynamic>?;
+      if (sceneJson == null) {
+        throw const ProjectLoadException(
+            'Неверный формат файла: отсутствует сцена');
+      }
       scene = SceneState.fromJson(sceneJson);
+    } on ProjectLoadException {
+      rethrow;
     } catch (e) {
       throw ProjectLoadException('Ошибка загрузки сцены: $e');
     }
@@ -209,11 +215,19 @@ class ProjectDeserializer {
       scene = scene.removeBackgroundImage();
     }
 
-    final projectStructure = data['projectStructure'] as Map<String, dynamic>?;
-    final schedule = data['schedule'] as Map<String, dynamic>?;
-    final bundlesRaw = data['bundles'] as List<dynamic>?;
-    final bundles = bundlesRaw?.map((e) => e as Map<String, dynamic>).toList();
-    final versions = data['versions'] as List<dynamic>?;
+    final Map<String, dynamic>? projectStructure;
+    final Map<String, dynamic>? schedule;
+    final List<Map<String, dynamic>>? bundles;
+    final List<dynamic>? versions;
+    try {
+      projectStructure = data['projectStructure'] as Map<String, dynamic>?;
+      schedule = data['schedule'] as Map<String, dynamic>?;
+      final bundlesRaw = data['bundles'] as List<dynamic>?;
+      bundles = bundlesRaw?.map((e) => e as Map<String, dynamic>).toList();
+      versions = data['versions'] as List<dynamic>?;
+    } catch (e) {
+      throw ProjectLoadException('Ошибка загрузки секций проекта v1: $e');
+    }
 
     return ProjectLoadResult(
       scene: scene,
