@@ -13,6 +13,7 @@ import '../../models/scene_objects/furniture.dart';
 import '../../models/scene_objects/measurement_annotation.dart';
 import '../../models/scene_objects/note.dart';
 import '../../models/scene_objects/opening.dart';
+import '../../models/scene_objects/stand.dart';
 import '../../models/scene_objects/wall.dart';
 import '../../models/scene_state.dart';
 import '../../services/camera_path.dart';
@@ -174,6 +175,13 @@ class CanvasPainter extends CustomPainter {
           .where((f) => f.floorId == null || fid == null || f.floorId == fid)
           .toList();
       _paintFurniture(canvas, size, furniture);
+      _paintStands(
+        canvas,
+        size,
+        scene!.stands
+            .where((s) => s.floorId == null || fid == null || s.floorId == fid)
+            .toList(),
+      );
       if (showActorPaths) _paintActorPaths(canvas, size, scene!.actorPaths);
       _paintFlags(canvas, size, flags);
       _paintFixtures(canvas, size, fixtures);
@@ -338,8 +346,8 @@ class CanvasPainter extends CustomPainter {
         path,
         Paint()
           ..color = isSelected
-              ? const Color(0xFF3E6B8F)
-              : const Color(0xFF5D4A33)
+              ? AppTheme.primary.withValues(alpha: 0.28)
+              : const Color(0xFF6B543A).withValues(alpha: 0.5)
           ..style = PaintingStyle.fill,
       );
       canvas.drawPath(
@@ -347,10 +355,92 @@ class CanvasPainter extends CustomPainter {
         Paint()
           ..color = isSelected
               ? AppTheme.primaryBright
-              : const Color(0xFFB08D5F)
+              : const Color(0xFFC9A877)
           ..style = PaintingStyle.stroke
           ..strokeWidth = isSelected ? 2.0 : 1.2,
       );
+
+      // Пиктограмма типа мебели (архитектурный вид сверху): детали внутри
+      // габаритов, когда предмет читается на экране (иначе — просто контур).
+      final minSidePx =
+          (item.size.width < item.size.height ? item.size.width : item.size.height) *
+              viewport.pixelsPerMeter;
+      if (minSidePx > 24 && viewport.zoom > 0.3) {
+        Offset lp(double lx, double ly) => viewport.worldToScreen(
+              Offset(
+                item.position.x + lx * cosR - ly * sinR,
+                item.position.y + lx * sinR + ly * cosR,
+              ),
+              size,
+            );
+        final ink = Paint()
+          ..color = isSelected
+              ? AppTheme.primaryBright
+              : const Color(0xFFE3CBA0)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.3
+          ..strokeCap = StrokeCap.round;
+        void line(double x1, double y1, double x2, double y2) =>
+            canvas.drawLine(lp(x1, y1), lp(x2, y2), ink);
+        void rectAt(double cx, double cy, double w, double h) {
+          final p = Path()..moveTo(lp(cx - w / 2, cy - h / 2).dx, lp(cx - w / 2, cy - h / 2).dy);
+          p.lineTo(lp(cx + w / 2, cy - h / 2).dx, lp(cx + w / 2, cy - h / 2).dy);
+          p.lineTo(lp(cx + w / 2, cy + h / 2).dx, lp(cx + w / 2, cy + h / 2).dy);
+          p.lineTo(lp(cx - w / 2, cy + h / 2).dx, lp(cx - w / 2, cy + h / 2).dy);
+          p.close();
+          canvas.drawPath(p, ink);
+        }
+
+        final kind = '${item.type} ${item.name}'.toLowerCase();
+        final iw = hw * 2 - 0.16, ih = hd * 2 - 0.16;
+        if (kind.contains('стол') || kind.contains('table') || kind.contains('desk')) {
+          rectAt(0, 0, iw, ih);
+          for (final sx in const [-1.0, 1.0]) {
+            rectAt(sx * (hw + 0.14), 0, 0.26, 0.26);
+          }
+          for (final sy in const [-1.0, 1.0]) {
+            rectAt(0, sy * (hd + 0.14), 0.26, 0.26);
+          }
+        } else if (kind.contains('шкаф') ||
+            kind.contains('wardrobe') ||
+            kind.contains('closet') ||
+            kind.contains('гардероб')) {
+          line(0, -hd + 0.04, 0, hd - 0.04);
+          canvas.drawCircle(lp(-0.07, 0), 2.2, ink..style = PaintingStyle.fill);
+          canvas.drawCircle(lp(0.07, 0), 2.2, ink);
+          ink.style = PaintingStyle.stroke;
+        } else if (kind.contains('диван') ||
+            kind.contains('sofa') ||
+            kind.contains('couch')) {
+          line(-hw + 0.08, -hd + 0.22, hw - 0.08, -hd + 0.22);
+          line(-hw / 3, -hd + 0.22, -hw / 3, hd - 0.08);
+          line(hw / 3, -hd + 0.22, hw / 3, hd - 0.08);
+          line(-hw + 0.14, -hd + 0.08, -hw + 0.14, hd - 0.08);
+          line(hw - 0.14, -hd + 0.08, hw - 0.14, hd - 0.08);
+        } else if (kind.contains('кровать') || kind.contains('bed')) {
+          rectAt(0, -hd + 0.32, iw - 0.1, 0.42);
+          line(-hw + 0.08, -hd * 0.15, hw - 0.08, -hd * 0.15);
+        } else if (kind.contains('стул') || kind.contains('chair')) {
+          rectAt(0, 0, iw, ih);
+          final back = Paint()
+            ..color = ink.color
+            ..strokeWidth = 3.2
+            ..strokeCap = StrokeCap.round;
+          canvas.drawLine(lp(-hw + 0.08, -hd + 0.07), lp(hw - 0.08, -hd + 0.07), back);
+        } else if (kind.contains('полк') || kind.contains('shelf') || kind.contains('стеллаж')) {
+          line(-hw + 0.08, -hd / 3, hw - 0.08, -hd / 3);
+          line(-hw + 0.08, hd / 3, hw - 0.08, hd / 3);
+        } else if (kind.contains('тумба') ||
+            kind.contains('комод') ||
+            kind.contains('dresser')) {
+          line(-hw + 0.08, 0, hw - 0.08, 0);
+          canvas.drawCircle(lp(0, -hd / 2), 2.2, ink..style = PaintingStyle.fill);
+          canvas.drawCircle(lp(0, hd / 2), 2.2, ink);
+          ink.style = PaintingStyle.stroke;
+        } else {
+          rectAt(0, 0, iw, ih);
+        }
+      }
 
       if (viewport.zoom > 0.5 && item.name.isNotEmpty) {
         final center = viewport.worldToScreen(
@@ -597,6 +687,49 @@ class CanvasPainter extends CustomPainter {
   }
 
   /// Рисует все осветительные приборы.
+  /// Стойки на плане: тренога сверху (ступица + три ноги на 120°) —
+  /// отдельный символ, не путать с квадратным прибором и актёром-эллипсом.
+  void _paintStands(Canvas canvas, Size size, List<Stand> stands) {
+    final ppm = viewport.pixelsPerMeter;
+    for (final stand in stands) {
+      final pos = viewport.worldToScreen(
+          Offset(stand.position.x, stand.position.y), size);
+      final isSelected = selectedIds.contains(stand.id);
+      final color =
+          isSelected ? AppTheme.primaryBright : const Color(0xFFC9A877);
+      final legLen = (0.42 * ppm).clamp(10.0, 30.0);
+      final paint = Paint()
+        ..color = color
+        ..strokeWidth = isSelected ? 2.0 : 1.5
+        ..strokeCap = StrokeCap.round;
+      for (var i = 0; i < 3; i++) {
+        final a = -math.pi / 2 + i * 2 * math.pi / 3;
+        final end = Offset(
+            pos.dx + legLen * math.cos(a), pos.dy + legLen * math.sin(a));
+        canvas.drawLine(pos, end, paint);
+        canvas.drawCircle(
+            end, 1.8, Paint()..color = color..style = PaintingStyle.fill);
+      }
+      final hubR = (0.05 * ppm).clamp(3.0, 7.0);
+      canvas.drawCircle(
+          pos, hubR, Paint()..color = color..style = PaintingStyle.fill);
+      if (isSelected) {
+        canvas.drawCircle(
+          pos,
+          hubR + 4,
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2,
+        );
+      }
+      if (viewport.zoom > 0.7) {
+        _drawLabel(canvas, stand.type, pos + Offset(-legLen * 0.6, legLen + 2),
+            color: color.withValues(alpha: 0.85));
+      }
+    }
+  }
+
   void _paintFixtures(Canvas canvas, Size size, List<Fixture> fixtures) {
     // Сначала рисуем лучи (под иконками)
     for (final fixture in fixtures) {
@@ -735,81 +868,68 @@ class CanvasPainter extends CustomPainter {
     );
 
     final color = isSelected ? _fixtureSelectedColor : _fixtureColor;
-    final radius = (0.2 * viewport.pixelsPerMeter).clamp(7.0, 18.0);
+    final side = (0.34 * viewport.pixelsPerMeter).clamp(12.0, 26.0);
+    final panDeg = fixture.isMovingLight ? (fixture.pan ?? 0.0) : 0.0;
+    final beamRotRad = (fixture.rotation + panDeg) * math.pi / 180;
 
-    // Внешний круг
-    canvas.drawCircle(
-      screenPos,
-      radius,
+    // Символ прибора сверху: квадратный корпус, линза спереди, шторки
+    // (barn doors) раскрыты вперёд, скоба сзади. Квадрат (не круг) —
+    // прибор с первого взгляда отличим от актёра-эллипса и стойки-треноги.
+    canvas.save();
+    canvas.translate(screenPos.dx, screenPos.dy);
+    canvas.rotate(-beamRotRad);
+    final body = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+          center: Offset.zero, width: side, height: side * 0.92),
+      const Radius.circular(3),
+    );
+    canvas.drawRRect(
+      body,
       Paint()
-        ..color = color.withValues(alpha: 0.25)
+        ..color = color.withValues(alpha: isSelected ? 0.4 : 0.28)
         ..style = PaintingStyle.fill,
     );
-    canvas.drawCircle(
-      screenPos,
-      radius,
+    canvas.drawRRect(
+      body,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = isSelected ? 2.0 : 1.5,
     );
+    // Линза
+    final lensC = Offset(side * 0.16, 0);
+    canvas.drawCircle(
+      lensC,
+      side * 0.27,
+      Paint()
+        ..color = color.withValues(alpha: 0.9)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawCircle(
+      lensC,
+      side * 0.27,
+      Paint()
+        ..color = const Color(0xFF171512)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
+    );
+    // Шторки и задняя скоба
+    final doorPaint = Paint()
+      ..color = color
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(side / 2, -side * 0.3),
+        Offset(side / 2 + side * 0.24, -side * 0.52), doorPaint);
+    canvas.drawLine(Offset(side / 2, side * 0.3),
+        Offset(side / 2 + side * 0.24, side * 0.52), doorPaint);
+    canvas.drawLine(
+        Offset(-side / 2, 0), Offset(-side / 2 - side * 0.2, 0), doorPaint);
+    canvas.restore();
 
-    if (fixture.isMovingLight) {
-      // Движущийся прибор: дополнительное кольцо для обозначения головы (Req 68.3)
-      canvas.drawCircle(
-        screenPos,
-        radius * 0.55,
-        Paint()
-          ..color = color.withValues(alpha: 0.5)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.0,
-      );
-
-      // Направление луча по pan (относительно базового rotation)
-      final panDeg = fixture.pan ?? 0.0;
-      final beamRotRad = (fixture.rotation + panDeg) * math.pi / 180;
-      final arrowEnd = Offset(
-        screenPos.dx + radius * 1.8 * math.cos(beamRotRad),
-        screenPos.dy - radius * 1.8 * math.sin(beamRotRad),
-      );
-      canvas.drawLine(
-          screenPos,
-          arrowEnd,
-          Paint()
-            ..color = color
-            ..strokeWidth = 2.0
-            ..strokeCap = StrokeCap.round);
-
-      // Маленькая метка "ML" для идентификации движущегося прибора
-      if (viewport.zoom > 0.8) {
-        _drawLabel(canvas, 'ML', screenPos + Offset(radius + 2, -radius - 2),
-            color: color.withValues(alpha: 0.7));
-      }
-    } else {
-      // Обычный прибор: крестик внутри (символ прибора)
-      final cr = radius * 0.5;
-      final linePaint = Paint()
-        ..color = color
-        ..strokeWidth = 1.5
-        ..strokeCap = StrokeCap.round;
-      canvas.drawLine(
-          screenPos + Offset(-cr, 0), screenPos + Offset(cr, 0), linePaint);
-      canvas.drawLine(
-          screenPos + Offset(0, -cr), screenPos + Offset(0, cr), linePaint);
-
-      // Стрелка направления
-      final rotRad = fixture.rotation * math.pi / 180;
-      final arrowEnd = Offset(
-        screenPos.dx + radius * 1.8 * math.cos(rotRad),
-        screenPos.dy - radius * 1.8 * math.sin(rotRad),
-      );
-      canvas.drawLine(
-          screenPos,
-          arrowEnd,
-          Paint()
-            ..color = color
-            ..strokeWidth = 2.0
-            ..strokeCap = StrokeCap.round);
+    if (fixture.isMovingLight && viewport.zoom > 0.8) {
+      _drawLabel(canvas, 'ML',
+          screenPos + Offset(side / 2 + 2, -side / 2 - 2),
+          color: color.withValues(alpha: 0.7));
     }
 
     // Подпись модели
@@ -817,7 +937,7 @@ class CanvasPainter extends CustomPainter {
       _drawLabel(
         canvas,
         fixture.model,
-        screenPos + Offset(-radius, radius + 2),
+        screenPos + Offset(-side / 2, side * 0.46 + 2),
         color: color,
       );
     }
@@ -918,40 +1038,70 @@ class CanvasPainter extends CustomPainter {
     );
 
     final color = isSelected ? _actorSelectedColor : _actorColor;
-    final radius = (0.25 * viewport.pixelsPerMeter).clamp(8.0, 24.0);
+    final ppm = viewport.pixelsPerMeter;
+    final radius = (0.25 * ppm).clamp(8.0, 24.0);
+    final angleRad = (pose?.rotation ?? actor.rotation) * math.pi / 180;
 
-    // Тело — круг
-    canvas.drawCircle(
-      screenPos,
-      radius,
+    // Символ актёра сверху: плечи (эллипс поперёк взгляда) + голова-кружок
+    // спереди + короткий тик взгляда. Не путать с квадратным прибором.
+    if (isSelected) {
+      canvas.drawCircle(
+        screenPos,
+        radius * 1.45,
+        Paint()
+          ..color = AppTheme.primary.withValues(alpha: 0.35)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2,
+      );
+    }
+    canvas.save();
+    canvas.translate(screenPos.dx, screenPos.dy);
+    canvas.rotate(-angleRad);
+    final shoulderW = (0.46 * ppm).clamp(13.0, 30.0);
+    final shoulderD = (0.27 * ppm).clamp(8.0, 19.0);
+    final shoulders =
+        Rect.fromCenter(center: Offset.zero, width: shoulderW, height: shoulderD);
+    canvas.drawOval(
+      shoulders,
       Paint()
         ..color = color.withValues(alpha: 0.3)
         ..style = PaintingStyle.fill,
     );
-    canvas.drawCircle(
-      screenPos,
-      radius,
+    canvas.drawOval(
+      shoulders,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = isSelected ? 2.0 : 1.5,
     );
-
-    // Стрелка направления взгляда
-    final angleRad = (pose?.rotation ?? actor.rotation) * math.pi / 180;
-    final arrowLen = radius * 1.5;
-    final arrowEnd = Offset(
-      screenPos.dx + arrowLen * math.cos(angleRad),
-      screenPos.dy - arrowLen * math.sin(angleRad),
+    // Голова — кружок по центру плеч, чуть вперёд по взгляду.
+    final headR = (0.105 * ppm).clamp(4.5, 10.0);
+    final headC = Offset(shoulderW * 0.16, 0);
+    canvas.drawCircle(
+      headC,
+      headR,
+      Paint()
+        ..color = color.withValues(alpha: 0.95)
+        ..style = PaintingStyle.fill,
     );
+    canvas.drawCircle(
+      headC,
+      headR,
+      Paint()
+        ..color = const Color(0xFF171512)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.0,
+    );
+    // Тик взгляда от головы вперёд.
     canvas.drawLine(
-      screenPos,
-      arrowEnd,
+      Offset(headC.dx + headR * 0.8, 0),
+      Offset(headC.dx + headR + 5, 0),
       Paint()
         ..color = color
         ..strokeWidth = 2.0
         ..strokeCap = StrokeCap.round,
     );
+    canvas.restore();
 
     // Имя актёра
     if (viewport.zoom > 0.4) {
@@ -961,11 +1111,11 @@ class CanvasPainter extends CustomPainter {
         screenPos + Offset(-radius, radius + 2),
         color: color,
       );
-      // Облачко активной реплики над актёром (R5).
+      // Облачко активной реплики над актёром (R5): тёмное стекло с золотой каймой.
       final replicaText = actorReplicaLabels[actor.id];
       if (replicaText != null && replicaText.isNotEmpty) {
         final tp = _getCachedTextPainter(
-            replicaText, const Color(0xFF17202A), 11);
+            replicaText, const Color(0xFFF0EAD8), 11);
         final w = tp.width + 12;
         final h = tp.height + 8;
         final rect = RRect.fromRectAndRadius(
@@ -978,11 +1128,15 @@ class CanvasPainter extends CustomPainter {
         canvas.drawRRect(
             rect,
             Paint()
-              ..color = Colors.white.withValues(alpha: 0.92)
+              ..color = const Color(0xF226282E)
               ..style = PaintingStyle.fill);
-        tp.paint(
-            canvas,
-            Offset(rect.left + 6, rect.top + 4));
+        canvas.drawRRect(
+            rect,
+            Paint()
+              ..color = const Color(0xFF6B5A33)
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1.0);
+        tp.paint(canvas, Offset(rect.left + 6, rect.top + 4));
       }
     }
   }
@@ -1069,25 +1223,57 @@ class CanvasPainter extends CustomPainter {
     final color = isSelected ? _cameraSelectedColor : _cameraColor;
     final bodySize = (0.2 * viewport.pixelsPerMeter).clamp(8.0, 20.0);
 
-    // Корпус камеры — прямоугольник
+    // Корпус камеры повёрнут по yaw: прямоугольник + объектив-трапеция
+    // спереди и видоискатель сзади сверху.
+    final rotRadCam = camera.rotation * math.pi / 180;
+    canvas.save();
+    canvas.translate(screenPos.dx, screenPos.dy);
+    canvas.rotate(-rotRadCam);
     final rect = Rect.fromCenter(
-      center: screenPos,
+      center: Offset.zero,
       width: bodySize * 2,
       height: bodySize * 1.4,
     );
+    final bodyRRect = RRect.fromRectAndRadius(rect, const Radius.circular(3));
     canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(3)),
+      bodyRRect,
       Paint()
         ..color = color.withValues(alpha: 0.3)
         ..style = PaintingStyle.fill,
     );
     canvas.drawRRect(
-      RRect.fromRectAndRadius(rect, const Radius.circular(3)),
+      bodyRRect,
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
         ..strokeWidth = isSelected ? 2.0 : 1.5,
     );
+    final lens = Path()
+      ..moveTo(bodySize, -bodySize * 0.42)
+      ..lineTo(bodySize * 1.4, 0)
+      ..lineTo(bodySize, bodySize * 0.42)
+      ..close();
+    canvas.drawPath(
+      lens,
+      Paint()
+        ..color = color.withValues(alpha: 0.45)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.drawPath(
+      lens,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(-bodySize * 0.55, -bodySize * 0.95, bodySize * 0.6,
+          bodySize * 0.3),
+      Paint()
+        ..color = color.withValues(alpha: 0.7)
+        ..style = PaintingStyle.fill,
+    );
+    canvas.restore();
 
     // Конус FOV
     final fovRad = camera.fieldOfView * math.pi / 180;
