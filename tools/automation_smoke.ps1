@@ -102,7 +102,7 @@ try {
     }
 
     # GLB каталога в чистой сцене кухни (до импорта: захват со штатной камерой кадра)
-    $placed = Call 'placeCatalog' @{ stem = '03_fresnel' }
+    $placed = Call 'placeCatalog' @{ stem = '03_fresnel'; x = 1.5; y = 1.0 }
     Check 'placeCatalog fresnel' ($placed.ok -eq $true -and $placed.placed -eq '03_fresnel') "error=$($placed.error)"
     Start-Sleep -Seconds 6
     $frame2 = Call 'captureFrame' @{ shotId = $opened.currentShotId; time = 1.0; width = 640; height = 360; path = "$outDir\catalog3d.png" }

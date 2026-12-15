@@ -281,7 +281,11 @@ class AutomationServer {
           throw StateError('Модель каталога не найдена: $stem');
         }
         final scene = _ref.read(sceneControllerProvider);
-        final pos = nextSetupPosition(scene);
+        final autoPos = nextSetupPosition(scene);
+        final pos = Point(
+          (args['x'] as num?)?.toDouble() ?? autoPos.x,
+          (args['y'] as num?)?.toDouble() ?? autoPos.y,
+        );
         _ref.read(undoManagerProvider.notifier).recordAction(scene);
         if (entry.category == 'stands') {
           final minH = (entry.minHeightMm ?? 800) / 1000;
