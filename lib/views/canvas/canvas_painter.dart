@@ -83,6 +83,10 @@ class CanvasPainter extends CustomPainter {
   /// Шаг мелкой сетки, м (R7, настройка сцены).
   final double gridStepM;
 
+  /// Эффективная мощность приборов по LightKey текущего кадра (Фаза 4):
+  /// id прибора → мощность 0..1. Нет ключа — статичная мощность прибора.
+  final Map<String, double> lightLevels;
+
   const CanvasPainter({
     required this.viewport,
     this.scene,
@@ -102,6 +106,7 @@ class CanvasPainter extends CustomPainter {
     this.actorReplicaLabels = const {},
     this.showGrid = true,
     this.gridStepM = 0.1,
+    this.lightLevels = const {},
   });
 
   // ── Цвета ──────────────────────────────────────────────────────────────────
@@ -612,6 +617,7 @@ class CanvasPainter extends CustomPainter {
   /// - Угол конуса берётся из zoomAngle (Req 68.4).
   /// - При отсутствии pan/zoomAngle — стандартное поведение.
   void _paintLightRays(Canvas canvas, Size size, Fixture fixture) {
+    final effPower = lightLevels[fixture.id] ?? fixture.power;
     final screenPos = viewport.worldToScreen(
       Offset(fixture.position.x, fixture.position.y),
       size,
@@ -652,15 +658,15 @@ class CanvasPainter extends CustomPainter {
 
       // Внешний конус (field angle) — более прозрачный
       _drawLightCone(canvas, screenPos, rotRad, fieldHalf, rayLength,
-          rayColor.withValues(alpha: 0.10 * fixture.power));
+          rayColor.withValues(alpha: 0.10 * effPower));
 
       // Внутренний конус (beam angle) — более яркий
       _drawLightCone(canvas, screenPos, rotRad, beamHalf, rayLength,
-          rayColor.withValues(alpha: 0.25 * fixture.power));
+          rayColor.withValues(alpha: 0.25 * effPower));
 
       // Линия осевого направления луча для наглядности
       _drawBeamAxis(canvas, screenPos, rotRad, rayLength,
-          rayColor.withValues(alpha: 0.40 * fixture.power));
+          rayColor.withValues(alpha: 0.40 * effPower));
     } else {
       // ── Обычный прибор ───────────────────────────────────────────────────
       final rotRad = fixture.rotation * math.pi / 180;
@@ -669,11 +675,11 @@ class CanvasPainter extends CustomPainter {
 
       // Внешний конус (field angle)
       _drawLightCone(canvas, screenPos, rotRad, fieldHalf, rayLength,
-          rayColor.withValues(alpha: 0.08 * fixture.power));
+          rayColor.withValues(alpha: 0.08 * effPower));
 
       // Внутренний конус (beam angle)
       _drawLightCone(canvas, screenPos, rotRad, beamHalf, rayLength,
-          rayColor.withValues(alpha: 0.18 * fixture.power));
+          rayColor.withValues(alpha: 0.18 * effPower));
     }
   }
 
@@ -1909,6 +1915,9 @@ class CanvasPainter extends CustomPainter {
         oldDelegate.activeFloorId != activeFloorId ||
         oldDelegate.activeMeasurementTool != activeMeasurementTool ||
         oldDelegate.sketchPath != sketchPath ||
-        oldDelegate.hoveredNoteId != hoveredNoteId;
+        oldDelegate.hoveredNoteId != hoveredNoteId ||
+        oldDelegate.lightLevels.length != lightLevels.length ||
+        lightLevels.entries
+            .any((e) => oldDelegate.lightLevels[e.key] != e.value);
   }
 }

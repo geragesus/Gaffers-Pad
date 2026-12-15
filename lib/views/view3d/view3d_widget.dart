@@ -18,6 +18,7 @@ import '../../services/scene_controller.dart';
 import '../../services/shot_controller.dart';
 import '../../services/fly_state.dart';
 import '../../services/actor_animation.dart';
+import '../../services/light_delta_service.dart';
 import '../../services/mise_playback.dart';
 import '../../services/occlusion.dart';
 import '../../models/scene_objects/actor_path.dart';
@@ -751,9 +752,31 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       await _controller.executeScript(
           'window.__gaffer3d && window.__gaffer3d.setScene($json);');
       _sendActorPoses(ref.read(misePlaybackProvider).time);
+      _sendLightLevels(ref.read(misePlaybackProvider).time);
       _sendOcclusion();
       _maybeCaptureThumbnail();
     } catch (_) {}
+  }
+
+  /// Уровни света по LightKey кадра на момент [t] → JS (Фаза 4, шаг 12):
+  /// мощность и CCT каждого прибора интерполируются по ключам кадра.
+  void _sendLightLevels(double t) {
+    if (!_ready) return;
+    final structure = ref.read(shotControllerProvider);
+    final shot =
+        shotAtGlobalTime(structure.currentScene?.shots ?? const [], t) ??
+            structure.currentShot;
+    if (shot == null) return;
+    final scene = ref.read(sceneControllerProvider);
+    final levels = computeEffectiveLightLevels(
+        shot.lightKeys, scene.fixtures, t - shot.miseStart);
+    final payload = jsonEncode([
+      for (final e in levels) {'id': e.id, 'power': e.power, 'cct': e.cct},
+    ]);
+    _controller
+        .executeScript(
+            'window.__gaffer3d && window.__gaffer3d.setLightLevels($payload);')
+        .catchError((_) {});
   }
 
   /// Миниатюра текущего кадра в ленту раскадровки (Шаг 6): если сигнатура
@@ -827,6 +850,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     ref.listen(misePlaybackProvider, (prev, next) {
       if (!_ready || next.time == prev?.time) return;
       _sendActorPoses(next.time);
+      _sendLightLevels(next.time);
       _controller
           .executeScript(
               'window.__gaffer3d && window.__gaffer3d.setPlaybackTime(${next.time});')

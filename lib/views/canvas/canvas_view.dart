@@ -32,12 +32,14 @@ import '../../models/scene_objects/furniture.dart';
 import '../../models/scene_objects/opening.dart';
 import '../../models/scene_objects/wall.dart';
 import '../../models/project/camera_point.dart';
+import '../../models/project/shot.dart';
 import '../../models/geometry/point.dart';
 import '../../models/geometry/point3d.dart';
 import '../../models/scene_objects/actor_path.dart';
 import '../../services/fly_state.dart';
 import '../../services/mise_playback.dart';
 import '../../services/shot_controller.dart';
+import '../../services/light_delta_service.dart';
 import '../app_section.dart';
 import 'canvas_painter.dart';
 import 'canvas_state.dart';
@@ -246,6 +248,24 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
         }
       }
     }
+
+    // Уровни света по LightKey текущего кадра на время ползунка (Фаза 4):
+    // яркость конусов на плане следует ключам анимации света.
+    final lightStructure = ref.watch(shotControllerProvider);
+    final lightShot =
+        shotAtGlobalTime(lightStructure.currentScene?.shots ?? const [],
+                playback.time) ??
+            lightStructure.currentShot;
+    final lightLevels = lightShot == null
+        ? const <String, double>{}
+        : {
+            for (final e in computeEffectiveLightLevels(
+              lightShot.lightKeys,
+              scene.fixtures,
+              playback.time - lightShot.miseStart,
+            ))
+              e.id: e.power,
+          };
 
     // Загружаем фоновое изображение при изменении пути
     _loadBackgroundImageIfNeeded(scene.backgroundImagePath);
@@ -626,6 +646,7 @@ class _CanvasViewState extends ConsumerState<CanvasView> {
                     actorReplicaLabels: actorReplicaLabels,
                     showGrid: scene.showGrid,
                     gridStepM: scene.snapStepM,
+                    lightLevels: lightLevels,
                   ),
                   child: const SizedBox.expand(),
                 ),

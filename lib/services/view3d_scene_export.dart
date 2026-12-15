@@ -88,6 +88,7 @@ Map<String, dynamic> exportSceneFor3D(
           'tilt': f.tilt,
           'zoomAngle': f.zoomAngle,
           'power': f.power,
+          'cct': f.photometricData.colorTemperature,
           'lumens': f.photometricData.lumens,
           'castShadow': f.castShadow,
         },

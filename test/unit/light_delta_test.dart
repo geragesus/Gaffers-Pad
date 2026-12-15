@@ -5,6 +5,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gaffers_pad/models/project/light_key.dart';
 import 'package:gaffers_pad/models/scene_objects/fixture.dart';
 import 'package:gaffers_pad/services/light_delta_service.dart';
 import 'package:gaffers_pad/services/scene_controller.dart';
@@ -101,6 +102,27 @@ void main() {
     test('одинаковые схемы — пустая дельта', () {
       final base = [_fixture('f1', 'Base')];
       expect(lightDeltaIsEmpty(computeLightDelta(base, base)), isTrue);
+    });
+  });
+
+  group('уровни проигрывания (4.2)', () {
+    test('интерполяция мощности и CCT по ключам, база без ключей', () {
+      final f = _fixture('f1', 'Base', power: 0.8);
+      const keys = [
+        LightKey(fixtureId: 'f1', time: 0, power: 0, colorTemperature: 2800),
+        LightKey(fixtureId: 'f1', time: 10, power: 1, colorTemperature: 5600),
+      ];
+      final mid = computeEffectiveLightLevels(keys, [f], 5).single;
+      expect(mid.power, closeTo(0.5, 0.001));
+      expect(mid.cct, 4200);
+
+      final noKeys = computeEffectiveLightLevels(const [], [f], 5).single;
+      expect(noKeys.power, 0.8);
+      expect(noKeys.cct, 3200);
+
+      final clamped = computeEffectiveLightLevels(keys, [f], 99).single;
+      expect(clamped.power, 1.0);
+      expect(clamped.cct, 5600);
     });
   });
 

@@ -7,8 +7,26 @@
 /// выполняет ShotController (один шаг undo на операцию).
 library;
 
+import '../models/project/light_key.dart';
 import '../models/scene_objects/fixture.dart';
 import 'project_migration.dart';
+
+/// Эффективные уровни приборов в локальном времени кадра с учётом LightKey
+/// (Фаза 4, шаг 12): мощность и CCT по ключам, иначе — параметры прибора.
+List<({String id, double power, int cct})> computeEffectiveLightLevels(
+  List<LightKey> keys,
+  List<Fixture> fixtures,
+  double tLocal,
+) =>
+    [
+      for (final f in fixtures)
+        (
+          id: f.id,
+          power: lightPowerAt(keys, f.id, tLocal) ?? f.power,
+          cct: lightCctAt(keys, f.id, tLocal) ??
+              f.photometricData.colorTemperature,
+        ),
+    ];
 
 /// Дельта между базовой схемой и схемой кадра (по id приборов).
 Map<String, dynamic> computeLightDelta(

@@ -34,6 +34,9 @@ class SplitCanvasPainter extends CustomPainter {
   /// Сторона панели — влияет на логику подсветки
   final bool isLeft;
 
+  /// Уровни света по LightKey (Фаза 4) — пробрасываются в базовый painter.
+  final Map<String, double> lightLevels;
+
   const SplitCanvasPainter({
     required this.viewport,
     required this.scene,
@@ -41,6 +44,7 @@ class SplitCanvasPainter extends CustomPainter {
     this.differences,
     this.showDifferences = true,
     this.isLeft = true,
+    this.lightLevels = const {},
   });
 
   @override
@@ -50,6 +54,7 @@ class SplitCanvasPainter extends CustomPainter {
       viewport: viewport,
       scene: scene,
       backgroundImage: backgroundImage,
+      lightLevels: lightLevels,
     );
     basePainter.paint(canvas, size);
 

@@ -94,6 +94,8 @@ ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
 const grid = new THREE.GridHelper(20,20,0x555b63,0x43464c); grid.position.y = 0.01; scene.add(grid);
 
 const dyn = new THREE.Group(); scene.add(dyn);
+// Spot-источники по id прибора — для LightKey (Фаза 4, шаг 12): живые уровни.
+const fixtureLights = new Map();
 const heavy = new THREE.Group(); scene.add(heavy);
 const camPathGroup = new THREE.Group(); scene.add(camPathGroup);
 const bubbleGroup = new THREE.Group(); scene.add(bubbleGroup);
@@ -221,7 +223,11 @@ function buildFixture(f,selected,castShadow=true){
   const lumens = typeof f.lumens === 'number' && f.lumens > 0 ? f.lumens : 5500;
   const power01 = Math.max(0, Math.min(1, typeof f.power === 'number' ? f.power : 1));
   const spotIntensity = Math.min(250, (lumens / 100) * power01);
-  const spot = new THREE.SpotLight(0xffd9a0, spotIntensity, 18, THREE.MathUtils.degToRad(Math.max(10,Math.min(80,(f.zoomAngle||28)))), 0.5, 1.2);
+  const spotColor = (typeof f.cct==='number' && f.cct>0) ? kelvinToHex(f.cct) : 0xffd9a0;
+  const spot = new THREE.SpotLight(spotColor, spotIntensity, 18, THREE.MathUtils.degToRad(Math.max(10,Math.min(80,(f.zoomAngle||28)))), 0.5, 1.2);
+  spot.userData.baseIntensity = spotIntensity;
+  spot.userData.fixturePower = power01;
+  fixtureLights.set(f.id, spot);
   spot.position.set(0,headH,0); spot.castShadow=castShadow;
   spot.shadow.mapSize.set(shadowMapSize,shadowMapSize); spot.shadow.bias=-0.0004; spot.shadow.normalBias=0.02;
   if(castShadow){
@@ -486,6 +492,7 @@ function setScene(data){
   lastPaths = data.actorPaths||[];
   actorGroups.clear();
   wallGroups.clear();
+  fixtureLights.clear();
   clearGroup(dyn);
   const wallById = new Map((data.walls||[]).map(w=>[w.id,w]));
   for(const w of data.walls||[]) dyn.add(buildWall(w, selSet.has(w.id)));
@@ -1027,6 +1034,29 @@ function captureThumbnail(w,h,aspect){
   }catch(e){ post({type:'thumbnailError', message:String(e&&e.message||e)}); }
 }
 
-window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls, setCameraView, enterFly, exitFly, setFlyInfo, setFlySettings, setActorPoses, beginPlaceFurniture, cancelPlaceFurniture, captureThumbnail };
+// Цветовая температура (K) → sRGB hex (приближение Tanner Helland).
+function kelvinToHex(k){
+  const t = Math.max(1000, Math.min(40000, k)) / 100;
+  let r,g,b;
+  r = t<=66 ? 255 : Math.min(255, Math.max(0, 329.698727446*Math.pow(t-60,-0.1332047592)));
+  g = t<=66 ? Math.min(255, Math.max(0, 99.4708025861*Math.log(t)-161.1195681661))
+            : Math.min(255, Math.max(0, 288.1221695283*Math.pow(t-60,-0.0755148492)));
+  b = t>=66 ? 255 : (t<=19 ? 0 : Math.min(255, Math.max(0, 138.5177312231*Math.log(t-10)-305.0447927307)));
+  return (Math.round(r)<<16)|(Math.round(g)<<8)|Math.round(b);
+}
+// Живые уровни приборов по LightKey кадра (Фаза 4): list — [{id, power, cct}].
+function setLightLevels(list){
+  if(!Array.isArray(list)) return;
+  for(const e of list){
+    const spot = fixtureLights.get(e.id); if(!spot) continue;
+    const fp = spot.userData.fixturePower;
+    const eff = (typeof e.power==='number') ? Math.max(0, Math.min(1, e.power)) : fp;
+    const mult = fp>0.001 ? eff/fp : eff;
+    spot.intensity = spot.userData.baseIntensity * Math.max(0, Math.min(4, mult));
+    if(typeof e.cct==='number' && e.cct>0) spot.color.set(kelvinToHex(e.cct));
+  }
+}
+
+window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls, setCameraView, enterFly, exitFly, setFlyInfo, setFlySettings, setActorPoses, beginPlaceFurniture, cancelPlaceFurniture, captureThumbnail, setLightLevels };
 post({type:'ready'});
 </script></body></html>
