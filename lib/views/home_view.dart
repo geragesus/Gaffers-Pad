@@ -19,6 +19,8 @@ import '../services/script_assembly_service.dart';
 import '../services/shot_thumbnail_store.dart';
 import '../services/director_pdf_exporter.dart';
 import '../services/light_statement_service.dart';
+import '../services/animatic_service.dart';
+import 'dialogs/animatic_export_dialog.dart';
 import '../services/gel_service.dart';
 import '../services/calendar_exporter.dart';
 import '../services/dmx_patch_exporter.dart';
@@ -210,6 +212,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                       _exportDirectorPdf(context),
                                   onExportLightStatement: () =>
                                       _exportLightStatement(context),
+                                  onExportAnimatic: () =>
+                                      _openAnimaticDialog(context),
                                   onExportPlan: () => _printPlan(context),
                                   onExportTiled: () =>
                                       _printTiledPlan(context),
@@ -833,6 +837,14 @@ class _HomeViewState extends ConsumerState<HomeView> {
         _showError(context, 'Ошибка световой ведомости: $e');
       }
     }
+  }
+
+  Future<void> _openAnimaticDialog(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) =>
+          const AnimaticExportDialog(initialScope: AnimaticScope.project),
+    );
   }
 
   Future<void> _exportAnimation(BuildContext context) async {
@@ -4483,10 +4495,12 @@ class _ExportSectionView extends StatelessWidget {
   final VoidCallback onExportAnimation;
   final VoidCallback onExportDirectorPdf;
   final VoidCallback onExportLightStatement;
+  final VoidCallback onExportAnimatic;
 
   const _ExportSectionView({
     required this.onExportDirectorPdf,
     required this.onExportLightStatement,
+    required this.onExportAnimatic,
     required this.onExportPlan,
     required this.onExportTiled,
     required this.onExportDmx,
@@ -4541,7 +4555,8 @@ class _ExportSectionView extends StatelessWidget {
         row('Патч DMX', 'CSV / grandMA2 / grandMA3 XML / Excel.', onExportDmx),
         row('Список кадров (shot list)', 'Excel или PDF/album.', onExportShots),
         row('Расписание съёмок (.ics)', 'Календарный файл.', onExportCalendar),
-        row('Анимация (MP4)', 'Видеоролик через ffmpeg.', onExportAnimation),
+        row('Аниматик из камеры (MP4)', 'Клипы кадров из 3D: камера, движение актёров, свет по ключам. Нужен открытый 3D-вид в раскадровке.', onExportAnimatic),
+        row('Анимация плана (MP4)', 'План сверху по маршрутам актёров (прежний экспортёр).', onExportAnimation),
         const SizedBox(height: 8),
         const Text(
             'Если данных для документа не хватает, приложение покажет ошибку вместо пустого файла.',
