@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import 'scene_controller.dart';
 import 'selection_controller.dart';
+import 'timeline_keys.dart';
 import 'object_actions.dart';
 import 'tools/wall_tool.dart';
 import 'undo_manager.dart';
@@ -237,6 +238,11 @@ class AppKeyboardShortcuts extends ConsumerWidget {
       return KeyEventResult.handled;
     }
 
+    // ── F9: Easy Ease выбранных ключей таймлайна (AE) — приоритет над тяжёлым 3D ──
+    if (key == LogicalKeyboardKey.f9 && toggleEaseOnSelectedKeys(ref)) {
+      return KeyEventResult.handled;
+    }
+
     // ── F9: тяжёлая сцена в 3D-виде (когда фокус в Flutter; когда фокус
     // в WebView, F9 приходит через мост как heavyKey) ───────────────────
     if (key == LogicalKeyboardKey.f9 &&
@@ -311,14 +317,40 @@ class AppKeyboardShortcuts extends ConsumerWidget {
           return KeyEventResult.ignored;
         }
       }
+      // Ключи таймлайна удаляются раньше объектов (AE-семантика).
+      if (deleteSelectedTimelineKeys(ref)) {
+        return KeyEventResult.handled;
+      }
       _deleteSelected(ref);
       return KeyEventResult.handled;
     }
 
-    // ── Escape: снять выделение ───────────────────────────────────────────
+    // ── Escape: снять выделение (сначала ключи таймлайна) ──────────────────
     if (key == LogicalKeyboardKey.escape) {
+      if (ref.read(timelineKeySelectionProvider).isNotEmpty) {
+        ref.read(timelineKeySelectionProvider.notifier).state = const {};
+        return KeyEventResult.handled;
+      }
       ref.read(selectionControllerProvider.notifier).clearSelection();
       return KeyEventResult.handled;
+    }
+
+    // ── PageUp/PageDown: соседний ключ; Home/End: начало/конец (AE) ───────
+    if (!_isEditingText()) {
+      if (key == LogicalKeyboardKey.pageUp) {
+        if (jumpToNeighborKey(ref, -1)) return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.pageDown) {
+        if (jumpToNeighborKey(ref, 1)) return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.home) {
+        ref.read(misePlaybackProvider.notifier).seek(0);
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.end) {
+        ref.read(misePlaybackProvider.notifier).seek(timelineEndTime(ref));
+        return KeyEventResult.handled;
+      }
     }
 
     // ── Space: Play/Pause (в Мизансцене — таймлайн мизансцены) ────────────

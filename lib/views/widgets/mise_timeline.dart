@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
+
+import '../../models/project/camera_point.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard;
@@ -16,6 +18,7 @@ import '../../models/scene_state.dart';
 import '../../services/fly_state.dart';
 import '../../services/mise_playback.dart';
 import '../../services/selection_controller.dart';
+import '../../services/timeline_keys.dart';
 import '../../services/scene_controller.dart';
 import '../../services/shot_controller.dart';
 import '../../services/timeline_snap.dart';
@@ -63,12 +66,17 @@ class KeyDiamond extends StatelessWidget {
   /// Сущность ключа: 'actor' | 'camera' | 'light' (для тестов и семантики).
   final String kind;
 
+  /// Режим сегмента ('linear' | 'easeEnds' | 'smooth'): easeEnds — светлая
+  /// точка в центре, linear — тёмная, smooth — без точки (как в AE).
+  final String easeMode;
+
   const KeyDiamond({
     super.key,
     required this.size,
     required this.fill,
     this.selected = false,
     this.kind = '',
+    this.easeMode = '',
   });
 
   @override
@@ -77,25 +85,46 @@ class KeyDiamond extends StatelessWidget {
     return SizedBox(
       width: size,
       height: size,
-      child: Center(
-        child: Transform.rotate(
-          angle: math.pi / 4,
-          child: Container(
-            width: inner,
-            height: inner,
-            decoration: BoxDecoration(
-              color: fill,
-              borderRadius: BorderRadius.circular(1.5),
-              // Светлая кайма как у ключей AE: ромб читается на тёмной дорожке.
-              border: Border.all(
-                color: selected
-                    ? AppTheme.primaryBright
-                    : const Color(0xD9F0EAD8),
-                width: selected ? 2.0 : 1.4,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Transform.rotate(
+            angle: math.pi / 4,
+            child: Container(
+              width: inner,
+              height: inner,
+              decoration: BoxDecoration(
+                color: fill,
+                borderRadius: BorderRadius.circular(1.5),
+                // Светлая кайма как у ключей AE: ромб читается на тёмной дорожке.
+                border: Border.all(
+                  color: selected
+                      ? AppTheme.primaryBright
+                      : const Color(0xD9F0EAD8),
+                  width: selected ? 2.0 : 1.4,
+                ),
               ),
             ),
           ),
-        ),
+          if (easeMode == 'easeEnds')
+            Container(
+              width: 4,
+              height: 4,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFFFBF2),
+                shape: BoxShape.circle,
+              ),
+            )
+          else if (easeMode == 'linear')
+            Container(
+              width: 3.5,
+              height: 3.5,
+              decoration: const BoxDecoration(
+                color: Color(0xFF171512),
+                shape: BoxShape.circle,
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -156,6 +185,10 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
   Duration _lastTick = Duration.zero;
   String? _dragCamPointId;
   double? _dragCamTime;
+  String? _dragActorPointId;
+  double? _dragActorTime;
+  PathPoint? _clipActorPoint;
+  CameraPoint? _clipCamPoint;
   String? _dragShotId;
   double _dragShotDelta = 0;
   String? _resizeShotId;
@@ -255,6 +288,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
     // актёры с активностью внутри окна кадра (остальные строки свёрнуты).
     final actorRows =
         widget.shotWindow == null ? visibleActorIdx.length : 0;
+    final keySel = ref.watch(timelineKeySelectionProvider);
 
     const palette = [
       Color(0xFFE5534B),
@@ -1016,7 +1050,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                             xForTime,
                             view.length,
                             trackWidth,
-                            fps: sceneFps.toDouble()),
+                            fps: sceneFps.toDouble(),
+                            selectedKeys: keySel),
                       // Дорожка камеры текущего кадра: точки тянутся по времени (Шаг 5)
                       if (!widget.miseOnly &&
                           currentShot != null &&
@@ -1042,6 +1077,34 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                             top: 44 + actorRows * 26,
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                if (HardwareKeyboard.instance.isShiftPressed) {
+                                  final current = ref.read(
+                                      timelineKeySelectionProvider);
+                                  final k = camKeyId(point.id);
+                                  final updated = {...current};
+                                  if (updated.contains(k)) {
+                                    updated.remove(k);
+                                  } else {
+                                    updated.add(k);
+                                  }
+                                  ref
+                                      .read(timelineKeySelectionProvider
+                                          .notifier)
+                                      .state = updated;
+                                  return;
+                                }
+                                ref
+                                    .read(timelineKeySelectionProvider
+                                        .notifier)
+                                    .state = {camKeyId(point.id)};
+                                ref
+                                    .read(misePlaybackProvider.notifier)
+                                    .seek(
+                                        currentShot.miseStart + point.time);
+                              },
+                              onSecondaryTapDown: (d) => _showCamPointMenu(
+                                  d.globalPosition, currentShot, point),
                               onPanStart: (_) {
                                 setState(() {
                                   _dragCamPointId = point.id;
@@ -1098,10 +1161,13 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                               child: Tooltip(
                                 message:
                                     'Точка камеры ${_fmt(point.time)} — тянуть по времени',
-                                child: const KeyDiamond(
+                                child: KeyDiamond(
                                     size: 17,
                                     kind: 'camera',
-                                    fill: Color(0xFFFFB300)),
+                                    selected: keySel
+                                        .contains(camKeyId(point.id)),
+                                    easeMode: point.segmentMode,
+                                    fill: const Color(0xFFFFB300)),
                               ),
                             ),
                           ),
@@ -1494,6 +1560,122 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
     );
   }
 
+  /// Контекстное меню ключа маршрута (AE-стиль): Ease, копировать/вставить, удалить.
+  Future<void> _showActorPointMenu(
+      Offset pos, dynamic actor, PathPoint point) async {
+    final isEase = point.segmentMode == actorSegmentEaseEnds;
+    final action = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx + 1, pos.dy + 1),
+      items: [
+        PopupMenuItem(
+          value: 'ease',
+          child: Text(isEase
+              ? 'Линейно (убрать лёгкость)'
+              : 'Лёгкий вход/выход (F9)'),
+        ),
+        const PopupMenuItem(value: 'copy', child: Text('Копировать ключ')),
+        if (_clipActorPoint != null)
+          const PopupMenuItem(value: 'paste', child: Text('Вставить ключ на курсор')),
+        const PopupMenuItem(value: 'delete', child: Text('Удалить ключ')),
+      ],
+    );
+    if (!mounted || action == null) return;
+    final sceneNow = ref.read(sceneControllerProvider);
+    final cur = sceneNow.pathForActor(actor.id);
+    if (cur == null) return;
+    if (action == 'copy') {
+      setState(() => _clipActorPoint = point);
+      return;
+    }
+    ref.read(undoManagerProvider.notifier).recordAction(sceneNow);
+    ref.read(sceneControllerProvider.notifier).update((s) {
+      final c = s.pathForActor(actor.id);
+      if (c == null) return s;
+      final pts = switch (action) {
+        'ease' => [
+            for (final p in c.points)
+              p.id == point.id
+                  ? p.copyWith(
+                      segmentMode: isEase
+                          ? actorSegmentLinear
+                          : actorSegmentEaseEnds)
+                  : p,
+          ],
+        'delete' => [for (final p in c.points) if (p.id != point.id) p],
+        'paste' => _clipActorPoint == null
+            ? c.points
+            : ([
+                ...c.points,
+                _clipActorPoint!.copyWith(
+                    id: newKeyId(),
+                    time: ref.read(misePlaybackProvider).time),
+              ]..sort((a, b) => a.time.compareTo(b.time))),
+        _ => c.points,
+      };
+      return s.upsertActorPath(ActorPath(actorId: actor.id, points: pts));
+    });
+  }
+
+  /// Контекстное меню ключа камеры: Ease, копировать/вставить, удалить.
+  Future<void> _showCamPointMenu(
+      Offset pos, Shot shot, CameraPoint point) async {
+    final isEase = point.segmentMode == camSegmentEaseEnds;
+    final action = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(pos.dx, pos.dy, pos.dx + 1, pos.dy + 1),
+      items: [
+        PopupMenuItem(
+          value: 'ease',
+          child: Text(isEase
+              ? 'Линейно (убрать лёгкость)'
+              : 'Лёгкий вход/выход (F9)'),
+        ),
+        const PopupMenuItem(value: 'copy', child: Text('Копировать ключ')),
+        if (_clipCamPoint != null)
+          const PopupMenuItem(value: 'paste', child: Text('Вставить ключ на курсор')),
+        const PopupMenuItem(value: 'delete', child: Text('Удалить ключ')),
+      ],
+    );
+    if (!mounted || action == null) return;
+    final ctrl = ref.read(shotControllerProvider.notifier);
+    if (action == 'copy') {
+      setState(() => _clipCamPoint = point);
+      return;
+    }
+    if (action == 'paste') {
+      final clip = _clipCamPoint;
+      if (clip == null) return;
+      final localT = (ref.read(misePlaybackProvider).time - shot.miseStart)
+          .clamp(0.0, shot.durationSeconds);
+      ctrl.updateShot(
+        shot.id,
+        (s) => s.copyWith(cameraPoints: [
+          ...s.cameraPoints,
+          clip.copyWith(id: newKeyId(), time: localT),
+        ]..sort((a, b) => a.time.compareTo(b.time))),
+      );
+      return;
+    }
+    ctrl.updateShot(
+      shot.id,
+      (s) {
+        final pts = <CameraPoint>[];
+        for (final p in s.cameraPoints) {
+          if (action == 'delete' && p.id == point.id) continue;
+          pts.add(
+            action == 'ease' && p.id == point.id
+                ? p.copyWith(
+                    segmentMode:
+                        isEase ? camSegmentLinear : camSegmentEaseEnds)
+                : p,
+          );
+        }
+        return s.copyWith(cameraPoints: pts);
+      },
+    );
+  }
+
   List<Widget> _actorTrack(
     dynamic scene,
     int actorIndex,
@@ -1502,6 +1684,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
     double duration,
     double trackWidth, {
     double fps = 24,
+    Set<String> selectedKeys = const {},
   }) {
     final actor = scene.actors[actorIndex];
     final path = scene.pathForActor(actor.id) as ActorPath?;
@@ -1622,12 +1805,33 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
       if (path != null)
         for (var pi = 0; pi < path.points.length; pi++)
           Positioned(
-            left: xForTime(path.points[pi].time) - 8,
+            left: xForTime(_dragActorPointId == path.points[pi].id &&
+                        _dragActorTime != null
+                    ? _dragActorTime!
+                    : path.points[pi].time) -
+                8,
             top: y + 4,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
                 final p = path.points[pi];
+                if (HardwareKeyboard.instance.isShiftPressed) {
+                  final current =
+                      ref.read(timelineKeySelectionProvider);
+                  final key = actorKeyId(p.id);
+                  final updated = {...current};
+                  if (updated.contains(key)) {
+                    updated.remove(key);
+                  } else {
+                    updated.add(key);
+                  }
+                  ref.read(timelineKeySelectionProvider.notifier).state =
+                      updated;
+                  return;
+                }
+                ref.read(timelineKeySelectionProvider.notifier).state = {
+                  actorKeyId(p.id)
+                };
                 ref.read(misePlaybackProvider.notifier).seek(p.time);
                 ref.read(selectionControllerProvider.notifier).selectOne(
                     SelectedObject(
@@ -1635,12 +1839,61 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                         type: SelectionType.pathPoint,
                         index: pi));
               },
+              onPanStart: (_) => setState(() {
+                _dragActorPointId = path.points[pi].id;
+                _dragActorTime = path.points[pi].time;
+              }),
+              onPanUpdate: (d) {
+                if (_dragActorPointId != path.points[pi].id) return;
+                final sortedTimes = path.points.map((e) => e.time).toList()
+                  ..sort();
+                final idx =
+                    sortedTimes.indexOf(path.points[pi].time);
+                final prevT = idx > 0 ? sortedTimes[idx - 1] : 0.0;
+                final nextT = idx >= 0 && idx < sortedTimes.length - 1
+                    ? sortedTimes[idx + 1]
+                    : 3600.0;
+                final lo = prevT + 0.001;
+                final hi = (nextT - 0.001).clamp(lo, 3600.0);
+                setState(() => _dragActorTime = (_dragActorTime! +
+                        d.delta.dx / trackWidth * duration)
+                    .clamp(lo, hi));
+              },
+              onPanEnd: (_) {
+                final pid = _dragActorPointId;
+                final t = _dragActorTime;
+                setState(() {
+                  _dragActorPointId = null;
+                  _dragActorTime = null;
+                });
+                if (pid == null || t == null) return;
+                final framed =
+                    _snap ? roundTimeToFrame(t, fps) : t;
+                if (framed == path.points[pi].time) return;
+                final before = ref.read(sceneControllerProvider);
+                ref.read(undoManagerProvider.notifier).recordAction(before);
+                ref.read(sceneControllerProvider.notifier).update((s) {
+                  final cur = s.pathForActor(actor.id);
+                  if (cur == null) return s;
+                  final pts = [
+                    for (final p in cur.points)
+                      p.id == pid ? p.copyWith(time: framed) : p,
+                  ]..sort((a, b) => a.time.compareTo(b.time));
+                  return s.upsertActorPath(
+                      ActorPath(actorId: actor.id, points: pts));
+                });
+              },
+              onSecondaryTapDown: (d) => _showActorPointMenu(
+                  d.globalPosition, actor, path.points[pi]),
               child: Tooltip(
                 message:
-                    'Точка маршрута ${_fmt(path.points[pi].time)} — клик: переход и выделение',
+                    'Точка маршрута ${_fmt(path.points[pi].time)} — тянуть по времени, Shift+клик — мультивыбор',
                 child: KeyDiamond(
                   size: 17,
                   kind: 'actor',
+                  selected:
+                      selectedKeys.contains(actorKeyId(path.points[pi].id)),
+                  easeMode: path.points[pi].segmentMode,
                   fill: path.points[pi].pauseAfter > 0 ? Colors.orange : color,
                 ),
               ),
