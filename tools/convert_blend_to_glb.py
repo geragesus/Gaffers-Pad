@@ -1,0 +1,64 @@
+"""Фаза B (PROMPT_RIG_BUILDER): конвертация rigged/*.blend из пака в GLB.
+
+Запуск: blender --background --python tools/convert_blend_to_glb.py -- <in.blend> <out.glb>
+Печатает JSON-отчёт: треугольники (оценённые модификаторы), world bbox в мм, объекты.
+Экспорт: GLB, метры, Y-вверх (стандарт glTF), модификаторы применены, скины не нужны
+(ползунки рига в приложении двигают узлы, а не кости Blender).
+"""
+
+import json
+import sys
+
+import bpy
+from mathutils import Vector
+
+argv = sys.argv[sys.argv.index("--") + 1 :]
+blend_path, glb_path = argv[0], argv[1]
+
+bpy.ops.wm.open_mainfile(filepath=blend_path)
+
+depsgraph = bpy.context.evaluated_depsgraph_get()
+triangles = 0
+min_v = Vector((float("inf"),) * 3)
+max_v = Vector((float("-inf"),) * 3)
+object_names = []
+
+for obj in bpy.data.objects:
+    object_names.append(obj.name)
+    if obj.type != "MESH":
+        continue
+    evaluated = obj.evaluated_get(depsgraph)
+    mesh = evaluated.to_mesh()
+    mesh.calc_loop_triangles()
+    triangles += len(mesh.loop_triangles)
+    for corner in evaluated.bound_box:
+        world = evaluated.matrix_world @ Vector(corner)
+        for i in range(3):
+            min_v[i] = min(min_v[i], world[i])
+            max_v[i] = max(max_v[i], world[i])
+    evaluated.to_mesh_clear()
+
+size_mm = [round((max_v[i] - min_v[i]) * 1000.0, 1) for i in range(3)]
+
+bpy.ops.export_scene.gltf(
+    filepath=glb_path,
+    export_format="GLB",
+    export_apply=True,
+    export_skins=False,
+    export_morph=False,
+    export_yup=True,
+)
+
+print(
+    "CONVERT_REPORT "
+    + json.dumps(
+        {
+            "blend": blend_path,
+            "glb": glb_path,
+            "triangles": triangles,
+            "bbox_mm": size_mm,
+            "objects": object_names,
+        },
+        ensure_ascii=False,
+    )
+)
