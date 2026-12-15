@@ -43,7 +43,9 @@ Future<String> _httpTransport({
     headers.forEach(req.headers.set);
     if (body != null) {
       req.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
-      req.write(body);
+      // Байты, а не write(String): кодировка sink неизменяема после создания
+      // запроса, а write по умолчанию пишет в latin1 и падает на кириллице.
+      req.add(utf8.encode(body));
     }
     final resp = await req.close();
     final text = await resp.transform(utf8.decoder).join();
@@ -72,16 +74,39 @@ class AiSettings {
 
   const AiSettings({required this.baseUrl, this.apiKey, this.model});
 
+  /// Модель по умолчанию для OpenRouter-пресета (проверено вживую 2026-12-15:
+  /// tool-вызовы работают, finish_reason=tool_calls).
+  static const String openRouterDefaultModel = 'meta/muse-ember-1.1:free';
+
   /// GP_LLM_BASE_URL / GP_LLM_API_KEY / GP_LLM_MODEL; без BASE_URL —
   /// локальный Strata (127.0.0.1:47831/v1, см. AI_LOG.md).
-  static AiSettings fromEnvironment() {
-    final env = Platform.environment;
+  /// Если задан только OPENROUTER_API_KEY — пресет OpenRouter с Muse Spark 1.1.
+  static AiSettings fromEnvironment() =>
+      resolve(Platform.environment);
+
+  /// Чистое разрешение настроек из карты окружения (тестируемо).
+  static AiSettings resolve(Map<String, String> env) {
+    String? pick(String key) {
+      final v = env[key]?.trim();
+      return (v == null || v.isEmpty) ? null : v;
+    }
+
+    final gpBase = pick('GP_LLM_BASE_URL');
+    final gpKey = pick('GP_LLM_API_KEY');
+    final gpModel = pick('GP_LLM_MODEL');
+    final orKey = pick('OPENROUTER_API_KEY');
+    if (gpBase == null && gpKey == null && gpModel == null && orKey != null) {
+      return AiSettings(
+        baseUrl: 'https://openrouter.ai/api/v1',
+        apiKey: orKey,
+        model: gpModel ?? openRouterDefaultModel,
+      );
+    }
     return AiSettings(
-      baseUrl: (env['GP_LLM_BASE_URL']?.trim().isNotEmpty ?? false)
-          ? env['GP_LLM_BASE_URL']!.trim().replaceFirst(RegExp(r'/$'), '')
-          : 'http://127.0.0.1:47831/v1',
-      apiKey: env['GP_LLM_API_KEY']?.trim(),
-      model: env['GP_LLM_MODEL']?.trim(),
+      baseUrl: (gpBase ?? 'http://127.0.0.1:47831/v1')
+          .replaceFirst(RegExp(r'/$'), ''),
+      apiKey: gpKey ?? orKey,
+      model: gpModel,
     );
   }
 
@@ -100,7 +125,12 @@ class AiChatMessage {
   final String? toolCallId;
   final String? name;
 
-  const AiChatMessage(this.role, this.content, {this.toolCallId, this.name});
+  /// Сырые tool_calls сырого ответа модели (для assistant-сообщений с вызовами):
+  /// без них провайдер не находит call_id у последующих tool-сообщений.
+  final List<dynamic>? toolCalls;
+
+  const AiChatMessage(this.role, this.content,
+      {this.toolCallId, this.name, this.toolCalls});
   const AiChatMessage.user(String text) : this('user', text);
   const AiChatMessage.assistant(String text) : this('assistant', text);
 
@@ -109,6 +139,7 @@ class AiChatMessage {
         'content': content,
         if (toolCallId != null) 'tool_call_id': toolCallId,
         if (name != null) 'name': name,
+        if (toolCalls != null) 'tool_calls': toolCalls,
       };
 }
 
@@ -305,6 +336,13 @@ class AiAgentService {
           }
         }
         shot ??= structure.currentShot;
+        // Фолбэки агента: первый кадр текущей сцены, затем первый в проекте.
+        shot ??= structure.currentScene?.shots.firstOrNull;
+        shot ??= structure.scenes
+            .where((s) => s.shots.isNotEmpty)
+            .firstOrNull
+            ?.shots
+            .firstOrNull;
         if (shot == null) {
           throw const AiException('Кадр не найден: в проекте нет кадров.');
         }
@@ -454,6 +492,7 @@ class AiAgentService {
       history.add(AiChatMessage(
         'assistant',
         msg['content']?.toString() ?? '',
+        toolCalls: toolCalls,
       ));
       for (final callRaw in toolCalls) {
         final call = (callRaw as Map).cast<String, dynamic>();

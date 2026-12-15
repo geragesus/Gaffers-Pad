@@ -3,6 +3,10 @@
 # (MoveWindow не активирует окно), управление — HTTP к AutomationServer,
 # скриншоты (RepaintBoundary) и PDF — в %TEMP%\gaffer-smoke.
 # Запускать после: flutter build windows --release
+# -LiveAi: живой ИИ через OpenRouter (meta/muse-ember-1.1:free); ключ читается
+# из ~/.local/share/kilo/auth.json (openrouter.key) только в env процесса.
+param([switch]$LiveAi)
+
 $ErrorActionPreference = 'Stop'
 $exe = 'F:\GaffersPad-windows\build\windows\x64\runner\Release\gaffers_pad.exe'
 $kitchen = 'F:\GaffersPad-windows\docs\examples\kitchen-example.gpd'
@@ -13,6 +17,13 @@ $portFile = Join-Path $env:TEMP 'gafferspad_automation.json'
 if (Test-Path $portFile) { Remove-Item $portFile }
 
 $env:GAFFER_AUTOMATION = '1'
+if ($LiveAi) {
+    $auth = Get-Content (Join-Path $env:USERPROFILE '.local\share\kilo\auth.json') -Raw | ConvertFrom-Json
+    $env:GP_LLM_API_KEY = $auth.openrouter.key
+    $env:GP_LLM_BASE_URL = 'https://openrouter.ai/api/v1'
+    $env:GP_LLM_MODEL = 'meta/muse-ember-1.1:free'
+    Write-Host 'LiveAi: OpenRouter Muse Spark 1.1 (key from kilo auth.json, env only)'
+}
 $proc = Start-Process -FilePath $exe -PassThru
 $failures = 0
 
@@ -60,7 +71,7 @@ try {
 
     function Call($name, $actionArgs) {
         $body = @{ name = $name; args = $actionArgs } | ConvertTo-Json -Depth 5
-        Invoke-RestMethod -Method Post -Uri "$base/action" -ContentType 'application/json' -Body $body
+        Invoke-RestMethod -Method Post -Uri "$base/action" -ContentType 'application/json' -Body $body -TimeoutSec 600
     }
 
     $status = Invoke-RestMethod -Uri "$base/status"
@@ -104,6 +115,13 @@ try {
     Start-Sleep -Milliseconds 800
     Call 'screenshot' @{ path = "$outDir\export.png" } | Out-Null
     Check 'screenshot export' ((Test-Path "$outDir\export.png") -and (Get-Item "$outDir\export.png").Length -gt 10000)
+
+    if ($LiveAi) {
+        $ai1 = Call 'aiChat' @{ text = 'Give a short project summary by calling get_project_summary.'; allowMutating = $false }
+        Check 'aiChat summary live' ($ai1.ok -eq $true -and $ai1.reply.Length -gt 10) "reply=$($ai1.reply) error=$($ai1.error)"
+        $ai2 = Call 'aiChat' @{ text = 'Build the prompt for the current shot with build_shot_prompt and show it fully.'; allowMutating = $false }
+        Check 'aiChat prompt live' ($ai2.ok -eq $true -and $ai2.reply.Length -gt 10) "reply=$($ai2.reply) error=$($ai2.error)"
+    }
 
     $final = Invoke-RestMethod -Uri "$base/status"
     Write-Host "final: scenes=$($final.scenes) shotsTotal=$($final.shotsTotal) fixtures=$($final.fixtures) cards=$($final.characterCards)"

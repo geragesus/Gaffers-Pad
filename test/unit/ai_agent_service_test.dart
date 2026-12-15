@@ -137,6 +137,25 @@ void main() {
         throwsA(isA<AiException>()));
   });
 
+  test('resolve: OPENROUTER_API_KEY даёт пресет Muse Spark 1.1', () {
+    final or = AiSettings.resolve({'OPENROUTER_API_KEY': 'sk-or-test'});
+    expect(or.baseUrl, 'https://openrouter.ai/api/v1');
+    expect(or.model, 'meta/muse-ember-1.1:free');
+    expect(or.looksConfigured, isTrue);
+
+    final gp = AiSettings.resolve({
+      'GP_LLM_BASE_URL': 'https://example.com/v1/',
+      'GP_LLM_API_KEY': 'k',
+      'GP_LLM_MODEL': 'm1',
+      'OPENROUTER_API_KEY': 'sk-or-test',
+    });
+    expect(gp.baseUrl, 'https://example.com/v1');
+    expect(gp.model, 'm1');
+
+    final local = AiSettings.resolve(const {});
+    expect(local.baseUrl, 'http://127.0.0.1:47831/v1');
+  });
+
   test('looksConfigured: локальный сервер — да, внешний без ключа и модели — нет', () {
     expect(
         const AiSettings(baseUrl: 'http://127.0.0.1:47831/v1').looksConfigured,

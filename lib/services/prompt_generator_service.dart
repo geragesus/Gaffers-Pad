@@ -539,22 +539,28 @@ PromptBuildResult buildShotPrompt({
   }
 
   // Действия: описание кадра + связанные блоки-действия + маршруты.
-  final actionTextsRu = <String>[
+  // Одинаковые тексты (описание == связанный блок) не дублируем.
+  List<String> dedupActions(List<String> src) {
+    final seen = <String>{};
+    return [for (final t in src) if (seen.add(t.trim())) t];
+  }
+
+  final actionTextsRu = dedupActions([
     if (shot.description.trim().isNotEmpty) shot.description.trim(),
     for (final blockId in shot.linkedBlockIds)
       for (final sc in structure.scriptScenes)
         for (final b in sc.blocks)
           if (b.id == blockId && b.text.trim().isNotEmpty) b.text.trim(),
     ..._routeLines(shot, ru: true),
-  ];
-  final actionTextsEn = <String>[
+  ]);
+  final actionTextsEn = dedupActions([
     if (shot.description.trim().isNotEmpty) shot.description.trim(),
     for (final blockId in shot.linkedBlockIds)
       for (final sc in structure.scriptScenes)
         for (final b in sc.blocks)
           if (b.id == blockId && b.text.trim().isNotEmpty) b.text.trim(),
     ..._routeLines(shot, ru: false),
-  ];
+  ]);
 
   // Реплики в окне кадра — дословно.
   final start = shot.miseStart;

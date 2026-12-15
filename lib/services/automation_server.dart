@@ -19,6 +19,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/project/shot.dart';
 import '../views/app_section.dart';
 import '../views/view3d/view3d_widget.dart' show ViewMode, viewModeProvider;
+import 'ai_agent_service.dart';
 import 'animatic_service.dart' show animaticCaptureFnProvider;
 import 'director_pdf_exporter.dart';
 import 'mise_playback.dart';
@@ -41,6 +42,7 @@ bool automationModeEnabled() =>
 class AutomationServer {
   final ProviderContainer _ref;
   HttpServer? _server;
+  final List<AiChatMessage> _aiHistory = [];
 
   AutomationServer._(this._ref);
 
@@ -83,6 +85,9 @@ class AutomationServer {
       'characterCards': structure.characterCards.length,
       'ready3dCapture': _ref.read(animaticCaptureFnProvider) != null,
       'projectFile': _ref.read(projectServiceProvider).currentFilePath,
+      'aiBaseUrl': AiSettings.fromEnvironment().baseUrl,
+      'aiModel': AiSettings.fromEnvironment().model,
+      'aiConfigured': AiSettings.fromEnvironment().looksConfigured,
     };
   }
 
@@ -229,6 +234,19 @@ class AutomationServer {
         await file.parent.create(recursive: true);
         await file.writeAsBytes(bytes, flush: true);
         return {'path': path, 'bytes': bytes.length};
+      case 'aiChat':
+        final text = args['text']?.toString() ?? '';
+        final allowMutating = args['allowMutating'] == true;
+        _aiHistory.add(AiChatMessage.user(text));
+        final service = AiAgentService(_ref);
+        final reply = await service.sendUserMessage(
+          _aiHistory,
+          confirm: (_) async => allowMutating,
+        );
+        return {
+          'reply': reply.length > 500 ? reply.substring(0, 500) : reply,
+          'historySize': _aiHistory.length,
+        };
       case 'quit':
         Future<void>.delayed(
             const Duration(milliseconds: 100), () => exit(0));
