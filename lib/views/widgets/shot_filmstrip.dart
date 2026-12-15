@@ -10,6 +10,7 @@ import '../../services/shot_controller.dart';
 import '../../services/animatic_service.dart';
 import '../../services/shot_thumbnail_store.dart';
 import '../dialogs/animatic_export_dialog.dart';
+import '../dialogs/shot_prompt_dialog.dart';
 import '../../services/undo_manager.dart';
 import 'mise_timeline.dart';
 
@@ -142,6 +143,23 @@ class ShotFilmstrip extends ConsumerWidget {
                 ),
                 icon: const Icon(Icons.movie_outlined, size: 14),
                 label: const Text('Аниматик', style: TextStyle(fontSize: 12)),
+                style: TextButton.styleFrom(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  minimumSize: const Size(0, 26),
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                onPressed: currentShot == null
+                    ? null
+                    : () => showDialog<void>(
+                          context: context,
+                          builder: (_) =>
+                              ShotPromptDialog(initialShotId: currentShot.id),
+                        ),
+                icon: const Icon(Icons.auto_awesome_outlined, size: 14),
+                label: const Text('Промпт', style: TextStyle(fontSize: 12)),
                 style: TextButton.styleFrom(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

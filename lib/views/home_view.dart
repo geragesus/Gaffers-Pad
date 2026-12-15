@@ -21,6 +21,7 @@ import '../services/director_pdf_exporter.dart';
 import '../services/light_statement_service.dart';
 import '../services/animatic_service.dart';
 import 'dialogs/animatic_export_dialog.dart';
+import 'dialogs/shot_prompt_dialog.dart';
 import '../services/gel_service.dart';
 import '../services/calendar_exporter.dart';
 import '../services/dmx_patch_exporter.dart';
@@ -214,6 +215,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                       _exportLightStatement(context),
                                   onExportAnimatic: () =>
                                       _openAnimaticDialog(context),
+                                  onExportShotPrompt: () =>
+                                      _openShotPromptDialog(context),
                                   onExportPlan: () => _printPlan(context),
                                   onExportTiled: () =>
                                       _printTiledPlan(context),
@@ -844,6 +847,26 @@ class _HomeViewState extends ConsumerState<HomeView> {
       context: context,
       builder: (_) =>
           const AnimaticExportDialog(initialScope: AnimaticScope.project),
+    );
+  }
+
+  Future<void> _openShotPromptDialog(BuildContext context) async {
+    final structure = ref.read(shotControllerProvider);
+    final shotId = structure.currentShot?.id ??
+        structure.scenes
+            .where((s) => s.shots.isNotEmpty)
+            .firstOrNull
+            ?.shots
+            .firstOrNull
+            ?.id;
+    if (shotId == null) {
+      _showError(context,
+          'Промпт для нейросети: в проекте нет кадров. Сначала создайте кадры в раскадровке.');
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (_) => ShotPromptDialog(initialShotId: shotId),
     );
   }
 
@@ -4496,11 +4519,13 @@ class _ExportSectionView extends StatelessWidget {
   final VoidCallback onExportDirectorPdf;
   final VoidCallback onExportLightStatement;
   final VoidCallback onExportAnimatic;
+  final VoidCallback onExportShotPrompt;
 
   const _ExportSectionView({
     required this.onExportDirectorPdf,
     required this.onExportLightStatement,
     required this.onExportAnimatic,
+    required this.onExportShotPrompt,
     required this.onExportPlan,
     required this.onExportTiled,
     required this.onExportDmx,
@@ -4556,6 +4581,7 @@ class _ExportSectionView extends StatelessWidget {
         row('Список кадров (shot list)', 'Excel или PDF/album.', onExportShots),
         row('Расписание съёмок (.ics)', 'Календарный файл.', onExportCalendar),
         row('Аниматик из камеры (MP4)', 'Клипы кадров из 3D: камера, движение актёров, свет по ключам. Нужен открытый 3D-вид в раскадровке.', onExportAnimatic),
+        row('Промпт для нейросети (кадр)', 'Шаблонная сборка EN/RU из данных кадра + пакет референсов. Без ИИ.', onExportShotPrompt),
         row('Анимация плана (MP4)', 'План сверху по маршрутам актёров (прежний экспортёр).', onExportAnimation),
         const SizedBox(height: 8),
         const Text(
