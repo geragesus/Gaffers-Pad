@@ -5,6 +5,8 @@ library;
 
 import 'dart:async';
 
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -22,6 +24,23 @@ class _AiAgentDialogState extends ConsumerState<AiAgentDialog> {
   final _history = <AiChatMessage>[];
   final _display = <({String who, String text})>[];
   bool _busy = false;
+  String _preset =
+      AiSettings.fromEnvironment().baseUrl.contains('openrouter')
+          ? 'openrouter'
+          : 'strata';
+
+  AiSettings _presetSettings() {
+    final env = AiSettings.fromEnvironment();
+    if (_preset == 'strata') {
+      return env.baseUrl == 'https://openrouter.ai/api/v1'
+          ? AiSettings.strataPreset(Platform.environment['GP_LLM_API_KEY'])
+          : env;
+    }
+    return env.baseUrl == 'https://openrouter.ai/api/v1'
+        ? env
+        : AiSettings.openRouterPreset(
+            Platform.environment['OPENROUTER_API_KEY'], env.model);
+  }
 
   @override
   void initState() {
@@ -49,8 +68,10 @@ class _AiAgentDialogState extends ConsumerState<AiAgentDialog> {
     super.dispose();
   }
 
-  AiAgentService _service() =>
-      AiAgentService(ProviderScope.containerOf(context));
+  AiAgentService _service() => AiAgentService(
+        ProviderScope.containerOf(context),
+        settings: _presetSettings(),
+      );
 
   Future<bool> _confirmTool(AiPendingTool pending) async {
     final ok = await showDialog<bool>(
@@ -103,7 +124,7 @@ class _AiAgentDialogState extends ConsumerState<AiAgentDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = AiSettings.fromEnvironment();
+    final settings = _presetSettings();
     return AlertDialog(
       title: const Text('ИИ-агент проекта'),
       content: SizedBox(
@@ -112,6 +133,26 @@ class _AiAgentDialogState extends ConsumerState<AiAgentDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Row(children: [
+              const Text('Модель: ',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF9E9E9E))),
+              DropdownButton<String>(
+                value: _preset,
+                isDense: true,
+                items: const [
+                  DropdownMenuItem(
+                      value: 'openrouter',
+                      child: Text('Muse Spark 1.1 (OpenRouter)')),
+                  DropdownMenuItem(
+                      value: 'strata', child: Text('Локальный Strata')),
+                ],
+                onChanged: _busy
+                    ? null
+                    : (v) {
+                        if (v != null) setState(() => _preset = v);
+                      },
+              ),
+            ]),
             Text(
               settings.looksConfigured
                   ? 'Провайдер: ${settings.baseUrl}'

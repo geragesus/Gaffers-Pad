@@ -141,6 +141,8 @@ try {
         Check 'aiChat summary live' ($ai1.ok -eq $true -and $ai1.reply.Length -gt 10) "reply=$($ai1.reply) error=$($ai1.error)"
         $ai2 = Call 'aiChat' @{ text = 'Build the prompt for the current shot with build_shot_prompt and show it fully.'; allowMutating = $false }
         Check 'aiChat prompt live' ($ai2.ok -eq $true -and $ai2.reply.Length -gt 10) "reply=$($ai2.reply) error=$($ai2.error)"
+        $ai3 = Call 'aiChat' @{ text = 'Build a 6m truss at (0.5,-1.2), height 3m, using build_truss.'; allowMutating = $true }
+        Check 'aiChat truss live' ($ai3.ok -eq $true -and $ai3.reply.Length -gt 10) "reply=$($ai3.reply) error=$($ai3.error)"
     }
 
     $final = Invoke-RestMethod -Uri "$base/status"

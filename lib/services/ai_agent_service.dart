@@ -28,6 +28,8 @@ import 'animatic_service.dart'
 import 'catalog_service.dart';
 import 'mise_playback.dart';
 import 'prompt_generator_service.dart';
+import 'script_import_service.dart';
+import 'setup_templates.dart' show buildTruss;
 import 'project_serializer.dart';
 import 'scene_controller.dart';
 import 'script_assembly_service.dart';
@@ -87,6 +89,20 @@ class AiSettings {
   final String? model;
 
   const AiSettings({required this.baseUrl, this.apiKey, this.model});
+
+  /// Пресет OpenRouter (Muse Spark 1.1 по умолчанию).
+  factory AiSettings.openRouterPreset(String? key, [String? model]) =>
+      AiSettings(
+        baseUrl: 'https://openrouter.ai/api/v1',
+        apiKey: key,
+        model: model ?? openRouterDefaultModel,
+      );
+
+  /// Пресет локального Strata.
+  factory AiSettings.strataPreset([String? key]) => AiSettings(
+        baseUrl: 'http://127.0.0.1:47831/v1',
+        apiKey: key,
+      );
 
   /// Модель по умолчанию для OpenRouter-пресета (проверено вживую 2026-12-15:
   /// tool-вызовы работают, finish_reason=tool_calls).
@@ -478,6 +494,130 @@ class AiAgentService {
               'goal': {'type': 'string'},
             },
           },
+        ),
+        AiToolDef(
+          name: 'list_catalog',
+          description:
+              'Найти модели каталога пака (stem, название, характеристики). '
+              'Только чтение. category: fixtures|stands|truss|modifiers|'
+              'cameras|actors|wardrobe|fabrics|furniture|city|decor.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'category': {'type': 'string'},
+              'query': {'type': 'string'},
+            },
+          },
+        ),
+        AiToolDef(
+          name: 'list_scene_objects',
+          description:
+              'Список объектов сцены с id и позициями: kind=actors|fixtures|'
+              'stands|cameras (пусто — все). Только чтение; id нужны '
+              'остальным инструментам.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'kind': {'type': 'string'},
+            },
+          },
+        ),
+        AiToolDef(
+          name: 'place_catalog_item',
+          description:
+              'Поставить модель каталога (stem из list_catalog) на сцену: '
+              'приборы маунтятся на ближайшую стойку. Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'stem': {'type': 'string'},
+              'x': {'type': 'number'},
+              'y': {'type': 'number'},
+            },
+            'required': ['stem'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'set_actor_path_key',
+          description:
+              'Поставить/обновить ключ маршрута актёра на время time '
+              '(x, y, rotation опционально). Ключи сортируются. Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'actorId': {'type': 'string'},
+              'time': {'type': 'number'},
+              'x': {'type': 'number'},
+              'y': {'type': 'number'},
+              'rotation': {'type': 'number'},
+            },
+            'required': ['actorId', 'time', 'x', 'y'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'set_stand_params',
+          description:
+              'Параметры стойки: height (м), rig — карта параметров рига '
+              '(height_mm, legs_deg). Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'standId': {'type': 'string'},
+              'height': {'type': 'number'},
+              'rig': {'type': 'object'},
+            },
+            'required': ['standId'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'build_truss',
+          description:
+              'Построить ферму на каталожных секциях: x, y — центр основания, '
+              'height (м), length (м, сегменты 3+2+1). Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'x': {'type': 'number'},
+              'y': {'type': 'number'},
+              'height': {'type': 'number'},
+              'length': {'type': 'number'},
+            },
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'delete_key',
+          description:
+              'Удалить ключ: kind=actor (id точки маршрута), camera (id точки '
+              'камеры, shotId), light (fixtureId+time+shotId). Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'kind': {'type': 'string', 'enum': ['actor', 'camera', 'light']},
+              'id': {'type': 'string'},
+              'shotId': {'type': 'string'},
+              'time': {'type': 'number'},
+            },
+            'required': ['kind', 'id'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'import_script',
+          description:
+              'Импортировать сценарий из файла (txt/fdx/docx/kitsp) в проект: '
+              'сцены добавляются в конец, одним шагом undo. Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'path': {'type': 'string'},
+            },
+            'required': ['path'],
+          },
+          mutating: true,
         ),
       ];
 
@@ -962,6 +1102,230 @@ class AiAgentService {
         return AiToolResult('Актёр перемещён.', applied: true);
       case 'suggest_lighting':
         return AiToolResult(_suggestLightingText(args['goal']?.toString()));
+      case 'list_scene_objects':
+        final kind = args['kind']?.toString() ?? '';
+        final lines = <String>[];
+        if (kind.isEmpty || kind == 'actors') {
+          for (final a in scene.actors) {
+            lines.add(
+                'actor ${a.id} «${a.name}» (${a.position.x.toStringAsFixed(1)}, ${a.position.y.toStringAsFixed(1)}) h=${a.height}');
+          }
+        }
+        if (kind.isEmpty || kind == 'fixtures') {
+          for (final f in scene.fixtures) {
+            lines.add(
+                'fixture ${f.id} ${f.model} (${f.position.x.toStringAsFixed(1)}, ${f.position.y.toStringAsFixed(1)}, z=${f.position.z.toStringAsFixed(1)}) ${(f.power * 100).round()}%');
+          }
+        }
+        if (kind.isEmpty || kind == 'stands') {
+          for (final s in scene.stands) {
+            lines.add(
+                'stand ${s.id} ${s.type} (${s.position.x.toStringAsFixed(1)}, ${s.position.y.toStringAsFixed(1)}) h=${s.currentHeight.toStringAsFixed(1)}');
+          }
+        }
+        if (kind.isEmpty || kind == 'cameras') {
+          for (final c in scene.cameras) {
+            lines.add(
+                'camera ${c.id} ${c.name} (${c.position.x.toStringAsFixed(1)}, ${c.position.y.toStringAsFixed(1)}) ${c.focalLength.round()}мм');
+          }
+        }
+        return AiToolResult(
+            lines.isEmpty ? 'Объекты не найдены.' : lines.join('\n'));
+      case 'set_actor_path_key':
+        final actorId = args['actorId']?.toString() ?? '';
+        final actor = scene.actors.where((a) => a.id == actorId).firstOrNull;
+        if (actor == null) throw AiException('Актёр не найден: $actorId');
+        final time = (args['time'] as num).toDouble();
+        final x = (args['x'] as num).toDouble();
+        final y = (args['y'] as num).toDouble();
+        final rotation = (args['rotation'] as num?)?.toDouble();
+        final path = scene.pathForActor(actorId);
+        final points = path?.points ?? const <PathPoint>[];
+        final hasNear = points.any((p) => (p.time - time).abs() < 0.01);
+        if (!apply) {
+          return AiToolResult(
+              'Будет ${hasNear ? 'обновлён' : 'добавлен'} ключ маршрута '
+              '«${actor.name}» на t=$time в (${x.toStringAsFixed(1)}, ${y.toStringAsFixed(1)}).');
+        }
+        _ref.read(undoManagerProvider.notifier).recordAction(scene);
+        _ref.read(sceneControllerProvider.notifier).update((s) {
+          final cur = s.pathForActor(actorId);
+          final pts = <PathPoint>[
+            for (final p in cur?.points ?? const <PathPoint>[])
+              if ((p.time - time).abs() < 0.01)
+                p.copyWith(x: x, y: y, rotation: rotation)
+              else
+                p,
+            if (!points.any((p) => (p.time - time).abs() < 0.01))
+              PathPoint(
+                  id: const Uuid().v4(),
+                  x: x,
+                  y: y,
+                  time: time,
+                  rotation: rotation ?? actor.rotation),
+          ]..sort((a, b) => a.time.compareTo(b.time));
+          return s.upsertActorPath(
+              ActorPath(actorId: actorId, points: pts));
+        });
+        return AiToolResult('Ключ маршрута поставлен.', applied: true);
+      case 'set_stand_params':
+        final standId = args['standId']?.toString() ?? '';
+        final idx = scene.stands.indexWhere((s) => s.id == standId);
+        if (idx < 0) throw AiException('Стойка не найдена: $standId');
+        final stand = scene.stands[idx];
+        final height = (args['height'] as num?)?.toDouble();
+        final rigRaw = args['rig'];
+        final rigMerge = <String, double>{
+          if (rigRaw is Map)
+            for (final e in rigRaw.entries)
+              if (e.value is num) e.key.toString(): (e.value as num).toDouble(),
+        };
+        if (!apply) {
+          return AiToolResult(
+              'Будут изменены параметры стойки ${stand.type}: '
+              '${[if (height != null) 'высота ${height.toStringAsFixed(2)} м', if (rigMerge.isNotEmpty) 'риг $rigMerge'].join(', ')}.');
+        }
+        _ref.read(undoManagerProvider.notifier).recordAction(scene);
+        _ref.read(sceneControllerProvider.notifier).update(
+              (s) => s.updateStandAt(
+                idx,
+                stand.copyWith(
+                  currentHeight: height,
+                  rigParams: {
+                    ...stand.rigParams,
+                    if (height != null) 'height_mm': height * 1000,
+                    ...rigMerge,
+                  },
+                ),
+              ),
+            );
+        return AiToolResult('Параметры стойки обновлены.', applied: true);
+      case 'build_truss':
+        final tx = (args['x'] as num?)?.toDouble() ?? 0;
+        final ty = (args['y'] as num?)?.toDouble() ?? 0;
+        final th = ((args['height'] as num?)?.toDouble() ?? 3).clamp(0.5, 12).toDouble();
+        final tl = ((args['length'] as num?)?.toDouble() ?? 6).clamp(1, 30).toDouble();
+        if (!apply) {
+          return AiToolResult(
+              'Будет построена ферма ${tl.toStringAsFixed(1)} м на высоте ${th.toStringAsFixed(1)} м '
+              'от точки ($tx, $ty): секции, башни, клампы из каталога.');
+        }
+        _ref.read(undoManagerProvider.notifier).recordAction(scene);
+        final result = buildTruss(
+          scene: scene,
+          totalLengthM: tl,
+          heightM: th,
+          x: tx,
+          y: ty,
+          newId: const Uuid().v4,
+          towerCatalogStem: '16_crank_stand',
+          clampCatalogStem: '57_truss_clamp_coupler',
+          beamStemsByMm: const {
+            2000: '50_truss_quad_2000',
+            1000: '49_truss_quad_1000',
+          },
+        );
+        _ref.read(sceneControllerProvider.notifier).setState(result.scene);
+        return AiToolResult(
+            'Ферма построена: башен ${result.towerCount}'
+            '${result.warnings.isEmpty ? '' : ', предупреждения: ${result.warnings.join('; ')}'}.',
+            applied: true);
+      case 'delete_key':
+        final kind = args['kind']?.toString() ?? '';
+        final id = args['id']?.toString() ?? '';
+        if (kind == 'actor') {
+          var found = false;
+          for (final path in scene.actorPaths) {
+            if (path.points.any((p) => p.id == id)) found = true;
+          }
+          if (!found) throw AiException('Ключ актёра не найден: $id');
+          if (!apply) {
+            return const AiToolResult('Будет удалён ключ маршрута актёра.');
+          }
+          _ref.read(undoManagerProvider.notifier).recordAction(scene);
+          _ref.read(sceneControllerProvider.notifier).update((s) {
+            var next = s;
+            for (final path in s.actorPaths) {
+              if (path.points.any((p) => p.id == id)) {
+                next = next.upsertActorPath(ActorPath(
+                    actorId: path.actorId,
+                    points: [
+                      for (final p in path.points)
+                        if (p.id != id) p,
+                    ]));
+              }
+            }
+            return next;
+          });
+          return AiToolResult('Ключ актёра удалён.', applied: true);
+        }
+        if (kind == 'camera') {
+          Shot? owner;
+          for (final sItem in structure.scenes) {
+            for (final sh in sItem.shots) {
+              if (sh.cameraPoints.any((p) => p.id == id)) owner = sh;
+            }
+          }
+          if (owner == null) {
+            throw AiException('Ключ камеры не найден: $id');
+          }
+          if (!apply) {
+            return const AiToolResult('Будет удалён ключ камеры.');
+          }
+          _ref.read(shotControllerProvider.notifier).updateShot(
+                owner.id,
+                (s) => s.copyWith(cameraPoints: [
+                  for (final p in s.cameraPoints)
+                    if (p.id != id) p,
+                ]),
+              );
+          return AiToolResult('Ключ камеры удалён.', applied: true);
+        }
+        if (kind == 'light') {
+          final time = (args['time'] as num?)?.toDouble();
+          Shot? owner;
+          for (final sItem in structure.scenes) {
+            for (final sh in sItem.shots) {
+              if (sh.lightKeys.any((k) =>
+                  k.fixtureId == id &&
+                  (time == null || (k.time - time).abs() < 0.01))) {
+                owner = sh;
+              }
+            }
+          }
+          if (owner == null) {
+            throw AiException('Ключ света не найден: $id');
+          }
+          if (!apply) {
+            return const AiToolResult('Будет удалён ключ света.');
+          }
+          _ref.read(shotControllerProvider.notifier).updateShot(
+                owner.id,
+                (s) => s.copyWith(lightKeys: [
+                  for (final k in s.lightKeys)
+                    if (!(k.fixtureId == id &&
+                        (time == null || (k.time - time).abs() < 0.01)))
+                      k,
+                ]),
+              );
+          return AiToolResult('Ключ света удалён.', applied: true);
+        }
+        throw AiException('Неизвестный вид ключа: $kind');
+      case 'import_script':
+        final path = args['path']?.toString() ?? '';
+        final preview = await ScriptImportService.parseFile(File(path));
+        if (!apply) {
+          return AiToolResult(
+              'Будет импортирован сценарий из ${preview.sourceName}: '
+              'сцен ${preview.scenes.length}, блоков ${preview.blockCount} — '
+              'добавится в конец проекта одним шагом undo.');
+        }
+        _ref
+            .read(shotControllerProvider.notifier)
+            .importScriptScenes(preview.scenes);
+        return AiToolResult(
+            'Сценарий импортирован: сцен ${preview.scenes.length}.',
+            applied: true);
       default:
         throw AiException('Неизвестный инструмент: $name');
     }

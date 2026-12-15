@@ -19,6 +19,21 @@
 | `update_character_card` | ❌ не реализован | Правки карточек — руками в панели персонажа |
 | `create_location_card` / `update_character_card` | ❌ не реализованы | CRUD есть в контроллере, инструментов нет |
 | `improve_shot_prompt` | ❌ не реализован | Ждёт живой проверки провайдера; шаблонный промпт всегда доступен |
+| `list_catalog` / `place_catalog_item` | ✅ | Поиск по 475 моделям паков; постановка с маунтом на стойку |
+| `set_actor_pose` / `get_actor_pose` | ✅ | Пресеты и поля суставов → блоки тела (arms/legs/head), один undo |
+| `set_actor_path_key` / `move_actor` | ✅ | Ключи маршрутов по времени и точкам, сортировка и клампы соседей |
+| `set_camera_key` / `set_light_key` | ✅ | Ключи камеры (pos/yaw/tilt/focal) и диммера/CCT по кадрам |
+| `set_fixture_params` | ✅ | Мощность/CCT/pan/tilt прибора сцены |
+| `add_replica` | ✅ | Реплика с оценкой длительности по скорости речи сцены |
+| `build_truss` | ✅ | Каталожные секции/башни/клампы по длине и высоте |
+| `set_stand_params` | ✅ | Высота + rig-параметры стойки (height_mm синхронизируется) |
+| `delete_key` | ✅ | Удаление ключей актёра/камеры/света |
+| `import_script` | ✅ | txt/fdx/docx/kitsp через общий парсер, append одним undo |
+| `suggest_lighting` | ✅ | Детерминированная схема света по геометрии камеры и актёров |
+
+Живая проверка (2026-12-15): Muse Spark 1.1 через OpenRouter в smoke-прогоне
+сам вызвал get_project_summary и build_shot_prompt на живом проекте;
+мутирующий путь (build_truss с подтверждением) — шагом smoke -LiveAi.
 
 Живая проверка с провайдером НЕ ПРОВЕРЕНА: ключей GP_LLM_* в окружении
 разработки нет (см. AI_LOG.md). Юнит-тесты — фейковый транспорт

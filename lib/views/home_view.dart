@@ -167,6 +167,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
             children: [
               // Menu bar
               _MenuBar(
+                onOpenAiAgent: () => _openAiAgentDialog(context),
                 onSave: () => _saveProject(context),
                 onOpen: () => _openProject(context),
                 onNew: () => _newProject(context),
@@ -1006,6 +1007,7 @@ class _CanvasDropTarget extends ConsumerWidget {
 // ── Menu bar ──────────────────────────────────────────────────────────────
 
 class _MenuBar extends ConsumerWidget {
+  final VoidCallback onOpenAiAgent;
   final VoidCallback onSave;
   final VoidCallback onOpen;
   final VoidCallback onNew;
@@ -1019,6 +1021,7 @@ class _MenuBar extends ConsumerWidget {
   final VoidCallback onShowOnboarding;
 
   const _MenuBar({
+    required this.onOpenAiAgent,
     required this.onSave,
     required this.onOpen,
     required this.onNew,
@@ -1063,7 +1066,16 @@ class _MenuBar extends ConsumerWidget {
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.4,
                   color: AppTheme.primary)),
-          const SizedBox(width: 16),
+          const SizedBox(width: 6),
+          IconButton(
+            tooltip: 'ИИ-агент',
+            icon: const Icon(Icons.auto_awesome_outlined,
+                size: 16, color: AppTheme.primaryBright),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            onPressed: onOpenAiAgent,
+          ),
+          const SizedBox(width: 10),
           // File menu
           menuBtn('Файл', [
             const PopupMenuItem(value: 'new', child: Text('Новый  Ctrl+N')),
