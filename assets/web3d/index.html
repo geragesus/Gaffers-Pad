@@ -218,7 +218,7 @@ async function loadCatalogBuffer(url){
 }
 // Подмена процедурной модели GLB каталога (Фаза 3, STL-fallback): bbox
 // нормализуется — стойки низом на землю, приборы центром на высоту головки.
-async function swapCatalogModel(group, inner, url, mode, headH){
+async function swapCatalogModel(group, inner, url, mode, headH, rig){
   try{
     const buf = await loadCatalogBuffer(url);
     const gltf = await new GLTFLoader().parseAsync(buf.slice(0), '');
@@ -230,7 +230,37 @@ async function swapCatalogModel(group, inner, url, mode, headH){
     const holder = new THREE.Group(); holder.add(root);
     group.remove(inner);
     group.add(holder);
+    if(rig) applyRig(group, rig);
   }catch(e){ /* остаётся процедурная модель */ }
+}
+// Риг каталога (Фаза C): кости манифеста вращают узлы GLB по именам частей.
+function applyRigValues(group, params, bones){
+  for(const bone of bones||[]){
+    const v = params[bone.prop]; if(typeof v!=='number') continue;
+    const ang = v * (bone.sign||1) * Math.PI / 180;
+    const axis = String(bone.axis||'X').toLowerCase();
+    for(const partName of bone.parts||[]){
+      let obj = null;
+      group.traverse(o=>{ if(!obj && o.name===partName) obj=o; });
+      if(!obj) continue;
+      if(!obj.userData.rigBase) obj.userData.rigBase = obj.rotation.clone();
+      const base = obj.userData.rigBase;
+      obj.rotation.set(base.x, base.y, base.z);
+      if(axis==='x') obj.rotation.x = base.x + ang;
+      else if(axis==='y') obj.rotation.y = base.y + ang;
+      else obj.rotation.z = base.z + ang;
+    }
+  }
+}
+function applyRig(group, rig){
+  if(!rig) return;
+  group.userData.rigDef = rig;
+  applyRigValues(group, rig.params||{}, rig.bones||[]);
+}
+function setRigParams(fixtureId, params){
+  let target = null;
+  dyn.traverse(o=>{ if(!target && o.userData && o.userData.dragId===fixtureId) target=o; });
+  if(target && target.userData.rigDef) applyRigValues(target, params, target.userData.rigDef.bones);
 }
 function buildStand(s){
   const g = new THREE.Group();
@@ -281,7 +311,7 @@ function buildFixture(f,selected,castShadow=true){
   g.position.set(f.x||0,0,f.y||0);
   g.rotation.y = -rad(f.rotation||0);
   const tagged = tagGroup(g,f.id,'fixture',true);
-  if(f.model3d) swapCatalogModel(tagged, inner, './'+f.model3d, 'fixture', headH);
+  if(f.model3d) swapCatalogModel(tagged, inner, './'+f.model3d, 'fixture', headH, f.rig||null);
   return tagged;
 }
 function buildActorCapsule(a,selected){
@@ -1142,6 +1172,6 @@ function setLightLevels(list){
   }
 }
 
-window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls, setCameraView, enterFly, exitFly, setFlyInfo, setFlySettings, setActorPoses, beginPlaceFurniture, cancelPlaceFurniture, captureThumbnail, setLightLevels, setFixturesVisible };
+window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls, setCameraView, enterFly, exitFly, setFlyInfo, setFlySettings, setActorPoses, beginPlaceFurniture, cancelPlaceFurniture, captureThumbnail, setLightLevels, setFixturesVisible, setRigParams };
 post({type:'ready'});
 </script></body></html>
