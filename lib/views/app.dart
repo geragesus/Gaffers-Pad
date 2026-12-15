@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../services/automation_server.dart';
 import '../theme/app_theme.dart';
 import 'home_view.dart';
 
@@ -14,6 +15,14 @@ class GaffersPadApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.buildThemeData(),
       home: const HomeView(),
+      // В режиме автоматизации — граница для скриншотов без захвата экрана.
+      builder: (context, child) {
+        if (!automationModeEnabled()) return child ?? const SizedBox.shrink();
+        return RepaintBoundary(
+          key: automationBoundaryKey,
+          child: child,
+        );
+      },
     );
   }
 }

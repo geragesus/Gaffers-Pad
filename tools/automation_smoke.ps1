@@ -1,0 +1,104 @@
+# Smoke-тест Gaffer's Pad без мыши и без захвата фокуса:
+# приложение стартует с GAFFER_AUTOMATION=1, окно уезжает на второй монитор
+# (MoveWindow не активирует окно), управление — HTTP к AutomationServer,
+# скриншоты (RepaintBoundary) и PDF — в %TEMP%\gaffer-smoke.
+# Запускать после: flutter build windows --release
+$ErrorActionPreference = 'Stop'
+$exe = 'F:\GaffersPad-windows\build\windows\x64\runner\Release\gaffers_pad.exe'
+$kitchen = 'F:\GaffersPad-windows\docs\examples\kitchen-example.gpd'
+$sampleTxt = 'F:\GaffersPad-windows\test\fixtures\script-sample.txt'
+$outDir = Join-Path $env:TEMP 'gaffer-smoke'
+New-Item -ItemType Directory -Force $outDir | Out-Null
+$portFile = Join-Path $env:TEMP 'gafferspad_automation.json'
+if (Test-Path $portFile) { Remove-Item $portFile }
+
+$env:GAFFER_AUTOMATION = '1'
+$proc = Start-Process -FilePath $exe -PassThru
+$failures = 0
+
+function Check($name, $ok, $extra = '') {
+    if ($ok) { Write-Host "PASS $name $extra" }
+    else { Write-Host "FAIL $name $extra"; $script:failures++ }
+}
+
+try {
+    # --- Окно на второй монитор (или за край главного), без активации ---
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -MemberDefinition '[DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hgt, bool repaint);' -Name Win32Move -Namespace AutomationSmoke
+    $handle = [IntPtr]::Zero
+    for ($i = 0; $i -lt 60 -and $handle -eq [IntPtr]::Zero; $i++) {
+        Start-Sleep -Milliseconds 500
+        $proc.Refresh()
+        $handle = $proc.MainWindowHandle
+    }
+    if ($handle -ne [IntPtr]::Zero) {
+        $screens = [System.Windows.Forms.Screen]::AllScreens
+        if ($screens.Count -gt 1) {
+            $t = $screens[1].WorkingArea
+            $tx, $ty = $t.X, $t.Y
+        } else {
+            $p = $screens[0].WorkingArea
+            $tx, $ty = $p.Right + 100, $p.Top
+        }
+        [AutomationSmoke.Win32Move]::MoveWindow($handle, $tx, $ty, 1400, 900, $true) | Out-Null
+        Write-Host "window -> $tx,$ty (no-activate)"
+    } else {
+        Write-Host 'WARN: window not found in 30s, continuing without positioning'
+    }
+
+    # --- Ждём порт автоматизации ---
+    $port = $null
+    for ($i = 0; $i -lt 60 -and -not $port; $i++) {
+        Start-Sleep -Milliseconds 500
+        if (Test-Path $portFile) {
+            try { $port = (Get-Content $portFile -Raw | ConvertFrom-Json).port } catch {}
+        }
+    }
+    if (-not $port) { throw 'automation port file did not appear' }
+    $base = "http://127.0.0.1:$port"
+    Write-Host "automation server: $base (pid $($proc.Id))"
+
+    function Call($name, $actionArgs) {
+        $body = @{ name = $name; args = $actionArgs } | ConvertTo-Json -Depth 5
+        Invoke-RestMethod -Method Post -Uri "$base/action" -ContentType 'application/json' -Body $body
+    }
+
+    $status = Invoke-RestMethod -Uri "$base/status"
+    Check 'status' ($status.ok -eq $true) "section=$($status.section)"
+
+    Start-Sleep -Seconds 3
+    $opened = Call 'openProject' @{ path = $kitchen }
+    Check 'openProject kitchen' ($opened.ok -eq $true -and $opened.shotsTotal -eq 3) "shots=$($opened.shotsTotal) error=$($opened.error)"
+
+    Call 'setSection' @{ section = 'board' } | Out-Null
+    Start-Sleep -Milliseconds 1500
+    $shot1 = Call 'screenshot' @{ path = "$outDir\board.png" }
+    Check 'screenshot board' ((Test-Path "$outDir\board.png") -and (Get-Item "$outDir\board.png").Length -gt 10000) "$($shot1.bytes) bytes error=$($shot1.error)"
+
+    Call 'setSection' @{ section = 'script' } | Out-Null
+    $imported = Call 'importScript' @{ path = $sampleTxt }
+    Check 'importScript txt' ($imported.ok -eq $true -and $imported.scenesImported -eq 2) "scenes=$($imported.scenesImported) error=$($imported.error)"
+
+    $assembled = Call 'assembleCurrent' @{}
+    Check 'assembleCurrent' ($assembled.ok -eq $true -and $assembled.newShots -ge 1) "newShots=$($assembled.newShots) error=$($assembled.error)"
+
+    $pdf = Call 'exportDirectorPdf' @{ path = "$outDir\director-smoke.pdf" }
+    Check 'exportDirectorPdf' ((Test-Path "$outDir\director-smoke.pdf") -and (Get-Item "$outDir\director-smoke.pdf").Length -gt 5000) "$($pdf.bytes) bytes, rows=$($pdf.rows) error=$($pdf.error)"
+
+    Call 'setSection' @{ section = 'export' } | Out-Null
+    Start-Sleep -Milliseconds 800
+    Call 'screenshot' @{ path = "$outDir\export.png" } | Out-Null
+    Check 'screenshot export' ((Test-Path "$outDir\export.png") -and (Get-Item "$outDir\export.png").Length -gt 10000)
+
+    $final = Invoke-RestMethod -Uri "$base/status"
+    Write-Host "final: scenes=$($final.scenes) shotsTotal=$($final.shotsTotal) fixtures=$($final.fixtures) cards=$($final.characterCards)"
+    Write-Host "artifacts: $outDir"
+}
+finally {
+    if ($proc -and -not $proc.HasExited) {
+        Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+        Write-Host "process $( $proc.Id ) stopped"
+    }
+}
+Write-Host "FAILURES: $failures"
+exit $failures
