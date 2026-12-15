@@ -6,12 +6,17 @@ class Replica {
   final double start;
   final double duration;
 
+  /// Блок сценария, из которого собрана реплика (Фаза 2, шаг 2.6);
+  /// пусто — создана вручную. Используется для защиты от дублей сборки.
+  final String sourceBlockId;
+
   const Replica({
     required this.id,
     required this.text,
     this.characterName = '',
     required this.start,
     required this.duration,
+    this.sourceBlockId = '',
   });
 
   double get end => start + duration;
@@ -23,6 +28,7 @@ class Replica {
     String? characterName,
     double? start,
     double? duration,
+    String? sourceBlockId,
   }) =>
       Replica(
         id: id,
@@ -30,6 +36,7 @@ class Replica {
         characterName: characterName ?? this.characterName,
         start: start ?? this.start,
         duration: duration ?? this.duration,
+        sourceBlockId: sourceBlockId ?? this.sourceBlockId,
       );
 
   Map<String, dynamic> toJson() => {
@@ -38,6 +45,7 @@ class Replica {
         'character': characterName,
         'start': start,
         'duration': duration,
+        if (sourceBlockId.isNotEmpty) 'sourceBlockId': sourceBlockId,
       };
 
   factory Replica.fromJson(Map<String, dynamic> json) => Replica(
@@ -46,6 +54,7 @@ class Replica {
         characterName: json['character'] as String? ?? '',
         start: (json['start'] as num? ?? 0).toDouble(),
         duration: (json['duration'] as num? ?? 2).toDouble(),
+        sourceBlockId: json['sourceBlockId'] as String? ?? '',
       );
 
   @override
@@ -55,10 +64,12 @@ class Replica {
       text == other.text &&
       characterName == other.characterName &&
       start == other.start &&
-      duration == other.duration;
+      duration == other.duration &&
+      sourceBlockId == other.sourceBlockId;
 
   @override
-  int get hashCode => Object.hash(id, text, characterName, start, duration);
+  int get hashCode =>
+      Object.hash(id, text, characterName, start, duration, sourceBlockId);
 }
 
 /// Оценка длительности реплики по числу слов: по умолчанию 2.5 слова/с (R5).

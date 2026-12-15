@@ -242,7 +242,7 @@ Map<String, dynamic> buildV2({
       'support': shot['support'] ?? 'handheld',
       'sliderLength': shot['sliderLength'] ?? 3,
       'craneMaxHeight': shot['craneMaxHeight'] ?? 8,
-      'linkedBlockIds': <dynamic>[],
+      'linkedBlockIds': shot['linkedBlockIds'] ?? <dynamic>[],
     });
   }
 
@@ -416,6 +416,7 @@ Map<String, dynamic> structureFromV2(Map<String, dynamic> v2) {
         'support': shot['support'] ?? 'handheld',
         'sliderLength': shot['sliderLength'] ?? 3,
         'craneMaxHeight': shot['craneMaxHeight'] ?? 8,
+        'linkedBlockIds': shot['linkedBlockIds'] ?? <dynamic>[],
       });
     }
     scenesJson.add({

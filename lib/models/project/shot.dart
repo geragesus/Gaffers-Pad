@@ -108,6 +108,10 @@ class Shot {
   /// Ключи анимации света в локальном времени кадра (R8). Старые файлы — пусто.
   final List<LightKey> lightKeys;
 
+  /// Блоки сценария, из которых собран кадр (Фаза 2, шаг 2.6).
+  /// Старые файлы — пусто. Используется для защиты от дублей сборки.
+  final List<String> linkedBlockIds;
+
   const Shot({
     required this.id,
     required this.number,
@@ -123,6 +127,7 @@ class Shot {
     this.sliderLength = 3,
     this.craneMaxHeight = 8,
     this.lightKeys = const [],
+    this.linkedBlockIds = const [],
   });
 
   Shot copyWith({
@@ -140,6 +145,7 @@ class Shot {
     double? sliderLength,
     double? craneMaxHeight,
     List<LightKey>? lightKeys,
+    List<String>? linkedBlockIds,
   }) =>
       Shot(
         id: id ?? this.id,
@@ -156,6 +162,7 @@ class Shot {
         sliderLength: sliderLength ?? this.sliderLength,
         craneMaxHeight: craneMaxHeight ?? this.craneMaxHeight,
         lightKeys: lightKeys ?? this.lightKeys,
+        linkedBlockIds: linkedBlockIds ?? this.linkedBlockIds,
       );
 
   factory Shot.fromJson(Map<String, dynamic> json) => Shot(
@@ -190,6 +197,9 @@ class Shot {
         lightKeys: ((json['lightKeys'] as List?) ?? [])
             .map((e) => LightKey.fromJson(e as Map<String, dynamic>))
             .toList(),
+        linkedBlockIds: ((json['linkedBlockIds'] as List?) ?? [])
+            .map((e) => e.toString())
+            .toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -209,6 +219,7 @@ class Shot {
         if (craneMaxHeight != 8) 'craneMaxHeight': craneMaxHeight,
         if (lightKeys.isNotEmpty)
           'lightKeys': lightKeys.map((e) => e.toJson()).toList(),
+        if (linkedBlockIds.isNotEmpty) 'linkedBlockIds': linkedBlockIds,
       };
 
   @override
