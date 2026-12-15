@@ -10,15 +10,15 @@
 ; ошибку загрузки). Подписи кода нет.
 
 [Setup]
-AppId={{8E7B1F4A-5C2D-4E6B-9A01-GAFFERSPAD01}
-AppName=Gaffer's Pad
+AppId={{9F3A2B7C-4D5E-4A1B-8C3D-2E7F0A1B5C9D}
+AppName=Gaffer's Spark
 AppVersion=0.1.0
 AppPublisher=Gaffer's Pad
 DefaultDirName={autopf}\GaffersPad
 DefaultGroupName=Gaffer's Pad
 DisableProgramGroupPage=yes
 OutputDir=..\build\installer
-OutputBaseFilename=GaffersPad-Setup
+OutputBaseFilename=GafferSpark-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -30,24 +30,14 @@ UninstallDisplayIcon={app}\gaffers_pad.exe
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Tasks]
-Name: "desktopicon"
-Description: "Создать ярлык на рабочем столе"
-GroupDescription: "Дополнительно:"
-Flags: unchecked
+Name: "desktopicon"; Description: "Создать ярлык на рабочем столе"; GroupDescription: "Дополнительно:"; Flags: unchecked
 
 [Files]
-Source: "..\build\windows\x64\runner\Release\*"
-DestDir: "{app}"
-Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\Gaffer's Pad"
-Filename: "{app}\gaffers_pad.exe"
-Name: "{autodesktop}\Gaffer's Pad"
-Filename: "{app}\gaffers_pad.exe"
-Tasks: desktopicon
+Name: "{group}\Gaffer's Spark"; Filename: "{app}\gaffers_pad.exe"
+Name: "{autodesktop}\Gaffer's Spark"; Filename: "{app}\gaffers_pad.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\gaffers_pad.exe"
-Description: "Запустить Gaffer's Pad"
-Flags: nowait postinstall skipifsilent
+Filename: "{app}\gaffers_pad.exe"; Description: "Запустить Gaffer's Spark"; Flags: nowait postinstall skipifsilent
