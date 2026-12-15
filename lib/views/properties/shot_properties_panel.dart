@@ -7,6 +7,7 @@ import '../../models/project/shot.dart';
 import '../../models/geometry/point3d.dart';
 import '../../models/scene_objects/camera.dart';
 import '../../services/camera_path.dart';
+import '../../services/light_delta_service.dart';
 import '../../services/mise_playback.dart';
 import '../../services/scene_controller.dart';
 import '../../services/shot_controller.dart';
@@ -550,8 +551,166 @@ class _ShotPropertiesPanelState extends ConsumerState<ShotPropertiesPanel> {
             );
           }),
         ],
+        _lightSection(current, structure),
       ],
     );
+  }
+
+  /// Свет кадра (Фаза 4, шаг 12): дельта от базовой схемы, сравнение,
+  /// копирование между кадрами, сброс и перебазирование. Все действия —
+  /// через ShotController, одним шагом undo каждое.
+  Widget _lightSection(Shot shot, ProjectStructure structure) {
+    final delta = shot.lightingOverride;
+    final counts = lightDeltaCounts(delta);
+    final hasDelta = !lightDeltaIsEmpty(delta);
+    final isCurrent = structure.currentShotId == shot.id;
+    final others = <({SceneItem scene, Shot shot})>[
+      for (final sc in structure.scenes)
+        for (final s in sc.shots)
+          if (s.id != shot.id) (scene: sc, shot: s),
+    ];
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 16),
+        const Text('Свет кадра',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        Text(
+          hasDelta
+              ? 'Отличий от базовой схемы: добавлено ${counts.added}, '
+                  'изменено ${counts.changed}, удалено ${counts.removed}.'
+              : 'Кадр использует базовую схему.',
+          style: const TextStyle(fontSize: 12, color: AppTheme.textDisabled),
+        ),
+        if (isCurrent)
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Text(
+                'Правки живой сцены попадут в дельту кадра при переключении кадра.',
+                style:
+                    TextStyle(fontSize: 11, color: AppTheme.textDisabled)),
+          ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: hasDelta ? () => _showLightCompare(shot, structure) : null,
+              icon: const Icon(Icons.compare_arrows_outlined, size: 15),
+              label: const Text('Сравнить с базой'),
+            ),
+            PopupMenuButton<String>(
+              enabled: others.isNotEmpty,
+              tooltip: 'Копировать свет из кадра',
+              itemBuilder: (_) => [
+                for (final o in others)
+                  PopupMenuItem(
+                    value: o.shot.id,
+                    child: Text('Кадр ${o.shot.number} — ${o.scene.name}'),
+                  ),
+              ],
+              onSelected: (fromId) => ref
+                  .read(shotControllerProvider.notifier)
+                  .copyLightingToShot(fromId, shot.id),
+              child: const Chip(
+                avatar: Icon(Icons.copy_all_outlined, size: 15),
+                label: Text('Копировать свет из кадра…'),
+              ),
+            ),
+            OutlinedButton.icon(
+              onPressed: hasDelta ? () => _confirmLightReset(shot) : null,
+              icon: const Icon(Icons.restart_alt_outlined, size: 15),
+              label: const Text('Сбросить к базовой схеме'),
+            ),
+            OutlinedButton.icon(
+              onPressed: () => _confirmLightRebase(shot),
+              icon: const Icon(Icons.bookmark_add_outlined, size: 15),
+              label: const Text('Текущую схему — в базовую'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  void _showLightCompare(Shot shot, ProjectStructure structure) {
+    final lines = describeLightDelta(
+        structure.baseLightingFixtures, shot.lightingOverride);
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Свет кадра ${shot.number} — отличия от базы'),
+        content: SizedBox(
+          width: 460,
+          child: lines.isEmpty
+              ? const Text('Отличий нет: кадр использует базовую схему.')
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final line in lines)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text('• $line'),
+                      ),
+                  ],
+                ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Понятно')),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmLightReset(Shot shot) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Сбросить свет кадра ${shot.number}?'),
+        content: const Text(
+            'Это действие отменит Ctrl+Z. Схема кадра станет базовой.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Отмена')),
+          ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Сбросить')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      ref.read(shotControllerProvider.notifier).resetShotLightingToBase(shot.id);
+    }
+  }
+
+  Future<void> _confirmLightRebase(Shot shot) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Сделать схему этого кадра базовой?'),
+        content: const Text(
+            'Дельты всех кадров будут пересчитаны от новой базы, '
+            'снимки кадров не изменятся. Отмена — одним Ctrl+Z.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Отмена')),
+          ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('Сделать базовой')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      ref.read(shotControllerProvider.notifier).setBaseLightingFromShot(shot.id);
+    }
   }
 
   Widget _pointRow(Shot shot, int index) {
