@@ -16,7 +16,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/project/shot.dart';
 import '../views/app_section.dart';
+import '../views/view3d/view3d_widget.dart' show ViewMode, viewModeProvider;
 import 'animatic_service.dart' show animaticCaptureFnProvider;
 import 'director_pdf_exporter.dart';
 import 'mise_playback.dart';
@@ -185,6 +187,48 @@ class AutomationServer {
         await file.parent.create(recursive: true);
         await file.writeAsBytes(data!.buffer.asUint8List(), flush: true);
         return {'path': path, 'bytes': data.buffer.lengthInBytes};
+      case 'setViewMode':
+        final modeName = args['mode']?.toString() ?? '';
+        final mode = ViewMode.values.firstWhere(
+          (m) => m.name == modeName,
+          orElse: () => throw StateError('Неизвестный режим вида: $modeName'),
+        );
+        _ref.read(viewModeProvider.notifier).state = mode;
+        return {'viewMode': mode.name};
+      case 'captureFrame':
+        final capture = _ref.read(animaticCaptureFnProvider);
+        if (capture == null) {
+          throw StateError(
+              '3D capture not ready: откройте вид 3D/Оба в раскадровке и дождитесь загрузки.');
+        }
+        final shotId = args['shotId']?.toString();
+        Shot? shot;
+        for (final scene in _ref.read(shotControllerProvider).scenes) {
+          for (final s in scene.shots) {
+            if (s.id == shotId) shot = s;
+          }
+        }
+        shot ??= _ref.read(shotControllerProvider).currentShot;
+        if (shot == null) throw StateError('Кадр для захвата не найден.');
+        final time = (args['time'] as num?)?.toDouble() ?? shot.miseStart;
+        final w = (args['width'] as num?)?.toInt() ?? 320;
+        final aspect = shotAspectFromFormat(shot.format);
+        final h = (args['height'] as num?)?.toInt() ?? (w / aspect).round();
+        final bytes = await capture(
+          time: time,
+          shot: shot,
+          width: w,
+          height: h,
+          fixturesVisible: true,
+        );
+        if (bytes == null) {
+          throw StateError('Захват кадра из 3D вернул null (тайм-аут).');
+        }
+        final path = args['path']?.toString() ?? '';
+        final file = File(path);
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(bytes, flush: true);
+        return {'path': path, 'bytes': bytes.length};
       case 'quit':
         Future<void>.delayed(
             const Duration(milliseconds: 100), () => exit(0));

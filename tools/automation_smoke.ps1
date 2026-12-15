@@ -75,6 +75,21 @@ try {
     $shot1 = Call 'screenshot' @{ path = "$outDir\board.png" }
     Check 'screenshot board' ((Test-Path "$outDir\board.png") -and (Get-Item "$outDir\board.png").Length -gt 10000) "$($shot1.bytes) bytes error=$($shot1.error)"
 
+    # Живой захват кадра из 3D (аниматик-цепочка): режим «Оба» -> готовность -> captureFrame
+    Call 'setViewMode' @{ mode = 'both' } | Out-Null
+    $ready3d = $false
+    for ($i = 0; $i -lt 80 -and -not $ready3d; $i++) {
+        Start-Sleep -Milliseconds 500
+        $st = Invoke-RestMethod -Uri "$base/status"
+        $ready3d = $st.ready3dCapture -eq $true
+    }
+    Check '3d capture ready' $ready3d
+    Call 'screenshot' @{ path = "$outDir\board3d.png" } | Out-Null
+    if ($ready3d) {
+        $frame = Call 'captureFrame' @{ shotId = $opened.currentShotId; time = 0.0; width = 320; height = 180; path = "$outDir\frame3d.png" }
+        Check 'captureFrame 3d' ((Test-Path "$outDir\frame3d.png") -and (Get-Item "$outDir\frame3d.png").Length -gt 5000) "$($frame.bytes) bytes error=$($frame.error)"
+    }
+
     Call 'setSection' @{ section = 'script' } | Out-Null
     $imported = Call 'importScript' @{ path = $sampleTxt }
     Check 'importScript txt' ($imported.ok -eq $true -and $imported.scenesImported -eq 2) "scenes=$($imported.scenesImported) error=$($imported.error)"
