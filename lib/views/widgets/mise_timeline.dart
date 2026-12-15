@@ -81,11 +81,13 @@ class KeyDiamond extends StatelessWidget {
             height: inner,
             decoration: BoxDecoration(
               color: fill,
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(1.5),
+              // Светлая кайма как у ключей AE: ромб читается на тёмной дорожке.
               border: Border.all(
-                color:
-                    selected ? AppTheme.primaryBright : const Color(0xFF171512),
-                width: selected ? 1.8 : 1.2,
+                color: selected
+                    ? AppTheme.primaryBright
+                    : const Color(0xD9F0EAD8),
+                width: selected ? 2.0 : 1.4,
               ),
             ),
           ),
@@ -984,8 +986,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                           _dragCamTime != null
                                       ? _dragCamTime!
                                       : point.time)) -
-                              7,
-                            top: 44 + actorRows * 26 + 1,
+                              8,
+                            top: 44 + actorRows * 26,
                             child: GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onPanStart: (_) {
@@ -1045,7 +1047,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                 message:
                                     'Точка камеры ${_fmt(point.time)} — тянуть по времени',
                                 child: const KeyDiamond(
-                                    size: 14, fill: Color(0xFFFFB300)),
+                                    size: 17, fill: Color(0xFFFFB300)),
                               ),
                             ),
                           ),
@@ -1333,8 +1335,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                         ),
                         for (final key in currentShot.lightKeys)
                           Positioned(
-                            left: xForTime(currentShot.miseStart + key.time) - 7,
-                            top: 44 + actorRows * 26 + 87,
+                            left: xForTime(currentShot.miseStart + key.time) - 8,
+                            top: 44 + actorRows * 26 + 86,
                             child: Tooltip(
                               message: '${key.fixtureId} · '
                                   '${(key.power * 100).round()}% · ${key.colorTemperature}K',
@@ -1354,7 +1356,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                   }
                                 },
                                 child: const KeyDiamond(
-                                    size: 13, fill: AppTheme.primaryBright),
+                                    size: 16, fill: AppTheme.primaryBright),
                               ),
                             ),
                           ),
@@ -1461,24 +1463,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
     };
     double groupOffset(String g) => g == 'arms' ? 16 : (g == 'legs' ? 19 : 22);
     return [
-      if (path != null)
-        for (var i = 0; i < path.points.length - 1; i++)
-        Positioned(
-          left: xForTime(path.points[i].time + path.points[i].pauseAfter),
-          top: y + 5,
-          width: ((path.points[i + 1].time -
-                      (path.points[i].time + path.points[i].pauseAfter)) /
-                  duration *
-                  trackWidth)
-              .clamp(0.0, 2000),
-          height: 8,
-          child: Container(
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ),
-        ),
+      // Без соединительных полос: только ромбы-ключи (как в AE) — полосы-
+      // «палочки» между точками путали ориентир (замечание пользователя).
       // Блоки анимации частей тела (R6): полосы под сегментом маршрута.
       for (final block in blocks)
         Positioned(
@@ -1579,8 +1565,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
       if (path != null)
         for (var pi = 0; pi < path.points.length; pi++)
           Positioned(
-            left: xForTime(path.points[pi].time) - 6,
-            top: y + 2,
+            left: xForTime(path.points[pi].time) - 8,
+            top: y + 4,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () {
@@ -1596,7 +1582,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                 message:
                     'Точка маршрута ${_fmt(path.points[pi].time)} — клик: переход и выделение',
                 child: KeyDiamond(
-                  size: 13,
+                  size: 17,
                   fill: path.points[pi].pauseAfter > 0 ? Colors.orange : color,
                 ),
               ),
