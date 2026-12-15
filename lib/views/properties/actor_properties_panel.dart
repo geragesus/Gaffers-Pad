@@ -79,7 +79,7 @@ class _ActorPropertiesPanelState extends ConsumerState<ActorPropertiesPanel> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(children: [
-          const Icon(Icons.person, size: 15, color: Color(0xFF80DEEA)),
+          const Icon(Icons.person, size: 15, color: Color(0xFFA8E6D5)),
           const SizedBox(width: 6),
           Expanded(
               child: Text(actor.name,

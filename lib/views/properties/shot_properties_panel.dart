@@ -460,7 +460,7 @@ class _ShotPropertiesPanelState extends ConsumerState<ShotPropertiesPanel> {
                 Text(
                     'H ${cam.fieldOfView.toStringAsFixed(1)}° · V ${cam.verticalFieldOfView.toStringAsFixed(1)}° · D ${cam.diagonalFieldOfView.toStringAsFixed(1)}°',
                     style: const TextStyle(
-                        fontSize: 12, color: Color(0xFF8EC9FF))),
+                        fontSize: 12, color: AppTheme.primaryBright)),
                 const SizedBox(height: 8),
                 Row(children: [
                   Expanded(

@@ -84,7 +84,7 @@ class CloudSyncStatusIndicator extends ConsumerWidget {
         ),
       SyncStatus.syncing => (
           Icons.cloud_sync_outlined,
-          Colors.blueAccent,
+          const Color(0xFFFFB454),
           'Синхронизация…'
         ),
       SyncStatus.offline => (
@@ -226,11 +226,11 @@ class _UserAvatar extends StatelessWidget {
 
   static Color _colorForId(String id) {
     final colors = [
-      Colors.blue,
+      const Color(0xFFFFB454),
       Colors.green,
       Colors.orange,
       Colors.purple,
-      Colors.teal,
+      const Color(0xFF63BFA9),
       Colors.red,
       Colors.indigo,
       Colors.pink,

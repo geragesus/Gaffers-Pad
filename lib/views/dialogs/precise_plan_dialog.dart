@@ -216,7 +216,7 @@ class _PrecisePlanDialogState extends State<PrecisePlanDialog> {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF4FC3F7),
+                  color: Color(0xFFFFB300),
                 ),
               ),
               Text(

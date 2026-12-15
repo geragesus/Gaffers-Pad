@@ -40,7 +40,7 @@ class AppConstants {
   // Colors
   static const int canvasBackgroundColor = 0xFF1E1E1E;
   static const int gridLineColor = 0xFF3A3A3A;
-  static const int selectionColor = 0xFF2196F3;
+  static const int selectionColor = 0xFFFFB454;
   static const int wallColor = 0xFF757575;
   static const int fixtureColor = 0xFFFFC107;
   static const int actorColor = 0xFF4CAF50;

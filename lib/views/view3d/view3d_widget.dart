@@ -1228,7 +1228,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
           ),
           child: Icon(icon,
               size: 18,
-              color: active ? const Color(0xFF8EC9FF) : const Color(0xFFC9C9C9)),
+              color: active ? const Color(0xFFFFD9A0) : const Color(0xFFC9C9C9)),
         ),
       ),
     );

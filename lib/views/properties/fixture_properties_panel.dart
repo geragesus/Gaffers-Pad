@@ -491,9 +491,9 @@ class _DialSliderRow extends StatelessWidget {
               trackHeight: 3,
               thumbShape: RoundSliderThumbShape(enabledThumbRadius: 7),
               overlayShape: RoundSliderOverlayShape(overlayRadius: 14),
-              activeTrackColor: Color(0xFF4FC3F7),
+              activeTrackColor: Color(0xFFFFB300),
               inactiveTrackColor: Colors.white12,
-              thumbColor: Color(0xFF4FC3F7),
+              thumbColor: Color(0xFFFFB300),
             ),
             child: Slider(
               value: value.clamp(min, max),

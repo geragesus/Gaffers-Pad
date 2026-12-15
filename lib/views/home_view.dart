@@ -1,6 +1,8 @@
 ﻿import 'dart:io';
 import 'dart:typed_data';
 
+import '../theme/app_theme.dart';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1041,11 +1043,14 @@ class _MenuBar extends ConsumerWidget {
       child: Row(
         children: [
           const SizedBox(width: 8),
+          const Icon(Icons.lightbulb_outline, size: 14, color: AppTheme.primary),
+          const SizedBox(width: 5),
           const Text("Gaffer's Pad",
               style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF4FC3F7))),
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
+                  color: AppTheme.primary)),
           const SizedBox(width: 16),
           // File menu
           menuBtn('Файл', [
@@ -1255,7 +1260,7 @@ Widget _viewSeg(String label, ViewMode mode, ViewMode current, WidgetRef ref) {
                 fontSize: 12.5,
                 fontWeight: active ? FontWeight.w600 : FontWeight.normal,
                 color: active
-                    ? const Color(0xFF8EC9FF)
+                    ? const Color(0xFFFFD9A0)
                     : const Color(0xFFC9C9C9))),
       ),
     ),
@@ -1767,7 +1772,7 @@ class _FixtureItem extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
-            color: const Color(0xFF2196F3),
+            color: const Color(0xFFFFB454),
             borderRadius: BorderRadius.circular(4),
           ),
           child: Text(entry.model,
@@ -2497,7 +2502,7 @@ class _SectionTabs extends ConsumerWidget {
     }
 
     return Container(
-      color: const Color(0xFF212329),
+      color: AppTheme.surface,
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
       child: Row(
         children: [
@@ -2509,12 +2514,12 @@ class _SectionTabs extends ConsumerWidget {
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 decoration: BoxDecoration(
                   color: s == section
-                      ? const Color(0xFF2A2A2A)
+                      ? AppTheme.surfaceVariant
                       : Colors.transparent,
                   border: Border(
                     top: BorderSide(
                         color: s == section
-                            ? const Color(0xFF4FC3F7)
+                            ? AppTheme.primary
                             : Colors.transparent,
                         width: 2),
                     left: const BorderSide(color: Colors.white10),
@@ -2531,13 +2536,17 @@ class _SectionTabs extends ConsumerWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: s == section
-                            ? const Color(0xFF2B7BBB)
-                            : const Color(0xFF151515),
+                            ? AppTheme.primary
+                            : AppTheme.canvasBackground,
                         border: Border.all(color: Colors.white24),
                       ),
                       child: Text('${s.number}',
-                          style: const TextStyle(
-                              fontSize: 11, color: Colors.white)),
+                          style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: s == section
+                                  ? const Color(0xFF1C1204)
+                                  : Colors.white)),
                     ),
                     const SizedBox(width: 7),
                     Text(s.label,
@@ -2547,8 +2556,8 @@ class _SectionTabs extends ConsumerWidget {
                                 ? FontWeight.w600
                                 : FontWeight.w400,
                             color: s == section
-                                ? Colors.white
-                                : const Color(0xFF9E9E9E))),
+                                ? AppTheme.textTitle
+                                : AppTheme.textSecondary)),
                   ],
                 ),
               ),
@@ -2578,17 +2587,17 @@ class _HintBar extends ConsumerWidget {
 
     return Container(
       width: double.infinity,
-      color: const Color(0xFF1B2A38),
+      color: const Color(0xFF262016),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Text.rich(
         TextSpan(children: [
           const TextSpan(
               text: 'Сейчас: ',
-              style:
-                  TextStyle(fontWeight: FontWeight.w700, color: Colors.white)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w700, color: AppTheme.primary)),
           TextSpan(
               text: text.isEmpty ? text : text[0].toUpperCase() + text.substring(1),
-              style: const TextStyle(color: Color(0xFFBFE3F7))),
+              style: const TextStyle(color: AppTheme.textPrimary)),
         ]),
         style: const TextStyle(fontSize: 13),
         maxLines: 1,
@@ -3795,7 +3804,7 @@ class _ActorsPanel extends ConsumerWidget {
 
   static const _palette = [
     Color(0xFFE5534B),
-    Color(0xFF4FC3F7),
+    Color(0xFFFFB300),
     Color(0xFF57AB5A),
     Color(0xFFD29922),
     Color(0xFFB07FE8),
@@ -4664,7 +4673,10 @@ class _WelcomeOverlay extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text("Gaffer's Pad",
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
+                style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.primary)),
             const SizedBox(height: 8),
             const Text(
                 'Редактор схем освещения для препродакшна кино: '
@@ -4673,7 +4685,7 @@ class _WelcomeOverlay extends StatelessWidget {
             const SizedBox(height: 14),
             const Text(
                 'Сценарий → Локация → Мизансцена → Раскадровка → Свет',
-                style: TextStyle(fontSize: 13, color: Color(0xFF8EC9FF))),
+                style: TextStyle(fontSize: 13, color: AppTheme.primaryBright)),
             const SizedBox(height: 20),
             Wrap(
               spacing: 10,
@@ -4716,7 +4728,7 @@ class _LocationEmptyState extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: const Color(0xFF26282E).withValues(alpha: 0.95),
-            border: Border.all(color: const Color(0xFF4FC3F7)),
+            border: Border.all(color: const Color(0xFFFFB300)),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Column(

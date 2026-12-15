@@ -194,7 +194,7 @@ class _OnboardingDialogState extends State<_OnboardingDialog> {
                     step.hint!,
                     style: const TextStyle(
                       fontSize: 13,
-                      color: Color(0xFF90CAF9),
+                      color: Color(0xFFFFD9A0),
                     ),
                     textAlign: TextAlign.center,
                   ),

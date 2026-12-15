@@ -420,7 +420,7 @@ class _BundleCard extends StatelessWidget {
                 _StatBadge(
                   icon: Icons.height,
                   label: '${bundle.standCount}',
-                  color: Colors.blue.shade300,
+                  color: const Color(0xFFFFD9A0),
                 ),
               if (bundle.flagCount > 0)
                 _StatBadge(

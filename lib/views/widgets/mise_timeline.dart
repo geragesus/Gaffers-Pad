@@ -166,7 +166,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
 
     const palette = [
       Color(0xFFE5534B),
-      Color(0xFF4FC3F7),
+      Color(0xFFFFB300),
       Color(0xFF57AB5A),
       Color(0xFFD29922),
       Color(0xFFB07FE8),
@@ -234,7 +234,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   minimumSize: const Size(0, 26),
                   foregroundColor:
-                      _snap ? const Color(0xFF8EC9FF) : Colors.white70,
+                      _snap ? const Color(0xFFFFD9A0) : Colors.white70,
                 ),
               ),
               if (!widget.showShotBlocks)
@@ -408,7 +408,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                           : Icons.chat_bubble_outline,
                       size: 17,
                       color: scene.replicaBubblesEnabled
-                          ? const Color(0xFF8EC9FF)
+                          ? const Color(0xFFFFD9A0)
                           : Colors.white54),
                   onPressed: () {
                     final before = ref.read(sceneControllerProvider);
@@ -696,7 +696,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                     color: (shot.id == currentShot?.id ||
                                             _selectedShotIds
                                                 .contains(shot.id))
-                                        ? const Color(0xFF8EC9FF)
+                                        ? const Color(0xFFFFD9A0)
                                         : Colors.white24),
                                   ),
                                   child: Text(
@@ -813,7 +813,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                  fontSize: 12, color: Color(0xFF4FC3F7))),
+                                  fontSize: 12, color: Color(0xFFFFB300))),
                         ),
                         for (final point in currentShot.cameraPoints)
                           Positioned(
@@ -882,7 +882,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                   width: 14,
                                   height: 14,
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFF4FC3F7),
+                                    color: const Color(0xFFFFB300),
                                     shape: BoxShape.circle,
                                     border: Border.all(color: Colors.white70),
                                   ),
@@ -962,7 +962,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                     : Icons.outlined_flag,
                                 size: 15,
                                 color: _selectedMarkerId == m.id
-                                    ? const Color(0xFF8EC9FF)
+                                    ? const Color(0xFFFFD9A0)
                                     : const Color(0xFFFFD54F),
                               ),
                             ),
@@ -1049,7 +1049,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                           border: Border.all(
                                               color: _selectedReplicaId ==
                                                       replicas[ri].id
-                                                  ? const Color(0xFF8EC9FF)
+                                                  ? const Color(0xFFFFD9A0)
                                                   : Colors.white24),
                                         ),
                                         child: Text(
@@ -1207,7 +1207,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                         height: 10,
                         child: Container(
                           decoration: BoxDecoration(
-                            border: Border.all(color: const Color(0xFF8EC9FF)),
+                            border: Border.all(color: const Color(0xFFFFD9A0)),
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),

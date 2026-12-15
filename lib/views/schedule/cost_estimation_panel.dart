@@ -153,7 +153,7 @@ class _CostEstimationPanelState extends State<CostEstimationPanel> {
       child: Row(
         children: [
           const Icon(Icons.calculate_outlined,
-              size: 18, color: Color(0xFF2196F3)),
+              size: 18, color: Color(0xFFFFB454)),
           const SizedBox(width: 8),
           const Text(
             'Оценка стоимости',
@@ -321,7 +321,7 @@ class _CostEstimationPanelState extends State<CostEstimationPanel> {
               style: TextStyle(
                 fontSize: 12,
                 color: itemCost > 0
-                    ? const Color(0xFF2196F3)
+                    ? const Color(0xFFFFB454)
                     : const Color(0xFF555555),
               ),
             ),
@@ -393,7 +393,7 @@ class _CategoryHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
-          Icon(_categoryIcon(), size: 16, color: const Color(0xFF2196F3)),
+          Icon(_categoryIcon(), size: 16, color: const Color(0xFFFFB454)),
           const SizedBox(width: 8),
           Text(
             _categoryName,
@@ -467,7 +467,7 @@ class _RateField extends StatelessWidget {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(4),
-          borderSide: const BorderSide(color: Color(0xFF2196F3)),
+          borderSide: const BorderSide(color: Color(0xFFFFB454)),
         ),
         filled: true,
         fillColor: const Color(0xFF1A1A1A),
@@ -534,7 +534,7 @@ class _TotalChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFF1A3A5C),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: const Color(0xFF2196F3), width: 0.5),
+        border: Border.all(color: const Color(0xFFFFB454), width: 0.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -551,7 +551,7 @@ class _TotalChip extends StatelessWidget {
             style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF64B5F6),
+              color: Color(0xFFFFD9A0),
             ),
           ),
         ],

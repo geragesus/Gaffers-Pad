@@ -168,7 +168,7 @@ function buildWall(w,selected){
   const len = Math.hypot(w.x2-w.x1, w.y2-w.y1); if(len<1e-6) return new THREE.Group();
   const g = new THREE.Group();
   const m = box(len, w.height||2.7, w.thickness||0.1, hexCss(w.color,0x9a9a9a), 0,(w.height||2.7)/2,0, g);
-  if(selected) m.material.emissive = new THREE.Color(0x225577);
+  if(selected) m.material.emissive = new THREE.Color(0x665522);
   g.position.set((w.x1+w.x2)/2, 0, (w.y1+w.y2)/2);
   g.rotation.y = -Math.atan2(w.y2-w.y1, w.x2-w.x1);
   wallGroups.set(w.id, g);
@@ -205,8 +205,8 @@ function buildOpening(o,wall,selected){
 function buildFurniture(f,selected){
   const g=new THREE.Group();
   const h = f.height>0 ? f.height : 0.75;
-  const m = box(f.width||1, h, f.depth||0.5, selected?0x3e6b8f:0x8a6b46, 0,h/2,0,g);
-  if(selected) m.material.emissive = new THREE.Color(0x225577);
+  const m = box(f.width||1, h, f.depth||0.5, selected?0x8a6d30:0x8a6b46, 0,h/2,0,g);
+  if(selected) m.material.emissive = new THREE.Color(0x665522);
   g.position.set(f.x||0,0,f.y||0); g.rotation.y = -rad(f.rotation||0);
   return tagGroup(g,f.id,'furniture',!f.locked);
 }
@@ -253,8 +253,8 @@ function buildFixture(f,selected,castShadow=true){
   const headH = Math.max(0.4, f.z||1.5);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,headH,10), mat(0x222222,0.5));
   pole.position.y=headH/2; pole.castShadow=true; inner.add(pole);
-  const head = box(0.34,0.26,0.3, selected?0x3e6b8f:0x2b2e33, 0,headH,0,inner);
-  if(selected) head.material.emissive = new THREE.Color(0x225577);
+  const head = box(0.34,0.26,0.3, selected?0x8a6d30:0x2b2e33, 0,headH,0,inner);
+  if(selected) head.material.emissive = new THREE.Color(0x665522);
   for(let i=0;i<3;i++){ const a=i/3*Math.PI*2; const leg=box(0.5,0.03,0.05,0x222222, Math.cos(a)*0.22,0.02,Math.sin(a)*0.22,inner); leg.rotation.y=-a; }
   const lumens = typeof f.lumens === 'number' && f.lumens > 0 ? f.lumens : 5500;
   const power01 = Math.max(0, Math.min(1, typeof f.power === 'number' ? f.power : 1));
@@ -287,7 +287,7 @@ function buildFixture(f,selected,castShadow=true){
 function buildActorCapsule(a,selected){
   const g=new THREE.Group();
   const h=a.height||1.75;
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.17, Math.max(0.2,h*0.62), 6, 14), mat(selected?0x3e6b8f:0xa84a3a,0.7));
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.17, Math.max(0.2,h*0.62), 6, 14), mat(selected?0x8a6d30:0xa84a3a,0.7));
   body.position.y=h*0.52; body.castShadow=true; body.receiveShadow=true; g.add(body);
   const head=new THREE.Mesh(new THREE.SphereGeometry(0.12,18,14), mat(0xd9a986,0.6));
   head.position.y=h*0.93; head.castShadow=true; g.add(head);
@@ -342,7 +342,7 @@ async function buildActor(a,selected){
         o.castShadow = true; o.receiveShadow = true;
         o.material = (Array.isArray(o.material)?o.material:[o.material]).map(m=>{
           const c = m.clone();
-          if(selected) c.emissive = new THREE.Color(0x225577);
+          if(selected) c.emissive = new THREE.Color(0x665522);
           if(a.tint && c.color) c.color.lerp(new THREE.Color(a.tint), 0.35);
           return c;
         });
@@ -447,8 +447,8 @@ function rebuildCameraPath(points) {
 
 function buildCamera(c,selected){  const g=new THREE.Group();
   const h=Math.max(0.4,c.z||1.5);
-  const body=box(0.34,0.22,0.5, selected?0x3e6b8f:0x30343a, 0,h,0,g);
-  if(selected) body.material.emissive = new THREE.Color(0x225577);
+  const body=box(0.34,0.22,0.5, selected?0x8a6d30:0x30343a, 0,h,0,g);
+  if(selected) body.material.emissive = new THREE.Color(0x665522);
   const coneLen = 2.2;
   const coneRad = Math.tan(THREE.MathUtils.degToRad((c.hFov||50)/2))*coneLen;
   const coneGeo=new THREE.ConeGeometry(Math.max(0.08,coneRad),coneLen,4,1,true);

@@ -2,99 +2,98 @@ import 'package:flutter/material.dart';
 
 /// Centralized dark theme definition for Gaffer's Pad (Requirement 15).
 ///
-/// All color values are chosen to satisfy WCAG AA contrast requirements:
-/// - Normal text (< 18pt / not bold): contrast ≥ 4.5:1 against its background
-/// - Large text (≥ 18pt or bold ≥ 14pt): contrast ≥ 3:1 against its background
-///
-/// Key contrast ratios against the canvas background #1E1E1E:
-/// - #E0E0E0 (body text)  → ~11.1:1  ✓ AA
-/// - #FFFFFF (title text) → ~15.3:1  ✓ AA
-/// - #9E9E9E (secondary)  → ~5.0:1   ✓ AA
-/// - #606060 (label)      → ~3.1:1   ✓ AA large text only
+/// Тёплая премиальная тёмная тема в фирменной гамме логотипа/лендинга:
+/// глубокий тёплый графит + золото (#FFB454), янтарь (#FFD9A0) для ярких
+/// акцентов, приглушённая бирюза (#63BFA9) — вторичный акцент.
+/// Контраст основного текста (#F0EAD8) к холсту — выше 12:1 ✓ AA;
+/// тёмный текст на золотых кнопках (#1C1204 на #FFB454) — выше 7:1 ✓ AA.
 class AppTheme {
   // ── Canvas ──────────────────────────────────────────────────────────────
 
-  /// Primary canvas background — #1E1E1E (Requirement 15.2)
-  static const Color canvasBackground = Color(0xFF1E1E1E);
+  /// Primary canvas background — тёплый графит
+  static const Color canvasBackground = Color(0xFF171512);
 
   // ── Grid ────────────────────────────────────────────────────────────────
 
   /// Minor grid lines (10 cm) — subtle, just barely visible (Requirement 15.4)
-  static const Color gridMinor = Color(0xFF2A2A2A);
+  static const Color gridMinor = Color(0xFF23201B);
 
   /// Major grid lines (1 m) — slightly brighter than minor (Requirement 15.4)
-  static const Color gridMajor = Color(0xFF3A3A3A);
+  static const Color gridMajor = Color(0xFF2E2A23);
 
   /// Coordinate axis lines — slightly stronger emphasis
-  static const Color gridOrigin = Color(0xFF505050);
+  static const Color gridOrigin = Color(0xFF4A4436);
 
   /// Coordinate labels along grid axes
-  static const Color gridLabel = Color(0xFF606060);
+  static const Color gridLabel = Color(0xFF7A7263);
 
   // ── UI Surfaces ──────────────────────────────────────────────────────────
 
   /// Panel / card / app-bar background
-  static const Color surface = Color(0xFF2C2C2C);
+  static const Color surface = Color(0xFF221F1A);
 
   /// Slightly lighter surface variant (e.g. hover/selected chip backgrounds)
-  static const Color surfaceVariant = Color(0xFF383838);
+  static const Color surfaceVariant = Color(0xFF2C2820);
 
   /// Dialog / modal background
-  static const Color dialogBackground = Color(0xFF252525);
+  static const Color dialogBackground = Color(0xFF1E1B16);
 
   // ── Text ─────────────────────────────────────────────────────────────────
 
-  /// Primary body text — contrast 11.1:1 on canvasBackground ✓ AA
-  static const Color textPrimary = Color(0xFFE0E0E0);
+  /// Primary body text — тёплый белый на холсте ✓ AA
+  static const Color textPrimary = Color(0xFFF0EAD8);
 
-  /// Title / heading text — pure white, contrast 15.3:1 ✓ AA
-  static const Color textTitle = Color(0xFFFFFFFF);
+  /// Title / heading text — почти белый с тёплым оттенком ✓ AA
+  static const Color textTitle = Color(0xFFFFFBF2);
 
-  /// Secondary / hint text — contrast 5.0:1 on canvasBackground ✓ AA
-  static const Color textSecondary = Color(0xFF9E9E9E);
+  /// Secondary / hint text ✓ AA
+  static const Color textSecondary = Color(0xFFA79E8C);
 
   /// Disabled text — contrast ~2.2:1 (intentionally subdued, non-interactive)
-  static const Color textDisabled = Color(0xFF616161);
+  static const Color textDisabled = Color(0xFF6E675A);
 
   // ── Accent / Brand ────────────────────────────────────────────────────────
 
-  /// Primary accent (selection highlights, active toolbar icons, links)
-  static const Color primary = Color(0xFF2196F3);
+  /// Фирменное золото лендинга/логотипа: выделение, активные инструменты, ссылки
+  static const Color primary = Color(0xFFFFB454);
 
-  /// Secondary accent (sketch tool active state, success indicators)
-  static const Color secondary = Color(0xFF03DAC6);
+  /// Светлый янтарь: наведение, превью линий, яркие акценты
+  static const Color primaryBright = Color(0xFFFFD9A0);
+
+  /// Вторичный акцент — приглушённая бирюза (успех/доп. индикаторы)
+  static const Color secondary = Color(0xFF63BFA9);
 
   /// Error / destructive action color
-  static const Color error = Color(0xFFCF6679);
+  static const Color error = Color(0xFFE0655A);
 
   // ── Scene Object Colors (Requirement 15.5) ────────────────────────────────
 
-  /// Walls — medium grey, visible on dark background
-  static const Color wall = Color(0xFF9E9E9E);
+  /// Walls — тёплый серый, visible on dark background
+  static const Color wall = Color(0xFFA79E8C);
 
   /// Wall selected state
-  static const Color wallSelected = Color(0xFF2196F3);
+  static const Color wallSelected = Color(0xFFFFB454);
 
   /// Wall preview while drawing
-  static const Color wallPreview = Color(0xFF64B5F6);
+  static const Color wallPreview = Color(0xFFFFD9A0);
 
   /// Snap-point indicator on wall endpoints
-  static const Color snapPoint = Color(0xFF4CAF50);
+  static const Color snapPoint = Color(0xFF8CC084);
 
   /// Lighting fixtures — warm yellow (visible against dark, evokes light)
   static const Color fixture = Color(0xFFFFEB3B);
 
   /// Fixture selected state
-  static const Color fixtureSelected = Color(0xFFFFF176);
+  static const Color fixtureSelected = Color(0xFFFFECB3);
 
   /// Light-ray cone fill (semi-transparent)
-  static const Color lightRay = Color(0x22FFEB3B);
+  static const Color lightRay = Color(0x22FFD9A0);
 
   /// Actors — green (personnel on set)
-  static const Color actor = Color(0xFF66BB6A);
+  static const Color actor = Color(0xFF7FB069);
 
   /// Actor selected state
-  static const Color actorSelected = Color(0xFF00E676);
+  static const Color actorSelected = Color(0xFFA5D68F);
 
   /// Cameras — amber/orange
   static const Color camera = Color(0xFFFFB300);
@@ -112,7 +111,7 @@ class AppTheme {
   static const Color windowSill = Color(0xFF78909C);
 
   /// Opening selected state
-  static const Color openingSelected = Color(0xFF42A5F5);
+  static const Color openingSelected = Color(0xFFFFD9A0);
 
   /// Solid flag / flag border
   static const Color flagSolid = Color(0xFF424242);
@@ -124,19 +123,19 @@ class AppTheme {
   static const Color flagSilk = Color(0x44FFFFFF);
 
   /// Flag selected state
-  static const Color flagSelected = Color(0xFF2196F3);
+  static const Color flagSelected = Color(0xFFFFB454);
 
   /// Flag border (unselected)
-  static const Color flagBorder = Color(0xFF9E9E9E);
+  static const Color flagBorder = Color(0xFFA79E8C);
 
-  /// Measurement annotation lines — cyan, high visibility
-  static const Color measurement = Color(0xFF00BCD4);
+  /// Measurement annotation lines — фирменная бирюза, high visibility
+  static const Color measurement = Color(0xFF7DD8C8);
 
   /// Measurement endpoint dots
-  static const Color measurementEndpoint = Color(0xFF00E5FF);
+  static const Color measurementEndpoint = Color(0xFFA8E6D5);
 
   /// Note marker fill — amber
-  static const Color noteMarkerFill = Color(0xFFFFD600);
+  static const Color noteMarkerFill = Color(0xFFFFC845);
 
   /// Note marker border / number color
   static const Color noteMarkerBorder = Color(0xFF5D4037);
@@ -144,33 +143,33 @@ class AppTheme {
   /// Note marker selected fill
   static const Color noteMarkerSelected = Color(0xFFFFF176);
 
-  /// Quick-sketch path — light cyan
-  static const Color sketchPath = Color(0xFF80DEEA);
+  /// Quick-sketch path — светлая бирюза
+  static const Color sketchPath = Color(0xFFA8E6D5);
 
   // ── Diff / Split View ─────────────────────────────────────────────────────
 
   /// Объект удалён (diff-подсветка в split view)
-  static const Color diffRemoved = Color(0xFFF44336);
+  static const Color diffRemoved = Color(0xFFE0655A);
 
   /// Объект добавлен (diff-подсветка в split view)
-  static const Color diffAdded = Color(0xFF4CAF50);
+  static const Color diffAdded = Color(0xFF7FB069);
 
   /// Объект перемещён (diff-подсветка в split view)
-  static const Color diffMoved = Color(0xFFFFEB3B);
+  static const Color diffMoved = Color(0xFFFFB454);
 
   // ── Предупреждения / статус ────────────────────────────────────────────────
 
-  /// Предупреждение (жёлто-оранжевый, например превышение нагрузки)
-  static const Color warning = Color(0xFFFFA726);
+  /// Предупреждение (янтарно-золотой, например превышение нагрузки)
+  static const Color warning = Color(0xFFE8A33D);
 
-  /// Успех / OK (зелёный)
-  static const Color success = Color(0xFF66BB6A);
+  /// Успех / OK (мягкий зелёный)
+  static const Color success = Color(0xFF7FB069);
 
-  /// Информационный акцент (голубой)
-  static const Color info = Color(0xFF90CAF9);
+  /// Информационный акцент (тёплый песок)
+  static const Color info = Color(0xFFFFD9A0);
 
-  /// Цвет текущего времени на таймлайне / воспроизведение
-  static const Color playhead = Color(0xFFFF5252);
+  /// Цвет текущего времени на таймлайне / воспроизведение — фирменное золото
+  static const Color playhead = Color(0xFFFFB454);
 
   // ── HUD / Overlay ─────────────────────────────────────────────────────────
 
@@ -193,8 +192,8 @@ class AppTheme {
         secondary: secondary,
         surface: surface,
         error: error,
-        onPrimary: Colors.white,
-        onSecondary: Colors.black,
+        onPrimary: Color(0xFF1C1204),
+        onSecondary: Color(0xFF0C2420),
         onSurface: textPrimary,
         onError: Colors.white,
       ),
@@ -212,7 +211,7 @@ class AppTheme {
         color: surface,
         elevation: 2,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(8)),
+          borderRadius: BorderRadius.all(Radius.circular(10)),
         ),
       ),
       dialogTheme: const DialogThemeData(
@@ -257,11 +256,11 @@ class AppTheme {
         fillColor: surfaceVariant,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(6)),
-          borderSide: BorderSide(color: Color(0xFF555555)),
+          borderSide: BorderSide(color: Color(0xFF4A4438)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(6)),
-          borderSide: BorderSide(color: Color(0xFF555555)),
+          borderSide: BorderSide(color: Color(0xFF4A4438)),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(6)),
@@ -271,7 +270,7 @@ class AppTheme {
         hintStyle: TextStyle(color: textDisabled),
       ),
       dividerTheme: const DividerThemeData(
-        color: Color(0xFF424242),
+        color: Color(0xFF3A352B),
         thickness: 1,
       ),
       tooltipTheme: const TooltipThemeData(
@@ -288,7 +287,7 @@ class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: primary,
-          foregroundColor: Colors.white,
+          foregroundColor: Color(0xFF1C1204),
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.all(Radius.circular(6)),
           ),

@@ -228,7 +228,7 @@ class ShotFilmstrip extends ConsumerWidget {
                                 : const Color(0xFF2A2D33),
                             border: Border.all(
                                 color: selected
-                                    ? const Color(0xFF8EC9FF)
+                                    ? const Color(0xFFFFD9A0)
                                     : Colors.white12),
                             borderRadius: BorderRadius.circular(8),
                           ),
@@ -306,7 +306,7 @@ class ShotFilmstrip extends ConsumerWidget {
                 fontSize: 12,
                 fontWeight: active ? FontWeight.w600 : FontWeight.normal,
                 color: active
-                    ? const Color(0xFF8EC9FF)
+                    ? const Color(0xFFFFD9A0)
                     : const Color(0xFFC9C9C9))),
       ),
     );

@@ -208,7 +208,7 @@ class CanvasPainter extends CustomPainter {
       final at = viewport.worldToScreen(cursorWorldPosition!, size);
       _drawLabel(canvas, 'Длина: $wallLengthInput м ⏎',
           at + const Offset(12, -18),
-          color: const Color(0xFF8EC9FF));
+          color: AppTheme.primaryBright);
     }
     for (final p in calibrationPoints) {
       _paintSnapPoint(canvas, viewport.worldToScreen(p, size));
@@ -346,7 +346,7 @@ class CanvasPainter extends CustomPainter {
         path,
         Paint()
           ..color = isSelected
-              ? const Color(0xFF8EC9FF)
+              ? AppTheme.primaryBright
               : const Color(0xFFB08D5F)
           ..style = PaintingStyle.stroke
           ..strokeWidth = isSelected ? 2.0 : 1.2,
@@ -830,7 +830,7 @@ class CanvasPainter extends CustomPainter {
 
   static const _pathColors = [
     Color(0xFFE5534B),
-    Color(0xFF4FC3F7),
+    AppTheme.camera,
     Color(0xFF57AB5A),
     Color(0xFFD29922),
     Color(0xFFB07FE8),
@@ -996,7 +996,7 @@ class CanvasPainter extends CustomPainter {
   /// Траектория камеры кадра в плане (Шаг 5): плавная линия по сэмплам,
   /// точки с номером и временем.
   void _paintCameraPath(Canvas canvas, Size size, List<CameraPoint> points) {
-    const color = Color(0xFF4FC3F7);
+    const color = AppTheme.camera;
     final sorted = [...points]..sort((a, b) => a.time.compareTo(b.time));
     if (sorted.length >= 2) {
       final duration = cameraPathDuration(sorted);
