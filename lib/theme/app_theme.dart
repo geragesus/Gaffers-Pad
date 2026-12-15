@@ -225,12 +225,29 @@ class AppTheme {
       ),
       dialogTheme: const DialogThemeData(
         backgroundColor: dialogBackground,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(14)),
+          side: BorderSide(color: Color(0xFF3A352B)),
+        ),
         titleTextStyle: TextStyle(
           color: textTitle,
           fontSize: 18,
           fontWeight: FontWeight.w600,
         ),
         contentTextStyle: TextStyle(color: textPrimary, fontSize: 14),
+      ),
+      popupMenuTheme: const PopupMenuThemeData(
+        color: Color(0xFF26231D),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(10)),
+          side: BorderSide(color: Color(0xFF3A352B)),
+        ),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: WidgetStateProperty.all(const Color(0xFF4A4438)),
+        trackColor: WidgetStateProperty.all(Colors.transparent),
+        thickness: WidgetStateProperty.all(8),
+        radius: const Radius.circular(8),
       ),
       drawerTheme: const DrawerThemeData(
         backgroundColor: surface,

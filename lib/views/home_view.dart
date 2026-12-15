@@ -4391,23 +4391,6 @@ class _ScriptSectionViewState extends ConsumerState<_ScriptSectionView> {
     final blocks = scriptScene.sortedBlocks;
     final controller = ref.read(shotControllerProvider.notifier);
 
-    InputDecoration fieldDecoration(String hint) => InputDecoration(
-          hintText: hint,
-          isDense: true,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
-          filled: true,
-          fillColor: const Color(0xFF26282E),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(6),
-            borderSide: const BorderSide(color: const Color(0xFF38332A)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(6),
-            borderSide: const BorderSide(color: const Color(0xFF38332A)),
-          ),
-        );
-
     return Padding(
       padding: const EdgeInsets.all(20),
       child: Column(
@@ -4417,7 +4400,18 @@ class _ScriptSectionViewState extends ConsumerState<_ScriptSectionView> {
             controller: _headingCtrl,
             focusNode: _headingFocus,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-            decoration: fieldDecoration('Заголовок сцены (ИНТ./ЭКСТ. …)'),
+            decoration: const InputDecoration(
+              hintText: 'Заголовок сцены (ИНТ./ЭКСТ. …)',
+              isDense: true,
+              border: InputBorder.none,
+              enabledBorder: UnderlineInputBorder(
+                borderSide: BorderSide(color: Color(0xFF38332A)),
+              ),
+              focusedBorder: UnderlineInputBorder(
+                borderSide: BorderSide(color: AppTheme.primary, width: 1.5),
+              ),
+              contentPadding: EdgeInsets.symmetric(vertical: 6),
+            ),
             onChanged: (value) {
               controller.renameScriptSceneHeading(scriptScene.id, value,
                   record: !_headingRecorded);

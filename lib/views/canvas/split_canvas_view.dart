@@ -6,12 +6,13 @@ import 'package:flutter/material.dart';
 
 import '../../models/scene_state.dart';
 import '../../services/split_view_controller.dart';
+import '../../theme/app_theme.dart';
 import 'canvas_painter.dart';
 import 'canvas_state.dart';
 
 /// Цвета для подсветки различий приборов (Requirement 44.4, 44.5).
 const Color _diffOnlyHereColor = Color(0xFF4CAF50); // зелёный — только здесь
-const Color _diffOnlyOtherColor = Color(0xFFF44336); // красный — только там
+const Color _diffOnlyOtherColor = AppTheme.error; // тёплый красный — только там
 const Color _diffMovedColor = Color(0xFFFFEB3B); // жёлтый — перемещён
 
 /// Компактная версия CanvasPainter с подсветкой различий (Req 44.4, 44.5).

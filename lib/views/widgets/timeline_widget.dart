@@ -1360,12 +1360,12 @@ class _TransportBar extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Wrap(
                       spacing: 8,
-                      children: [
-                        0xFFFFEB3B,
-                        0xFFFF5252,
-                        0xFF69F0AE,
-                        0xFF40C4FF,
-                        0xFFE040FB
+                      children: const [
+                        0xFFFFC845,
+                        0xFFE0655A,
+                        0xFF8FA876,
+                        0xFF7DD8C8,
+                        0xFF9B8EC4
                       ]
                           .map((c) => GestureDetector(
                                 onTap: () => setState(() => colorValue = c),

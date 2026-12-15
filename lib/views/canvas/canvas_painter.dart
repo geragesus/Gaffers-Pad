@@ -948,13 +948,14 @@ class CanvasPainter extends CustomPainter {
   static const Color _actorColor = AppTheme.actor;
   static const Color _actorSelectedColor = AppTheme.actorSelected;
 
+  // Приглушённая премиальная палитра дорожек (без кислотных акцентов).
   static const _pathColors = [
-    Color(0xFFE5534B),
+    Color(0xFFC07A5A),
     AppTheme.camera,
-    Color(0xFF57AB5A),
-    Color(0xFFD29922),
-    Color(0xFFB07FE8),
-    Color(0xFFE88BB0),
+    Color(0xFF8FA876),
+    Color(0xFFC9A877),
+    Color(0xFF9B8EC4),
+    Color(0xFFC58BA0),
   ];
 
   /// Маршруты актёров: линия, точки, маркер паузы «II» у точки с паузой.
