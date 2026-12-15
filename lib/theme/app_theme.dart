@@ -196,6 +196,11 @@ class AppTheme {
         onSecondary: Color(0xFF0C2420),
         onSurface: textPrimary,
         onError: Colors.white,
+        // Тёплые контейнеры вместо дефолтных холодных синих (выделения списков).
+        primaryContainer: Color(0xFF3A3122),
+        secondaryContainer: Color(0xFF2C3830),
+        surfaceContainerHighest: Color(0xFF2C2820),
+        errorContainer: Color(0xFF4A2A26),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: surface,

@@ -53,12 +53,29 @@ class ShotThumbnailStore {
   }
 
   /// Атомарная запись: temp + rename (как в сериализаторе проекта).
+  /// Кэш ограничен: при >200 файлов самые старые удаляются (аудит лагов:
+  /// сигнатуры плодят файлы при каждой правке сцены).
   Future<void> save(String shotId, String signature, Uint8List bytes) async {
     await dir.create(recursive: true);
     final file = fileFor(shotId, signature);
     final tmp = File('${file.path}.tmp');
     await tmp.writeAsBytes(bytes, flush: true);
     await tmp.rename(file.path);
+    try {
+      final files = dir.listSync().whereType<File>().toList();
+      if (files.length > 200) {
+        final withTime = [
+          for (final f in files) (f, f.statSync().modified),
+        ]..sort((a, b) => a.$2.compareTo(b.$2));
+        for (final (f, _) in withTime.take(files.length - 200)) {
+          try {
+            await f.delete();
+          } catch (_) {}
+        }
+      }
+    } catch (_) {
+      // Прунинг — best effort, запись уже выполнена.
+    }
   }
 }
 

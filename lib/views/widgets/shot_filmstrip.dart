@@ -12,6 +12,7 @@ import '../../services/shot_thumbnail_store.dart';
 import '../dialogs/animatic_export_dialog.dart';
 import '../dialogs/shot_prompt_dialog.dart';
 import '../../services/undo_manager.dart';
+import '../../theme/app_theme.dart';
 import 'mise_timeline.dart';
 
 /// Панель внизу «Раскадровки»: 'frames' (лента) или 'timeline' (таймлайн с точками камеры).
@@ -224,12 +225,12 @@ class ShotFilmstrip extends ConsumerWidget {
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
                             color: selected
-                                ? const Color(0xFF2E7CC2).withValues(alpha: 0.30)
-                                : const Color(0xFF2A2D33),
+                                ? AppTheme.primary.withValues(alpha: 0.16)
+                                : AppTheme.surfaceVariant,
                             border: Border.all(
                                 color: selected
-                                    ? const Color(0xFFFFD9A0)
-                                    : Colors.white12),
+                                    ? AppTheme.primary
+                                    : Colors.white10),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Column(

@@ -1044,7 +1044,7 @@ class _MenuBar extends ConsumerWidget {
 
     return Container(
       height: 30,
-      color: const Color(0xFF252525),
+      color: AppTheme.surface,
       child: Row(
         children: [
           const SizedBox(width: 8),
@@ -1305,8 +1305,7 @@ class _Toolbar extends ConsumerWidget {
           !isSketchActive &&
           !isNoteActive &&
           furnitureTool == null;
-      final color =
-          isActive ? primary : const Color(0xFFC9C9C9);
+      final color = isActive ? primary : AppTheme.textSecondary;
       return Tooltip(
         message: label,
         child: InkWell(
@@ -1332,7 +1331,7 @@ class _Toolbar extends ConsumerWidget {
 
     Widget toggleBtn(
         IconData icon, String label, bool isActive, VoidCallback onTap) {
-      final color = isActive ? secondary : const Color(0xFFC9C9C9);
+      final color = isActive ? secondary : AppTheme.textSecondary;
       return Tooltip(
         message: label,
         child: InkWell(
@@ -1352,7 +1351,7 @@ class _Toolbar extends ConsumerWidget {
     return Container(
       width: double.infinity,
       height: 40,
-      color: const Color(0xFF2A2A2A),
+      color: AppTheme.surface,
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -2542,26 +2541,14 @@ class _SectionTabs extends ConsumerWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 18,
-                      height: 18,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: s == section
-                            ? AppTheme.primary
-                            : AppTheme.canvasBackground,
-                        border: Border.all(color: Colors.white24),
-                      ),
-                      child: Text('${s.number}',
-                          style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: s == section
-                                  ? const Color(0xFF1C1204)
-                                  : Colors.white)),
-                    ),
-                    const SizedBox(width: 7),
+                    Text('${s.number}',
+                        style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: s == section
+                                ? AppTheme.primary
+                                : AppTheme.textDisabled)),
+                    const SizedBox(width: 6),
                     Text(s.label,
                         style: TextStyle(
                             fontSize: 13,
@@ -2650,7 +2637,9 @@ class _HintBar extends ConsumerWidget {
 
     return Container(
       width: double.infinity,
-      color: const Color(0xFF262016),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFF2E2A23))),
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Text.rich(
         TextSpan(children: [
@@ -4386,17 +4375,15 @@ class _ScriptSectionViewState extends ConsumerState<_ScriptSectionView> {
                         'Блоков пока нет. Добавьте действие, реплику или ремарку кнопками ниже.',
                         style: TextStyle(color: Color(0xFF9E9E9E))),
                   )
-                : ListView(
-                    children: [
-                      for (var i = 0; i < blocks.length; i++)
-                        _ScriptBlockRow(
-                          key: ValueKey(blocks[i].id),
-                          sceneId: scriptScene.id,
-                          block: blocks[i],
-                          canMoveUp: i > 0,
-                          canMoveDown: i < blocks.length - 1,
-                        ),
-                    ],
+                : ListView.builder(
+                    itemCount: blocks.length,
+                    itemBuilder: (_, i) => _ScriptBlockRow(
+                      key: ValueKey(blocks[i].id),
+                      sceneId: scriptScene.id,
+                      block: blocks[i],
+                      canMoveUp: i > 0,
+                      canMoveDown: i < blocks.length - 1,
+                    ),
                   ),
           ),
           const SizedBox(height: 10),

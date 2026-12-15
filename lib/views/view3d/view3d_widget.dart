@@ -29,6 +29,7 @@ import '../../services/undo_manager.dart';
 import '../../services/view3d_scene_export.dart';
 import '../../services/view3d_server.dart';
 import '../../services/shot_thumbnail_store.dart';
+import '../../theme/app_theme.dart';
 import '../app_section.dart';
 
 /// Режим просмотра центра: план, 3D, или оба рядом (Фаза 1).
@@ -1058,7 +1059,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
                 top: 10,
                 child: Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xE61E2024),
+                    color: const Color(0xE6221F1A),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(color: Colors.white12),
                   ),
@@ -1222,13 +1223,13 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
           height: 36,
           decoration: BoxDecoration(
             color: active
-                ? const Color(0xFF2E7CC2).withValues(alpha: 0.35)
+                ? AppTheme.primary.withValues(alpha: 0.22)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(6),
           ),
           child: Icon(icon,
               size: 18,
-              color: active ? const Color(0xFFFFD9A0) : const Color(0xFFC9C9C9)),
+              color: active ? AppTheme.primaryBright : AppTheme.textSecondary),
         ),
       ),
     );

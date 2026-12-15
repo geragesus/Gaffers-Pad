@@ -1907,6 +1907,48 @@ class CanvasPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(CanvasPainter oldDelegate) {
+    bool mapsEq(Map<dynamic, dynamic> a, Map<dynamic, dynamic> b) {
+      if (a.length != b.length) return false;
+      for (final e in a.entries) {
+        if (b[e.key] != e.value) return false;
+      }
+      return true;
+    }
+
+    bool offsetsEq(List<Offset> a, List<Offset> b) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (a[i] != b[i]) return false;
+      }
+      return true;
+    }
+
+    bool cameraPointsEq(List<CameraPoint> a, List<CameraPoint> b) {
+      if (a.length != b.length) return false;
+      for (var i = 0; i < a.length; i++) {
+        final x = a[i], y = b[i];
+        if (!identical(x, y) &&
+            (x.id != y.id ||
+                x.time != y.time ||
+                x.x != y.x ||
+                x.y != y.y ||
+                x.yaw != y.yaw)) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    final flyA = oldDelegate.flyCamera;
+    final flyB = flyCamera;
+    final flyEq = identical(flyA, flyB) ||
+        (flyA != null &&
+            flyB != null &&
+            flyA.id == flyB.id &&
+            flyA.position == flyB.position &&
+            flyA.rotation == flyB.rotation &&
+            flyA.tilt == flyB.tilt);
+
     return oldDelegate.viewport != viewport ||
         oldDelegate.scene != scene ||
         oldDelegate.selectedIds != selectedIds ||
@@ -1916,8 +1958,15 @@ class CanvasPainter extends CustomPainter {
         oldDelegate.activeMeasurementTool != activeMeasurementTool ||
         oldDelegate.sketchPath != sketchPath ||
         oldDelegate.hoveredNoteId != hoveredNoteId ||
-        oldDelegate.lightLevels.length != lightLevels.length ||
-        lightLevels.entries
-            .any((e) => oldDelegate.lightLevels[e.key] != e.value);
+        oldDelegate.wallLengthInput != wallLengthInput ||
+        !offsetsEq(oldDelegate.calibrationPoints, calibrationPoints) ||
+        oldDelegate.showActorPaths != showActorPaths ||
+        !mapsEq(oldDelegate.actorPoses, actorPoses) ||
+        !cameraPointsEq(oldDelegate.cameraPathPoints, cameraPathPoints) ||
+        !flyEq ||
+        !mapsEq(oldDelegate.actorReplicaLabels, actorReplicaLabels) ||
+        oldDelegate.showGrid != showGrid ||
+        oldDelegate.gridStepM != gridStepM ||
+        !mapsEq(oldDelegate.lightLevels, lightLevels);
   }
 }
