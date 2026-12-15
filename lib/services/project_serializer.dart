@@ -304,6 +304,14 @@ class ProjectService {
         'currentSceneId': structure.currentSceneId,
         'currentShotId': structure.currentShotId,
         'scriptScenes': structure.scriptScenes.map((s) => s.toJson()).toList(),
+        if (structure.baseLightingFixtures.isNotEmpty ||
+            structure.baseLightingStands.isNotEmpty)
+          'baseLighting': {
+            'fixtures':
+                structure.baseLightingFixtures.map((f) => f.toJson()).toList(),
+            'stands':
+                structure.baseLightingStands.map((s) => s.toJson()).toList(),
+          },
       };
 
       await _serializer.save(

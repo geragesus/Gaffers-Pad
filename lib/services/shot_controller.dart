@@ -7,10 +7,13 @@ import '../models/project/camera_point.dart';
 import '../models/project/script_scene.dart';
 import '../models/project/shot.dart';
 import '../models/scene_objects/camera.dart';
+import '../models/scene_objects/fixture.dart';
+import '../models/scene_objects/stand.dart';
 import '../models/scene_state.dart';
 import 'animation_engine.dart';
 import 'scene_controller.dart';
 import 'script_assembly_service.dart';
+import 'light_delta_service.dart';
 import 'undo_manager.dart';
 
 /// Состояние структуры проекта (сцены и шоты).
@@ -24,11 +27,19 @@ class ProjectStructure {
   /// Входит в общий снапшот undo вместе со структурой.
   final List<ScriptScene> scriptScenes;
 
+  /// Базовая схема света локации (Фаза 4, шаг 12; в файле — locations[0].
+  /// baseLighting). Кадры хранят только дельту lightingOverride;
+  /// эффективная схема кадра = merge(база, дельта).
+  final List<Fixture> baseLightingFixtures;
+  final List<Stand> baseLightingStands;
+
   const ProjectStructure({
     this.scenes = const [],
     this.currentSceneId,
     this.currentShotId,
     this.scriptScenes = const [],
+    this.baseLightingFixtures = const [],
+    this.baseLightingStands = const [],
   });
 
   ProjectStructure copyWith({
@@ -37,6 +48,8 @@ class ProjectStructure {
     String? currentShotId,
     bool clearCurrentShot = false,
     List<ScriptScene>? scriptScenes,
+    List<Fixture>? baseLightingFixtures,
+    List<Stand>? baseLightingStands,
   }) =>
       ProjectStructure(
         scenes: scenes ?? this.scenes,
@@ -44,6 +57,9 @@ class ProjectStructure {
         currentShotId:
             clearCurrentShot ? null : currentShotId ?? this.currentShotId,
         scriptScenes: scriptScenes ?? this.scriptScenes,
+        baseLightingFixtures:
+            baseLightingFixtures ?? this.baseLightingFixtures,
+        baseLightingStands: baseLightingStands ?? this.baseLightingStands,
       );
 
   ScriptScene? scriptSceneById(String? id) =>
@@ -155,10 +171,13 @@ class ShotController extends StateNotifier<ProjectStructure> {
       id: _uuid.v4(),
       name: 'Сцена 1',
     );
+    final live = _ref.read(sceneControllerProvider);
     state = state.copyWith(
       scenes: [scene],
       currentSceneId: scene.id,
       scriptScenes: _deriveScriptScenes([scene]),
+      baseLightingFixtures: live.fixtures,
+      baseLightingStands: live.stands,
     );
   }
 
@@ -408,6 +427,105 @@ class ShotController extends StateNotifier<ProjectStructure> {
     state = state.copyWith(scenes: list);
   }
 
+  // ── Свет кадра: база + дельта (Фаза 4, шаг 12) ───────────────────────────
+
+  ({int sceneIdx, int shotIdx, Shot shot})? _locateShot(String shotId) {
+    for (var si = 0; si < state.scenes.length; si++) {
+      final shotIdx =
+          state.scenes[si].shots.indexWhere((s) => s.id == shotId);
+      if (shotIdx >= 0) {
+        return (
+          sceneIdx: si,
+          shotIdx: shotIdx,
+          shot: state.scenes[si].shots[shotIdx],
+        );
+      }
+    }
+    return null;
+  }
+
+  void _replaceShot(({int sceneIdx, int shotIdx, Shot shot}) loc, Shot updated) {
+    final list = [...state.scenes];
+    list[loc.sceneIdx] = list[loc.sceneIdx].updateShotAt(loc.shotIdx, updated);
+    state = state.copyWith(scenes: list);
+  }
+
+  /// Сбросить дельту кадра: схема кадра становится базовой (один undo).
+  void resetShotLightingToBase(String shotId) {
+    final loc = _locateShot(shotId);
+    if (loc == null) return;
+    _recordBefore();
+    final updated = loc.shot.copyWith(
+      lightingOverride: const {},
+      sceneState: loc.shot.sceneState.copyWith(
+        fixtures: [...state.baseLightingFixtures],
+        stands: [...state.baseLightingStands],
+      ),
+    );
+    _replaceShot(loc, updated);
+    if (state.currentShotId == shotId) {
+      final live = _ref.read(sceneControllerProvider);
+      _ref.read(sceneControllerProvider.notifier).setState(live.copyWith(
+            fixtures: [...state.baseLightingFixtures],
+            stands: [...state.baseLightingStands],
+          ));
+    }
+  }
+
+  /// Скопировать схему света из одного кадра в другой (дельта + снимок).
+  void copyLightingToShot(String fromShotId, String toShotId) {
+    if (fromShotId == toShotId) return;
+    final from = _locateShot(fromShotId);
+    final to = _locateShot(toShotId);
+    if (from == null || to == null) return;
+    final delta =
+        computeLightDelta(state.baseLightingFixtures, from.shot.sceneState.fixtures);
+    final effective = applyLightDelta(state.baseLightingFixtures, delta);
+    _recordBefore();
+    _replaceShot(
+      to,
+      to.shot.copyWith(
+        lightingOverride: delta,
+        sceneState: to.shot.sceneState.copyWith(
+          fixtures: effective,
+          stands: [...from.shot.sceneState.stands],
+        ),
+      ),
+    );
+    if (state.currentShotId == toShotId) {
+      final live = _ref.read(sceneControllerProvider);
+      _ref.read(sceneControllerProvider.notifier).setState(live.copyWith(
+            fixtures: effective,
+            stands: [...from.shot.sceneState.stands],
+          ));
+    }
+  }
+
+  /// Текущую схему кадра сделать базовой: дельты всех кадров пересчитываются
+  /// от новой базы, снимки кадров не меняются (один undo).
+  void setBaseLightingFromShot(String shotId) {
+    final loc = _locateShot(shotId);
+    if (loc == null) return;
+    _recordBefore();
+    final newBaseFixtures = [...loc.shot.sceneState.fixtures];
+    final newBaseStands = [...loc.shot.sceneState.stands];
+    state = state.copyWith(
+      baseLightingFixtures: newBaseFixtures,
+      baseLightingStands: newBaseStands,
+      scenes: [
+        for (final scene in state.scenes)
+          scene.copyWith(shots: [
+            for (final s in scene.shots)
+              s.copyWith(
+                lightingOverride: s.id == shotId
+                    ? const {}
+                    : computeLightDelta(newBaseFixtures, s.sceneState.fixtures),
+              ),
+          ]),
+      ],
+    );
+  }
+
   // ── Шоты ──────────────────────────────────────────────────────────────────
 
   /// Переключиться на сцену (Req 35.1).
@@ -516,8 +634,12 @@ class ShotController extends StateNotifier<ProjectStructure> {
     final currentSceneState = _ref.read(sceneControllerProvider);
     // Also save current animation to the shot
     final currentAnimation = _ref.read(sceneAnimationProvider);
-    final updatedShot = scene.shots[shotIdx]
-        .copyWith(sceneState: currentSceneState, animation: currentAnimation);
+    // Фаза 4: дельта кадра пересчитывается от базовой схемы при сохранении.
+    final updatedShot = scene.shots[shotIdx].copyWith(
+        sceneState: currentSceneState,
+        animation: currentAnimation,
+        lightingOverride: computeLightDelta(
+            state.baseLightingFixtures, currentSceneState.fixtures));
 
     _updateCurrentScene((s) => s.updateShotAt(shotIdx, updatedShot));
   }
@@ -783,12 +905,41 @@ class ShotController extends StateNotifier<ProjectStructure> {
       }
       if (scriptScenes.isEmpty) scriptScenes = _deriveScriptScenes(scenes);
 
+      // Базовая схема света (Фаза 4): явная из файла; в старых файлах без
+      // ключа базой становится живая сцена (как в миграции v1).
+      var baseFixtures = <Fixture>[];
+      var baseStands = <Stand>[];
+      final rawBase = json['baseLighting'];
+      if (rawBase is Map) {
+        final baseMap = rawBase.cast<String, dynamic>();
+        for (final e in (baseMap['fixtures'] as List? ?? const [])) {
+          if (e is Map) {
+            try {
+              baseFixtures.add(Fixture.fromJson(e.cast<String, dynamic>()));
+            } catch (_) {}
+          }
+        }
+        for (final e in (baseMap['stands'] as List? ?? const [])) {
+          if (e is Map) {
+            try {
+              baseStands.add(Stand.fromJson(e.cast<String, dynamic>()));
+            } catch (_) {}
+          }
+        }
+      } else {
+        final live = _ref.read(sceneControllerProvider);
+        baseFixtures = live.fixtures;
+        baseStands = live.stands;
+      }
+
       state = ProjectStructure(
         scenes: scenes,
         currentSceneId:
             currentSceneId ?? (scenes.isNotEmpty ? scenes.first.id : null),
         currentShotId: currentShotId,
         scriptScenes: scriptScenes,
+        baseLightingFixtures: baseFixtures,
+        baseLightingStands: baseStands,
       );
       _syncGeometryToShots(_ref.read(sceneControllerProvider));
     } catch (_) {

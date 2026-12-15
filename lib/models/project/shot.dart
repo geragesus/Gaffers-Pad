@@ -112,6 +112,11 @@ class Shot {
   /// Старые файлы — пусто. Используется для защиты от дублей сборки.
   final List<String> linkedBlockIds;
 
+  /// Дельта света кадра относительно базовой схемы локации (Фаза 4, шаг 12):
+  /// `{added:[fixtureJson], changed:[{id,fields}], removedIds:[...]}`.
+  /// Пустая карта — кадр использует базу как есть. Старые файлы — пусто.
+  final Map<String, dynamic> lightingOverride;
+
   const Shot({
     required this.id,
     required this.number,
@@ -128,6 +133,7 @@ class Shot {
     this.craneMaxHeight = 8,
     this.lightKeys = const [],
     this.linkedBlockIds = const [],
+    this.lightingOverride = const {},
   });
 
   Shot copyWith({
@@ -146,6 +152,7 @@ class Shot {
     double? craneMaxHeight,
     List<LightKey>? lightKeys,
     List<String>? linkedBlockIds,
+    Map<String, dynamic>? lightingOverride,
   }) =>
       Shot(
         id: id ?? this.id,
@@ -163,6 +170,7 @@ class Shot {
         craneMaxHeight: craneMaxHeight ?? this.craneMaxHeight,
         lightKeys: lightKeys ?? this.lightKeys,
         linkedBlockIds: linkedBlockIds ?? this.linkedBlockIds,
+        lightingOverride: lightingOverride ?? this.lightingOverride,
       );
 
   factory Shot.fromJson(Map<String, dynamic> json) => Shot(
@@ -200,6 +208,9 @@ class Shot {
         linkedBlockIds: ((json['linkedBlockIds'] as List?) ?? [])
             .map((e) => e.toString())
             .toList(),
+        lightingOverride: (json['lightingOverride'] as Map?)
+                ?.cast<String, dynamic>() ??
+            const {},
       );
 
   Map<String, dynamic> toJson() => {
@@ -220,6 +231,7 @@ class Shot {
         if (lightKeys.isNotEmpty)
           'lightKeys': lightKeys.map((e) => e.toJson()).toList(),
         if (linkedBlockIds.isNotEmpty) 'linkedBlockIds': linkedBlockIds,
+        if (lightingOverride.isNotEmpty) 'lightingOverride': lightingOverride,
       };
 
   @override

@@ -183,10 +183,19 @@ Map<String, dynamic> buildV2({
     geometry.putIfAbsent(k, () => <dynamic>[]);
   }
 
-  final baseFixtures = _asMapList(sceneJson['fixtures']);
+  // Фаза 4: явная база из структуры приложения имеет приоритет;
+  // без неё — прежнее поведение (база = приборы живой сцены).
+  final baseLightingSrc = structureJson?['baseLighting'] is Map
+      ? (structureJson!['baseLighting'] as Map).cast<String, dynamic>()
+      : null;
+  final baseFixtures = baseLightingSrc != null
+      ? _asMapList(baseLightingSrc['fixtures'])
+      : _asMapList(sceneJson['fixtures']);
   final baseLighting = {
-    'fixtures': sceneJson['fixtures'] ?? [],
-    'stands': sceneJson['stands'] ?? [],
+    'fixtures': baseFixtures,
+    'stands': baseLightingSrc != null
+        ? (baseLightingSrc['stands'] ?? [])
+        : (sceneJson['stands'] ?? []),
   };
 
   final v1Scenes = _asMapList(structureJson?['scenes']);
@@ -232,7 +241,11 @@ Map<String, dynamic> buildV2({
       'scale': scaleFromShotType(shot['type']),
       'scriptSceneId': scriptSceneId,
       'camera': cameras.isEmpty ? null : cameras.first,
-      'lightingOverride': diffFixtures(baseFixtures, snapFixtures),
+      'lightingOverride': (baseLightingSrc != null &&
+              shot['lightingOverride'] is Map &&
+              (shot['lightingOverride'] as Map).isNotEmpty)
+          ? shot['lightingOverride']
+          : diffFixtures(baseFixtures, snapFixtures),
       'legacySceneState': snap,
       'animation': shot['animation'],
       'miseStart': shot['miseStart'] ?? 0,
@@ -417,6 +430,9 @@ Map<String, dynamic> structureFromV2(Map<String, dynamic> v2) {
         'sliderLength': shot['sliderLength'] ?? 3,
         'craneMaxHeight': shot['craneMaxHeight'] ?? 8,
         'linkedBlockIds': shot['linkedBlockIds'] ?? <dynamic>[],
+        'lightingOverride':
+            (shot['lightingOverride'] as Map?)?.cast<String, dynamic>() ??
+                <String, dynamic>{},
       });
     }
     scenesJson.add({
@@ -444,6 +460,8 @@ Map<String, dynamic> structureFromV2(Map<String, dynamic> v2) {
     'currentSceneId': scriptScenes.isEmpty ? null : scriptScenes.first['id'],
     'currentShotId': shots.isEmpty ? null : shots.first['id'],
     'scriptScenes': normalizedScript,
+    'baseLighting': loc['baseLighting'] ??
+        {'fixtures': <dynamic>[], 'stands': <dynamic>[]},
   };
 }
 
