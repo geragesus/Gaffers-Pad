@@ -45,10 +45,14 @@ def convert(blend: str, glb: str, target: int) -> dict | None:
     if os.path.exists(glb):
         return {"skipped": True}
     os.makedirs(os.path.dirname(glb), exist_ok=True)
-    r = subprocess.run(
-        [BLENDER, "--background", "--python", CONVERTER, "--", blend, glb, str(target)],
-        capture_output=True, text=True,
-    )
+    try:
+        r = subprocess.run(
+            [BLENDER, "--background", "--python", CONVERTER, "--", blend, glb, str(target)],
+            capture_output=True, text=True, timeout=240,
+        )
+    except subprocess.TimeoutExpired:
+        print(f"TIMEOUT {blend} (>240s, skipped)", flush=True)
+        return None
     line = next((ln for ln in (r.stdout or "").splitlines() if "CONVERT_REPORT" in ln), None)
     if not line:
         print(f"FAIL {blend}\n{(r.stderr or '')[-600:]}", flush=True)
