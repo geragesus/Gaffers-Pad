@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -46,6 +48,53 @@ double timelineDurationFor(
 
 /// Таймлайн мизансцены: транспорт, дорожки актёров с точками маршрута,
 /// дорожка реплик. Проигрывание двигает провайдер [misePlaybackProvider].
+/// Округление времени к ближайшему кадру сетки (как в Premiere/AE):
+/// все ключи на всех дорожках живут на одной кадровой сетке сцены.
+double roundTimeToFrame(double t, num fps) =>
+    fps > 0 ? (t * fps).round() / fps : t;
+
+/// Ключевой кадр таймлайна: ромб (повёрнутый квадрат), как ключи в
+/// After Effects / Premiere. [size] — диагональ ромба.
+class KeyDiamond extends StatelessWidget {
+  final double size;
+  final Color fill;
+  final bool selected;
+
+  const KeyDiamond({
+    super.key,
+    required this.size,
+    required this.fill,
+    this.selected = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final inner = size * 0.72;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Center(
+        child: Transform.rotate(
+          angle: math.pi / 4,
+          child: Container(
+            width: inner,
+            height: inner,
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(2),
+              border: Border.all(
+                color:
+                    selected ? AppTheme.primaryBright : const Color(0xFF171512),
+                width: selected ? 1.8 : 1.2,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Индексы актёров с активностью внутри окна кадра: точка маршрута
 /// или реплика пересекается с [start, end]. Без окна — все актёры.
 /// Используется режимом «Кадр» в мизансцене (скрывает пустые дорожки).
@@ -589,6 +638,20 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                   },
                   child: Stack(
                     children: [
+                      // Кадровая сетка: мелкие риски по кадрам при достаточном зуме
+                      // (общая сетка для всех дорожек — ключи магнитятся к ней).
+                      if (trackWidth / view.length / sceneFps >= 5)
+                        for (var f = (view.start * sceneFps).floor();
+                            f <= (view.start + view.length) * sceneFps;
+                            f++)
+                          if (f % sceneFps.round() != 0)
+                            Positioned(
+                              left: xForTime(f / sceneFps) - 0.5,
+                              top: 14,
+                              width: 1,
+                              height: f % 5 == 0 ? 5 : 3,
+                              child: Container(color: Colors.white12),
+                            ),
                       // Шкала времени: деления и подписи (мм:сс:кк).
                       for (var sec = view.start.floor();
                           sec <= view.start + view.length;
@@ -899,7 +962,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                             palette[ai % palette.length],
                             xForTime,
                             view.length,
-                            trackWidth),
+                            trackWidth,
+                            fps: sceneFps.toDouble()),
                       // Дорожка камеры текущего кадра: точки тянутся по времени (Шаг 5)
                       if (currentShot != null &&
                           currentShot.cameraPoints.isNotEmpty) ...[
@@ -947,10 +1011,13 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                           currentShot.miseStart + e.time,
                                     ]);
                                 // Preview храним в локальном времени кадра (R1);
-                                // ключ не выходит за границы своего кадра.
-                                setState(() => _dragCamTime = (snappedGlobal -
+                                // ключ не выходит за границы своего кадра и
+                                // магнитится к кадровой сетке при включённом магните.
+                                final localT = (snappedGlobal -
                                         currentShot.miseStart)
-                                    .clamp(0.0, currentShot.durationSeconds));
+                                    .clamp(0.0, currentShot.durationSeconds);
+                                setState(() => _dragCamTime =
+                                    _snap ? roundTimeToFrame(localT, sceneFps) : localT);
                               },
                               onPanEnd: (_) {
                                 final shotId = currentShot.id;
@@ -977,15 +1044,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                               child: Tooltip(
                                 message:
                                     'Точка камеры ${_fmt(point.time)} — тянуть по времени',
-                                child: Container(
-                                  width: 14,
-                                  height: 14,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFFFB300),
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: const Color(0xFF38332A)),
-                                  ),
-                                ),
+                                child: const KeyDiamond(
+                                    size: 14, fill: Color(0xFFFFB300)),
                               ),
                             ),
                           ),
@@ -1024,15 +1084,19 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                   ctx.findRenderObject() as RenderBox;
                               final local = box.globalToLocal(d.globalPosition);
                               final raw = timeAtX(local.dx);
-                              setState(() => _dragMarkerTime =
-                                  snapTimelineTime(raw,
-                                      enabled: _snap,
-                                      targets: [
-                                        for (final s in allShots) ...[
-                                          s.miseStart,
-                                          s.miseStart + s.durationSeconds,
-                                        ],
-                                      ]));
+                              setState(() {
+                                final snapped = snapTimelineTime(raw,
+                                    enabled: _snap,
+                                    targets: [
+                                      for (final s in allShots) ...[
+                                        s.miseStart,
+                                        s.miseStart + s.durationSeconds,
+                                      ],
+                                    ]);
+                                _dragMarkerTime = _snap
+                                    ? roundTimeToFrame(snapped, sceneFps)
+                                    : snapped;
+                              });
                             },
                             onPanEnd: (_) {
                               final mid = _dragMarkerId;
@@ -1115,7 +1179,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                     if (idx == null || idx >= replicas.length) {
                                       return;
                                     }
-                                    final snapped = snapTimelineTime(start,
+                                    final snappedRaw = snapTimelineTime(start,
                                         enabled: _snap,
                                         targets: [
                                           for (final s in allShots) ...[
@@ -1123,6 +1187,9 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                             s.miseStart + s.durationSeconds,
                                           ],
                                         ]);
+                                    final snapped = _snap
+                                        ? roundTimeToFrame(snappedRaw, sceneFps)
+                                        : snappedRaw;
                                     if (snapped == replicas[idx].start) {
                                       return;
                                     }
@@ -1286,8 +1353,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                             index: idx));
                                   }
                                 },
-                                child: Icon(Icons.lightbulb,
-                                    size: 14, color: AppTheme.primaryBright),
+                                child: const KeyDiamond(
+                                    size: 13, fill: AppTheme.primaryBright),
                               ),
                             ),
                           ),
@@ -1374,8 +1441,9 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
     Color color,
     double Function(double) xForTime,
     double duration,
-    double trackWidth,
-  ) {
+    double trackWidth, {
+    double fps = 24,
+  }) {
     final actor = scene.actors[actorIndex];
     final path = scene.pathForActor(actor.id) as ActorPath?;
     final blocks = (scene.bodyBlocks as List)
@@ -1443,7 +1511,10 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
               final start = _dragBodyStart;
               setState(() => _dragBodyBlockId = null);
               if (bid == null) return;
-              final snapped = snapTimelineTime(start, enabled: _snap);
+              final snappedValue = snapTimelineTime(start, enabled: _snap);
+              final snapped = _snap
+                  ? roundTimeToFrame(snappedValue, fps)
+                  : snappedValue;
               if (snapped == block.start) return;
               final before = ref.read(sceneControllerProvider);
               ref.read(undoManagerProvider.notifier).recordAction(before);
@@ -1508,7 +1579,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
       if (path != null)
         for (var pi = 0; pi < path.points.length; pi++)
           Positioned(
-            left: xForTime(path.points[pi].time) - 4,
+            left: xForTime(path.points[pi].time) - 6,
             top: y + 2,
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
@@ -1524,15 +1595,9 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
               child: Tooltip(
                 message:
                     'Точка маршрута ${_fmt(path.points[pi].time)} — клик: переход и выделение',
-                child: Container(
-                  width: 8,
-                  height: 14,
-                  decoration: BoxDecoration(
-                    color: path.points[pi].pauseAfter > 0
-                        ? Colors.orange
-                        : color,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+                child: KeyDiamond(
+                  size: 13,
+                  fill: path.points[pi].pauseAfter > 0 ? Colors.orange : color,
                 ),
               ),
             ),
