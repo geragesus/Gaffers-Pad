@@ -1048,7 +1048,7 @@ class _MenuBar extends ConsumerWidget {
       child: Row(
         children: [
           const SizedBox(width: 8),
-          const Icon(Icons.lightbulb_outline, size: 14, color: AppTheme.primary),
+          const _LogoMark(),
           const SizedBox(width: 5),
           const Text("Gaffer's Pad",
               style: TextStyle(
@@ -2568,6 +2568,40 @@ class _SectionTabs extends ConsumerWidget {
               ),
             ),
           ),
+          PopupMenuButton<String>(
+            tooltip: 'Рабочая раскладка',
+            icon: Icon(Icons.view_module_outlined,
+                size: 17, color: AppTheme.textSecondary),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
+            onSelected: (preset) {
+              void setAll(bool l, bool r, bool b) {
+                ref.read(showLeftPanelProvider.notifier).state = l;
+                ref.read(showRightPanelProvider.notifier).state = r;
+                ref.read(showBottomPanelProvider.notifier).state = b;
+              }
+
+              switch (preset) {
+                case 'montage':
+                  ref.read(appSectionProvider.notifier).state =
+                      AppSection.board;
+                  ref.read(viewModeProvider.notifier).state = ViewMode.both;
+                  setAll(true, true, true);
+                case 'light':
+                  ref.read(appSectionProvider.notifier).state =
+                      AppSection.light;
+                  setAll(true, true, false);
+                case 'review':
+                  ref.read(viewModeProvider.notifier).state = ViewMode.both;
+                  setAll(false, false, false);
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'montage', child: Text('Монтажная')),
+              PopupMenuItem(value: 'light', child: Text('Свет')),
+              PopupMenuItem(value: 'review', child: Text('Обзор (без панелей)')),
+            ],
+          ),
           _PanelToggleButton(
             icon: const Icon(Icons.view_sidebar_outlined, size: 17),
             tooltip: 'Левая панель',
@@ -2618,6 +2652,40 @@ class _PanelToggleButton extends ConsumerWidget {
       constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
     );
   }
+}
+
+/// Фирменный знак в шапке: золотая лампа с тремя лучами (мотив логотипа).
+class _LogoMark extends StatelessWidget {
+  const _LogoMark();
+
+  @override
+  Widget build(BuildContext context) =>
+      const SizedBox(width: 22, height: 16, child: CustomPaint(painter: _LogoMarkPainter()));
+}
+
+class _LogoMarkPainter extends CustomPainter {
+  const _LogoMarkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width * 0.16, size.height / 2);
+    final stroke = Paint()
+      ..color = AppTheme.primary
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.7
+      ..strokeCap = StrokeCap.round;
+    for (final dy in const [-0.62, 0.0, 0.62]) {
+      canvas.drawLine(
+        center,
+        Offset(size.width - 1, size.height / 2 + dy * size.height * 0.42),
+        stroke,
+      );
+    }
+    canvas.drawCircle(center, 2.6, Paint()..color = AppTheme.primary);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Строка «Сейчас: …» — одно предложение-подсказка текущего шага.
