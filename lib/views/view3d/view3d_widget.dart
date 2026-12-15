@@ -513,7 +513,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
 
   Future<void> _sendTransformMode() async {
     try {
-      await _controller.executeScript(
+      await _exec(
           "window.__gaffer3d && window.__gaffer3d.setTransformMode('$_gizmoMode');");
     } catch (_) {}
   }
@@ -562,7 +562,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       'moveMode': ref.read(flyMoveModeProvider),
     };
     try {
-      await _controller.executeScript(
+      await _exec(
           'window.__gaffer3d && window.__gaffer3d.setFlySettings(${jsonEncode(payload)});');
     } catch (_) {}
   }
@@ -672,7 +672,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       'sensorH': cam?.sensorSize.heightMm ?? 24.0,
     };
     try {
-      await _controller.executeScript(
+      await _exec(
           'window.__gaffer3d && window.__gaffer3d.setFlyInfo(${jsonEncode(payload)});');
     } catch (_) {}
   }
@@ -723,7 +723,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       };
     }
     try {
-      await _controller.executeScript(
+      await _exec(
           'window.__gaffer3d && window.__gaffer3d.setCameraView(${jsonEncode(payload)});');
     } catch (_) {}
   }
@@ -761,9 +761,19 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       enabled: ref.read(hideWallsBetweenCameraProvider),
     );
     try {
-      await _controller.executeScript(
+      await _exec(
           'window.__gaffer3d && window.__gaffer3d.setOccludedWalls(${jsonEncode(ids.toList())});');
     } catch (_) {}
+  }
+
+  /// Безопасный вызов JS: зависший/упавший рендерер WebView2 (например,
+  /// тяжёлая GLB-модель) не должен ронять изолят необработанной ошибкой
+  /// канала — иначе приложение умирает целиком (диагностика 2026-12-15).
+  Future<dynamic> _exec(String js) {
+    return _controller
+        .executeScript(js)
+        .timeout(const Duration(seconds: 8))
+        .catchError((_) => null);
   }
 
   Future<void> _sendScene() async {
@@ -778,7 +788,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     final json = jsonEncode(exportSceneFor3D(scene, selected,
         cameraPoints: shotPoints, catalogByStem: catalogByStem));
     try {
-      await _controller.executeScript(
+      await _exec(
           'window.__gaffer3d && window.__gaffer3d.setScene($json);');
       _sendActorPoses(ref.read(misePlaybackProvider).time);
       _sendLightLevels(ref.read(misePlaybackProvider).time);
@@ -840,7 +850,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       final overlay = (overlayLabel != null || overlaySubtitle != null)
           ? ',{"label":${jsonEncode(overlayLabel)},"subtitle":${jsonEncode(overlaySubtitle)}}'
           : '';
-      await _controller.executeScript(
+      await _exec(
           'window.__gaffer3d.captureThumbnail($width, $height, $aspect$overlay);');
       final bytes = await completer.future
           .timeout(const Duration(seconds: 10), onTimeout: () => null);
@@ -882,7 +892,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       final w = 320;
       final h = (320 / aspect).round().clamp(90, 480);
       try {
-        await _controller.executeScript(
+        await _exec(
             'window.__gaffer3d && window.__gaffer3d.captureThumbnail($w, $h, $aspect);');
       } catch (_) {}
     });
@@ -902,7 +912,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   Future<void> _sendHeavy() async {
     final heavy = ref.read(heavy3DProvider);
     try {
-      await _controller.executeScript(
+      await _exec(
           'window.__gaffer3d && window.__gaffer3d.setHeavy($heavy);');
     } catch (_) {}
   }
@@ -1141,7 +1151,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
                         active: false,
                         onTap: () async {
                           try {
-                            await _controller.executeScript(
+                            await _exec(
                                 'window.__gaffer3d && window.__gaffer3d.resetCamera();');
                           } catch (_) {}
                         },
@@ -1179,7 +1189,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
                               ? 'exitFly("panel")'
                               : 'enterFly()';
                           try {
-                            await _controller.executeScript(
+                            await _exec(
                                 'window.__gaffer3d && window.__gaffer3d.$fun;');
                           } catch (_) {}
                         },

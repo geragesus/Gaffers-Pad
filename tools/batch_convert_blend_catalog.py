@@ -64,7 +64,7 @@ def main() -> int:
         category, target = category_for(spec.get("type"))
         glb = os.path.join(GLB_OUT, f"{stem}.glb")
         blend = os.path.join(PACK, "rigged", f"{stem}.blend")
-        if not os.path.exists(glb):
+        if True:  # всегда пересоздаём: первая версия децимации ломала рендер
             r = subprocess.run(
                 [BLENDER, "--background", "--python", CONVERTER, "--", blend, glb, str(target)],
                 capture_output=True,

@@ -42,10 +42,17 @@ for obj in bpy.data.objects:
 size_mm = [round((max_v[i] - min_v[i]) * 1000.0, 1) for i in range(3)]
 
 # Децимация под бюджет (пропорционально по объектам), затем экспорт.
+# ВАЖНО: мелкие детали (винты, ручки) не доводим до вырождения: если после
+# децимации остаётся <24 треугольников — объект не трогаем (диагностика
+# 2026-12-15: поголовная децимация ломала рендер WebView2).
 if triangles > target_triangles:
     ratio = target_triangles / triangles
     for obj in list(bpy.data.objects):
         if obj.type != "MESH":
+            continue
+        mesh = obj.data
+        mesh.calc_loop_triangles()
+        if len(mesh.loop_triangles) * ratio < 24:
             continue
         mod = obj.modifiers.new(name="decimate", type="DECIMATE")
         mod.ratio = ratio
