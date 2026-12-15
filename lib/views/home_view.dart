@@ -18,6 +18,8 @@ import '../services/script_import_service.dart';
 import '../services/script_assembly_service.dart';
 import '../services/shot_thumbnail_store.dart';
 import '../services/director_pdf_exporter.dart';
+import '../services/light_statement_service.dart';
+import '../services/gel_service.dart';
 import '../services/calendar_exporter.dart';
 import '../services/dmx_patch_exporter.dart';
 import '../services/keyboard_shortcuts.dart';
@@ -206,6 +208,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
                               ? _ExportSectionView(
                                   onExportDirectorPdf: () =>
                                       _exportDirectorPdf(context),
+                                  onExportLightStatement: () =>
+                                      _exportLightStatement(context),
                                   onExportPlan: () => _printPlan(context),
                                   onExportTiled: () =>
                                       _printTiledPlan(context),
@@ -744,11 +748,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
       final rows = buildDirectorRows(structure,
           thumbnails: thumbnails, plans: plans);
       final (regular, bold) = await loadDirectorFonts();
-      final filePath = ref.read(projectServiceProvider).currentFilePath;
-      final title = filePath == null
-          ? 'Проект'
-          : filePath.split(RegExp(r'[\\/]')).last.replaceFirst(
-              RegExp(r'\.gpd$', caseSensitive: false), '');
+      final title = _currentProjectTitle();
       final bytes = await renderDirectorPdf(rows,
           projectTitle: title, regular: regular, bold: bold);
       await File(path).writeAsBytes(bytes, flush: true);
@@ -761,6 +761,77 @@ class _HomeViewState extends ConsumerState<HomeView> {
       }
     } catch (e) {
       if (context.mounted) _showError(context, 'Ошибка режиссёрского PDF: $e');
+    }
+  }
+
+  String _currentProjectTitle() {
+    final filePath = ref.read(projectServiceProvider).currentFilePath;
+    if (filePath == null) return 'Проект';
+    return filePath
+        .split(RegExp(r'[\\/]'))
+        .last
+        .replaceFirst(RegExp(r'\.gpd$', caseSensitive: false), '');
+  }
+
+  /// Световая ведомость по кадрам (Фаза 4, шаг 12): Excel или PDF на выбор.
+  Future<void> _exportLightStatement(BuildContext context) async {
+    final gels = await ref.read(gelsLibraryProvider.future);
+    final rows = buildLightStatementRows(
+      ref.read(shotControllerProvider),
+      gelsById: {for (final g in gels) g.id: g},
+    );
+    if (rows.isEmpty) {
+      _showError(context,
+          'Световая ведомость: в кадрах проекта нет приборов. Добавьте приборы на вкладке «Свет».');
+      return;
+    }
+    if (!context.mounted) return;
+    final format = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Световая ведомость по кадрам'),
+        content: Text('Строк: ${rows.length} (прибор × кадр). Формат файла:'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('Отмена')),
+          OutlinedButton(
+              onPressed: () => Navigator.of(ctx).pop('xlsx'),
+              child: const Text('Excel')),
+          ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop('pdf'),
+              child: const Text('PDF')),
+        ],
+      ),
+    );
+    if (format == null || !context.mounted) return;
+    final isPdf = format == 'pdf';
+    final path = await FilePicker.platform.saveFile(
+      dialogTitle: 'Световая ведомость по кадрам',
+      fileName: isPdf ? 'light-statement.pdf' : 'light-statement.xlsx',
+      type: FileType.custom,
+      allowedExtensions: [format],
+    );
+    if (path == null) return;
+    try {
+      if (isPdf) {
+        final bytes = await buildLightStatementPdf(rows,
+            projectTitle: _currentProjectTitle());
+        await File(path).writeAsBytes(bytes, flush: true);
+      } else {
+        await exportLightStatementToExcel(rows, path);
+      }
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Световая ведомость сохранена'),
+              duration: Duration(seconds: 2)),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        _showError(context, 'Ошибка световой ведомости: $e');
+      }
     }
   }
 
@@ -4411,9 +4482,11 @@ class _ExportSectionView extends StatelessWidget {
   final VoidCallback onExportCalendar;
   final VoidCallback onExportAnimation;
   final VoidCallback onExportDirectorPdf;
+  final VoidCallback onExportLightStatement;
 
   const _ExportSectionView({
     required this.onExportDirectorPdf,
+    required this.onExportLightStatement,
     required this.onExportPlan,
     required this.onExportTiled,
     required this.onExportDmx,
@@ -4462,6 +4535,7 @@ class _ExportSectionView extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       children: [
         row('Режиссёрский PDF', 'По кадрам: номер, миниатюра, план, крупность, камера, движение, реплики.', onExportDirectorPdf),
+        row('Световая ведомость по кадрам', 'Приборы каждого кадра: мощность, CCT, гель, DMX, позиция. Excel или PDF.', onExportLightStatement),
         row('Планы и печать', 'PNG/PDF по текущей сцене.', onExportPlan),
         row('Тайловый план', 'Многостраничная печать на A4/A3.', onExportTiled),
         row('Патч DMX', 'CSV / grandMA2 / grandMA3 XML / Excel.', onExportDmx),
