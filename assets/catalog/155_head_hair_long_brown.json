@@ -1,0 +1,31 @@
+{
+ "stem": "155_head_hair_long_brown",
+ "pack": "film",
+ "name": "Длинные коричневые волосы (голова/причёска)",
+ "category": "wardrobe",
+ "type": "wardrobe_headwear",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  222.6,
+  222.6,
+  493.8
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/155_head_hair_long_brown.glb",
+ "preview": "previews/155_head_hair_long_brown.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

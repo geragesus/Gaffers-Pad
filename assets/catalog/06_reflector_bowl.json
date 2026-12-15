@@ -1,7 +1,8 @@
 {
  "stem": "06_reflector_bowl",
+ "pack": "film",
  "name": "Чашка-рефлектор (reflector bowl) Ø384 мм",
- "category": "fixtures",
+ "category": "modifiers",
  "type": "modifier",
  "manufacturer": null,
  "model": null,
@@ -22,7 +23,6 @@
  "mount": "кронштейн + шпилька 5/8\", вороток",
  "glb": "models/catalog/06_reflector_bowl.glb",
  "preview": "previews/06_reflector_bowl.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -51,17 +51,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "06_reflector_bowlRig",
-  "BowlInner",
-  "BowlOuter",
-  "CableGland",
-  "CableStub",
-  "MountBracket",
-  "MountKnob",
-  "MountKnobRod",
-  "MountStud",
-  "NeckRing",
-  "Socket"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

@@ -1,0 +1,31 @@
+{
+ "stem": "125_bottom_culottes",
+ "pack": "film",
+ "name": "Кюлоты широкие (низ (штаны/юбки))",
+ "category": "wardrobe",
+ "type": "wardrobe_bottom",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  356.4,
+  232.0,
+  739.8
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/125_bottom_culottes.glb",
+ "preview": "previews/125_bottom_culottes.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

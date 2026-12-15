@@ -1,5 +1,6 @@
 {
  "stem": "01_tripod_stand",
+ "pack": "film",
  "name": "Стойка тренога телескопическая (light stand)",
  "category": "stands",
  "type": "stand",
@@ -22,7 +23,6 @@
  "mount": "5/8\" (16 mm) stud",
  "glb": "models/catalog/01_tripod_stand.glb",
  "preview": "previews/01_tripod_stand.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 2958,
@@ -93,26 +93,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "01_tripod_standRig",
-  "BraceC",
-  "CollarLow",
-  "CollarMid",
-  "FootA",
-  "FootB",
-  "FootC",
-  "Hub",
-  "KnobLowCBall",
-  "KnobLowCRod",
-  "KnobMidBall",
-  "KnobMidRod",
-  "LegA",
-  "LegB",
-  "LegC",
-  "LowerTube",
-  "MidTube",
-  "MountStud",
-  "TopCollar",
-  "TopTube"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

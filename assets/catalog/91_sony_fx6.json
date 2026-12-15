@@ -1,0 +1,69 @@
+{
+ "stem": "91_sony_fx6",
+ "pack": "film",
+ "name": "Sony FX6 (компактная Cinema Line)",
+ "category": "rig_parts",
+ "type": "camera",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  318.5,
+  806.5,
+  365.0
+ ],
+ "weightKg": 0.89,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "E-mount, верхняя ручка, плита",
+ "glb": "models/catalog/91_sony_fx6.glb",
+ "preview": "previews/91_sony_fx6.png",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Body",
+    "TopPlate",
+    "HandlePostF",
+    "HandlePostB",
+    "TopHandle",
+    "SideModule",
+    "GripHandle",
+    "LensMount",
+    "LensBarrel",
+    "FocusRing",
+    "FrontGlass",
+    "MatteBox",
+    "MatteGlass",
+    "MatteFlagTop",
+    "MatteFlagL",
+    "MatteFlagR",
+    "Monitor",
+    "MonitorScreen"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

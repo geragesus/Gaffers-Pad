@@ -1,0 +1,38 @@
+{
+ "stem": "era2020_air_conditioner_wall",
+ "pack": "epoch",
+ "name": "Era2020 Air Conditioner Wall",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  850.0,
+  240.0,
+  320.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era2020_air_conditioner_wall.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "ACDisplay",
+  "ACIndoor",
+  "ACVent",
+  "era2020_air_conditioner_wall_ROOT",
+  "PreviewCamera",
+  "PreviewSun"
+ ],
+ "triangles": 36
+}

@@ -1,0 +1,31 @@
+{
+ "stem": "53_truss_base_plate",
+ "pack": "film",
+ "name": "Опорная плита фермы с подушкой (base plate)",
+ "category": "rig_parts",
+ "type": "truss_grip",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  620.0,
+  620.0,
+  115.0
+ ],
+ "weightKg": 14,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "стакан под spigot секции фермы",
+ "glb": "models/catalog/53_truss_base_plate.glb",
+ "preview": "previews/53_truss_base_plate.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

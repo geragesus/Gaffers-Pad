@@ -1,0 +1,31 @@
+{
+ "stem": "158_head_hair_mohawk_red",
+ "pack": "film",
+ "name": "Ирокез красный (голова/причёска)",
+ "category": "wardrobe",
+ "type": "wardrobe_headwear",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  36.0,
+  200.0,
+  105.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/158_head_hair_mohawk_red.glb",
+ "preview": "previews/158_head_hair_mohawk_red.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

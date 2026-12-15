@@ -1,0 +1,31 @@
+{
+ "stem": "55_truss_connector_kit",
+ "pack": "film",
+ "name": "Набор соединителей фермы (spigot-пины, клипсы, болты)",
+ "category": "rig_parts",
+ "type": "truss_grip",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1093.0,
+  62.0,
+  190.0
+ ],
+ "weightKg": 3,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "—",
+ "glb": "models/catalog/55_truss_connector_kit.glb",
+ "preview": "previews/55_truss_connector_kit.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

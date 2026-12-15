@@ -1,0 +1,31 @@
+{
+ "stem": "150_footwear_mules",
+ "pack": "film",
+ "name": "Мюли (открытая пятка) (обувь)",
+ "category": "wardrobe",
+ "type": "wardrobe_footwear",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  306.0,
+  301.5,
+  119.5
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/150_footwear_mules.glb",
+ "preview": "previews/150_footwear_mules.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

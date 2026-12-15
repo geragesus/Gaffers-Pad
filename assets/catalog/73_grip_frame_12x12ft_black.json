@@ -1,0 +1,58 @@
+{
+ "stem": "73_grip_frame_12x12ft_black",
+ "pack": "film",
+ "name": "Грип-рама 12×12 ft с чёрной тканью",
+ "category": "modifiers",
+ "type": "grip_frame",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  3660.0,
+  62.0,
+  3728.0
+ ],
+ "weightKg": 21,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "угловые карманы, ручка сверху; наклон tilt_deg",
+ "glb": "models/catalog/73_grip_frame_12x12ft_black.glb",
+ "preview": "previews/73_grip_frame_12x12ft_black.png",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "RailTop",
+    "RailBottom",
+    "RailLeft",
+    "RailRight",
+    "CornerPocket1",
+    "CornerPocket2",
+    "CornerPocket3",
+    "CornerPocket4",
+    "Cloth",
+    "HandlePostL",
+    "HandlePostR",
+    "HandleBar"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

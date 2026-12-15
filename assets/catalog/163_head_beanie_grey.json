@@ -1,0 +1,31 @@
+{
+ "stem": "163_head_beanie_grey",
+ "pack": "film",
+ "name": "Шапка-бини серая (голова/причёска)",
+ "category": "wardrobe",
+ "type": "wardrobe_headwear",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  233.2,
+  233.2,
+  152.1
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/163_head_beanie_grey.glb",
+ "preview": "previews/163_head_beanie_grey.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

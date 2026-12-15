@@ -1,0 +1,38 @@
+{
+ "stem": "era1970_vcr_recorder",
+ "pack": "epoch",
+ "name": "Era1970 Vcr Recorder",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  480.0,
+  380.0,
+  130.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1970_vcr_recorder.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era1970_vcr_recorder_ROOT",
+  "PreviewCamera",
+  "PreviewSun",
+  "VCRBody",
+  "VCRDisplay",
+  "VCRSlot"
+ ],
+ "triangles": 36
+}

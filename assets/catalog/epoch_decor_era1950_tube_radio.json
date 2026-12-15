@@ -1,0 +1,40 @@
+{
+ "stem": "era1950_tube_radio",
+ "pack": "epoch",
+ "name": "Era1950 Tube Radio",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  530.0,
+  320.0,
+  340.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1950_tube_radio.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era1950_tube_radio_ROOT",
+  "PreviewCamera",
+  "PreviewSun",
+  "RadioBody",
+  "RadioDial",
+  "RadioGrille",
+  "RadioKnob0",
+  "RadioKnob1"
+ ],
+ "triangles": 116
+}

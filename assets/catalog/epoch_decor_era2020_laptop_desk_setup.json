@@ -1,0 +1,37 @@
+{
+ "stem": "era2020_laptop_desk_setup",
+ "pack": "epoch",
+ "name": "Era2020 Laptop Desk Setup",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  360.0,
+  265.0,
+  272.5
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era2020_laptop_desk_setup.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era2020_laptop_desk_setup_ROOT",
+  "LaptopBase",
+  "LaptopScreen",
+  "PreviewCamera",
+  "PreviewSun"
+ ],
+ "triangles": 24
+}

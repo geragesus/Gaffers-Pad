@@ -1,5 +1,6 @@
 {
  "stem": "42_par_can",
+ "pack": "film",
  "name": "PAR-can 64 (театральный прожектор-банка)",
  "category": "fixtures",
  "type": "fixture",
@@ -22,7 +23,6 @@
  "mount": "вилка + струбцина на трубу",
  "glb": "models/catalog/42_par_can.glb",
  "preview": "previews/42_par_can.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -49,21 +49,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "42_par_canRig",
-  "Can",
-  "ClampBallL",
-  "ClampBallR",
-  "ClampBody",
-  "ClampHandle",
-  "ClampScrew",
-  "FrontRim",
-  "Lens",
-  "PivotKnobL",
-  "PivotKnobR",
-  "RearCap",
-  "YokeArmL",
-  "YokeArmR",
-  "YokeCrossbar"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

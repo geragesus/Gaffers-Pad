@@ -1,0 +1,31 @@
+{
+ "stem": "154_head_hair_grey_short",
+ "pack": "film",
+ "name": "Седые короткие волосы (голова/причёска)",
+ "category": "wardrobe",
+ "type": "wardrobe_headwear",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  222.6,
+  222.6,
+  112.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/154_head_hair_grey_short.glb",
+ "preview": "previews/154_head_hair_grey_short.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

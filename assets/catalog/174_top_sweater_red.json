@@ -1,0 +1,31 @@
+{
+ "stem": "174_top_sweater_red",
+ "pack": "film",
+ "name": "Свитер красный (верх/платье)",
+ "category": "wardrobe",
+ "type": "wardrobe_top",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  633.1,
+  248.0,
+  592.5
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/174_top_sweater_red.glb",
+ "preview": "previews/174_top_sweater_red.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

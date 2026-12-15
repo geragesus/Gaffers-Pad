@@ -1,5 +1,6 @@
 {
  "stem": "17_boom_stand",
+ "pack": "film",
  "name": "Стойка-журавль (boom stand) с противовесами",
  "category": "stands",
  "type": "stand",
@@ -22,7 +23,6 @@
  "mount": "baby pin 5/8\" на конце стрелы",
  "glb": "models/catalog/17_boom_stand.glb",
  "preview": "previews/17_boom_stand.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 3218,
@@ -103,34 +103,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "17_boom_standRig",
-  "BoomBeam",
-  "BraceC",
-  "CheekL",
-  "CheekR",
-  "Collar",
-  "Column",
-  "Counterweight1",
-  "Counterweight2",
-  "Counterweight3",
-  "CrankArm",
-  "CrankHandle",
-  "EndPin",
-  "Extension",
-  "FootA",
-  "FootB",
-  "FootC",
-  "HangerRod",
-  "Hub",
-  "KnobBall",
-  "KnobRod",
-  "LegA",
-  "LegB",
-  "LegC",
-  "PivotBolt",
-  "PivotKnobBall",
-  "Saddle",
-  "WinchDrum"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

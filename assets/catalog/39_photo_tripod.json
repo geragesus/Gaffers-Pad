@@ -1,0 +1,122 @@
+{
+ "stem": "39_photo_tripod",
+ "pack": "film",
+ "name": "Фотоштатив с панорамной головой",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  700.5,
+  778.3,
+  1308.0
+ ],
+ "weightKg": 2.8,
+ "minHeightMm": 550,
+ "maxHeightMm": 1300,
+ "loadKg": 6,
+ "mount": "площадка 1/4″-винт, pan/tilt голова с ручкой",
+ "glb": "models/catalog/39_photo_tripod.glb",
+ "preview": "previews/39_photo_tripod.png",
+ "rigProps": {
+  "height_mm": {
+   "default": 1300,
+   "min": 850,
+   "max": 1300
+  },
+  "legs_deg": {
+   "default": 53.6,
+   "min": 20,
+   "max": 70
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  },
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  }
+ },
+ "rigBones": [
+  {
+   "name": "LegC",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegC",
+    "FootC",
+    "BraceC"
+   ]
+  },
+  {
+   "name": "LegA",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegA",
+    "FootA",
+    "BraceA"
+   ]
+  },
+  {
+   "name": "LegB",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegB",
+    "FootB",
+    "BraceB"
+   ]
+  },
+  {
+   "name": "SecTop",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "Column",
+    "HeadCollar",
+    "KnobRod",
+    "KnobBall"
+   ]
+  },
+  {
+   "name": "PanHead",
+   "prop": "pan_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "HeadBase",
+    "PanHead",
+    "TiltKnob",
+    "LevelBubble"
+   ]
+  },
+  {
+   "name": "TiltHead",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "CameraPlate",
+    "PlateScrew",
+    "PanHandle",
+    "PanHandleGrip"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

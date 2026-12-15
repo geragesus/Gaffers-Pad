@@ -1,0 +1,31 @@
+{
+ "stem": "164_head_fedora_brown",
+ "pack": "film",
+ "name": "Шляпа федора коричневая (голова/причёска)",
+ "category": "wardrobe",
+ "type": "wardrobe_headwear",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  325.0,
+  325.0,
+  125.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/164_head_fedora_brown.glb",
+ "preview": "previews/164_head_fedora_brown.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

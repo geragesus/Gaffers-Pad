@@ -1,0 +1,76 @@
+{
+ "stem": "63_pipe_dolly",
+ "pack": "film",
+ "name": "Трубная доля (pipe dolly / slider) на двух трубах",
+ "category": "rig_parts",
+ "type": "camera_support",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  2474.0,
+  750.0,
+  365.0
+ ],
+ "weightKg": 18,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": 35,
+ "mount": "каретка 770×710, трубы Ø60×2400, чаша головы; ход travel_mm ±800",
+ "glb": "models/catalog/63_pipe_dolly.glb",
+ "preview": "previews/63_pipe_dolly.png",
+ "rigProps": {
+  "travel_mm": {
+   "default": 0,
+   "min": -800,
+   "max": 800
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Travel",
+   "prop": "travel_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "Carriage",
+    "CarriageRailL",
+    "CarriageRailR",
+    "BogieL1",
+    "BogieL2",
+    "BogieR1",
+    "BogieR2",
+    "WheelL1",
+    "WheelL2",
+    "WheelR1",
+    "WheelR2",
+    "AxleCapL1a",
+    "AxleCapL1b",
+    "AxleCapL2a",
+    "AxleCapL2b",
+    "AxleCapR1a",
+    "AxleCapR1b",
+    "AxleCapR2a",
+    "AxleCapR2b",
+    "MotorBox",
+    "MotorCyl",
+    "BatteryBox",
+    "BowlHead",
+    "MountPlate",
+    "PushPostLL",
+    "PushPostLR",
+    "PushPostRL",
+    "PushPostRR",
+    "PushBarL",
+    "PushBarR"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

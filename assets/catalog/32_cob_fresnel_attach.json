@@ -1,5 +1,6 @@
 {
  "stem": "32_cob_fresnel_attach",
+ "pack": "film",
  "name": "COB 600 Вт bi-color + адаптер Fresnel (Godox class)",
  "category": "fixtures",
  "type": "fixture",
@@ -22,7 +23,6 @@
  "mount": "вилка (yoke), Bowens-адаптер Fresnel, шторки",
  "glb": "models/catalog/32_cob_fresnel_attach.glb",
  "preview": "previews/32_cob_fresnel_attach.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -94,29 +94,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "32_cob_fresnel_attachRig",
-  "Body",
-  "ControlBox",
-  "DoorBottom",
-  "DoorLeft",
-  "DoorRight",
-  "DoorTop",
-  "FresnelHousing",
-  "FresnelLens",
-  "HingeBottom",
-  "HingeLeft",
-  "HingeRight",
-  "HingeTop",
-  "MountCollar",
-  "MountStud",
-  "PivotKnobL",
-  "PivotKnobR",
-  "RearFan",
-  "StrapL",
-  "StrapR",
-  "YokeArmL",
-  "YokeArmR",
-  "YokeCrossbar"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

@@ -1,0 +1,31 @@
+{
+ "stem": "113_bottom_jeans_bootcut",
+ "pack": "film",
+ "name": "Джинсы bootcut (низ (штаны/юбки))",
+ "category": "wardrobe",
+ "type": "wardrobe_bottom",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  345.0,
+  242.0,
+  1001.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/113_bottom_jeans_bootcut.glb",
+ "preview": "previews/113_bottom_jeans_bootcut.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

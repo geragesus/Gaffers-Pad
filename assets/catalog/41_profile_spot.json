@@ -1,5 +1,6 @@
 {
  "stem": "41_profile_spot",
+ "pack": "film",
  "name": "Профильный прожектор (ellipsoidal spot)",
  "category": "fixtures",
  "type": "fixture",
@@ -22,7 +23,6 @@
  "mount": "вилка (yoke)",
  "glb": "models/catalog/41_profile_spot.glb",
  "preview": "previews/41_profile_spot.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -72,28 +72,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "41_profile_spotRig",
-  "FocusKnob",
-  "FocusRod",
-  "HandleBar",
-  "HandlePostL",
-  "HandlePostR",
-  "Housing",
-  "Lens",
-  "LensTube",
-  "MountCollar",
-  "MountStud",
-  "PivotKnobL",
-  "PivotKnobR",
-  "RearCap",
-  "RearVent",
-  "ShutterBottom",
-  "ShutterLeft",
-  "ShutterRight",
-  "ShutterTop",
-  "YokeArmL",
-  "YokeArmR",
-  "YokeCrossbar"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

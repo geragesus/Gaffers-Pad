@@ -1,0 +1,31 @@
+{
+ "stem": "134_footwear_running_shoes",
+ "pack": "film",
+ "name": "Беговые кроссовки (обувь)",
+ "category": "wardrobe",
+ "type": "wardrobe_footwear",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  306.0,
+  312.0,
+  92.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/134_footwear_running_shoes.glb",
+ "preview": "previews/134_footwear_running_shoes.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

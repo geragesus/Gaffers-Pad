@@ -1,0 +1,58 @@
+{
+ "stem": "86_storm_strobe_lightning",
+ "pack": "film",
+ "name": "Стробоскоп «шторм» (lightning strobe)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": "3000 (импульс)",
+ "lumens": null,
+ "cctK": 5600,
+ "cri": null,
+ "beamAngleDeg": 90,
+ "sizeMm": [
+  474.0,
+  323.0,
+  577.0
+ ],
+ "weightKg": 9,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke), junior stud",
+ "glb": "models/catalog/86_storm_strobe_lightning.glb",
+ "preview": "previews/86_storm_strobe_lightning.png",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Body",
+    "ReflectorBox",
+    "StreakTube",
+    "GlassDisc",
+    "HandleBar",
+    "HandlePostL",
+    "HandlePostR"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

@@ -1,0 +1,39 @@
+{
+ "stem": "era1990_leather_sofa",
+ "pack": "epoch",
+ "name": "Era1990 Leather Sofa",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  2540.0,
+  1035.0,
+  950.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1990_leather_sofa.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era1990_leather_sofa_ROOT",
+  "PreviewCamera",
+  "PreviewSun",
+  "Sofa90ArmL",
+  "Sofa90ArmR",
+  "Sofa90Back",
+  "Sofa90Seat"
+ ],
+ "triangles": 48
+}

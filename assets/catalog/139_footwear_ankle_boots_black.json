@@ -1,0 +1,31 @@
+{
+ "stem": "139_footwear_ankle_boots_black",
+ "pack": "film",
+ "name": "Ботинки чёрные до щиколотки (обувь)",
+ "category": "wardrobe",
+ "type": "wardrobe_footwear",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  316.0,
+  291.5,
+  202.5
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/139_footwear_ankle_boots_black.glb",
+ "preview": "previews/139_footwear_ankle_boots_black.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

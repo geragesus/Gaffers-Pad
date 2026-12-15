@@ -1,0 +1,31 @@
+{
+ "stem": "135_footwear_converse_low",
+ "pack": "film",
+ "name": "Кеды низкие (обувь)",
+ "category": "wardrobe",
+ "type": "wardrobe_footwear",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  306.0,
+  291.5,
+  77.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/135_footwear_converse_low.glb",
+ "preview": "previews/135_footwear_converse_low.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

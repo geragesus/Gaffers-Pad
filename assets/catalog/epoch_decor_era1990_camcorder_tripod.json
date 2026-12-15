@@ -1,0 +1,40 @@
+{
+ "stem": "era1990_camcorder_tripod",
+ "pack": "epoch",
+ "name": "Era1990 Camcorder Tripod",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  720.3,
+  831.7,
+  1357.3
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1990_camcorder_tripod.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "CamBody",
+  "CamLens",
+  "CamTripodLeg",
+  "CamTripodLeg.001",
+  "CamTripodLeg.002",
+  "era1990_camcorder_tripod_ROOT",
+  "PreviewCamera",
+  "PreviewSun"
+ ],
+ "triangles": 120
+}

@@ -1,0 +1,40 @@
+{
+ "stem": "era2020_modular_sofa_grey",
+ "pack": "epoch",
+ "name": "Era2020 Modular Sofa Grey",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  2650.0,
+  1400.0,
+  825.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era2020_modular_sofa_grey.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era2020_modular_sofa_grey_ROOT",
+  "ModSofa1",
+  "ModSofa2",
+  "ModSofaBackL",
+  "ModSofaBackR",
+  "ModSofaChaise",
+  "PreviewCamera",
+  "PreviewSun"
+ ],
+ "triangles": 60
+}

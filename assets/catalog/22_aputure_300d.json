@@ -1,5 +1,6 @@
 {
  "stem": "22_aputure_300d",
+ "pack": "film",
  "name": "Aputure 300d II (COB-монолайт)",
  "category": "fixtures",
  "type": "fixture",
@@ -22,7 +23,6 @@
  "mount": "вилка (yoke), Bowens, выносной блок управления на вилке",
  "glb": "models/catalog/22_aputure_300d.glb",
  "preview": "previews/22_aputure_300d.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -52,26 +52,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "22_aputure_300dRig",
-  "Body",
-  "ControlBox",
-  "FrontMount",
-  "MountCollar",
-  "MountStud",
-  "PivotKnobL",
-  "PivotKnobR",
-  "PowerCable",
-  "RearFan",
-  "ReflectorInner",
-  "ReflectorOuter",
-  "StrapL",
-  "StrapR",
-  "TopHandle",
-  "TopHandleBase",
-  "VMountBox",
-  "YokeArmL",
-  "YokeArmR",
-  "YokeCrossbar"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

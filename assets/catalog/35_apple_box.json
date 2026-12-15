@@ -1,0 +1,31 @@
+{
+ "stem": "35_apple_box",
+ "pack": "film",
+ "name": "Ящик «apple box» полный (20×12×8″)",
+ "category": "modifiers",
+ "type": "grip",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  512.0,
+  305.0,
+  205.0
+ ],
+ "weightKg": 7,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "—",
+ "glb": "models/catalog/35_apple_box.glb",
+ "preview": "previews/35_apple_box.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

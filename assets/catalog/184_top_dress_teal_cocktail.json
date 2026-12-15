@@ -1,0 +1,31 @@
+{
+ "stem": "184_top_dress_teal_cocktail",
+ "pack": "film",
+ "name": "Коктейльное платье teal (верх/платье)",
+ "category": "wardrobe",
+ "type": "wardrobe_top",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  586.8,
+  480.0,
+  1370.5
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/184_top_dress_teal_cocktail.glb",
+ "preview": "previews/184_top_dress_teal_cocktail.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

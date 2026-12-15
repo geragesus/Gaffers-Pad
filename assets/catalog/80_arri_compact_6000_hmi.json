@@ -1,0 +1,118 @@
+{
+ "stem": "80_arri_compact_6000_hmi",
+ "pack": "film",
+ "name": "ARRI Daylight Compact 6000 W (HMI Fresnel)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 6000,
+ "lumens": 420000,
+ "cctK": 5600,
+ "cri": "≥90",
+ "beamAngleDeg": "18–55 (фокус)",
+ "sizeMm": [
+  658.2,
+  840.7,
+  786.1
+ ],
+ "weightKg": 35,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke), junior 1-1/8\" (28 мм), шторки 4 листа",
+ "glb": "models/catalog/80_arri_compact_6000_hmi.glb",
+ "preview": "previews/80_arri_compact_6000_hmi.png",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "door_deg": {
+   "default": 28,
+   "min": 0,
+   "max": 120
+  },
+  "focus_deg": {
+   "default": 0,
+   "min": 0,
+   "max": 270
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Housing",
+    "RearCap",
+    "RearVent",
+    "Lens",
+    "HandleBar",
+    "HandlePostL",
+    "HandlePostR",
+    "FocusRod"
+   ]
+  },
+  {
+   "name": "Focus",
+   "prop": "focus_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "FocusKnob"
+   ]
+  },
+  {
+   "name": "DoorTop",
+   "prop": "door_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "DoorTop",
+    "HingeTop"
+   ]
+  },
+  {
+   "name": "DoorBottom",
+   "prop": "door_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "DoorBottom",
+    "HingeBottom"
+   ]
+  },
+  {
+   "name": "DoorLeft",
+   "prop": "door_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "DoorLeft",
+    "HingeLeft"
+   ]
+  },
+  {
+   "name": "DoorRight",
+   "prop": "door_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "DoorRight",
+    "HingeRight"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

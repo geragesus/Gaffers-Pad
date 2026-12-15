@@ -1,0 +1,38 @@
+{
+ "stem": "era1970_computer_zx_spectrum",
+ "pack": "epoch",
+ "name": "Era1970 Computer Zx Spectrum",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  620.0,
+  725.0,
+  665.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1970_computer_zx_spectrum.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era1970_computer_zx_spectrum_ROOT",
+  "PreviewCamera",
+  "PreviewSun",
+  "ZXKeyboard",
+  "ZXMonitor",
+  "ZXScreen"
+ ],
+ "triangles": 36
+}

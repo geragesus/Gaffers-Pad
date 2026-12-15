@@ -1,0 +1,31 @@
+{
+ "stem": "49_truss_quad_1000",
+ "pack": "film",
+ "name": "Ферма коробчатая 290 мм, секция 1000 мм",
+ "category": "rig_parts",
+ "type": "truss",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1030.0,
+  258.0,
+  258.0
+ ],
+ "weightKg": 9,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "стыковка spigot-пинами по углам; origin — центр торца секции, длина по +X",
+ "glb": "models/catalog/49_truss_quad_1000.glb",
+ "preview": "previews/49_truss_quad_1000.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

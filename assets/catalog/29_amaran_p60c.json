@@ -1,5 +1,6 @@
 {
  "stem": "29_amaran_p60c",
+ "pack": "film",
  "name": "Amaran P60c (RGB LED-панель)",
  "category": "fixtures",
  "type": "fixture",
@@ -22,7 +23,6 @@
  "mount": "вилка (yoke), шторки",
  "glb": "models/catalog/29_amaran_p60c.glb",
  "preview": "previews/29_amaran_p60c.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -99,29 +99,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "29_amaran_p60cRig",
-  "Diffuser",
-  "DoorBottom",
-  "DoorLeft",
-  "DoorRight",
-  "DoorTop",
-  "FrameLeft",
-  "FrameRight",
-  "Heatsink1",
-  "Heatsink2",
-  "Heatsink3",
-  "HingeBottom",
-  "HingeLeft",
-  "HingeRight",
-  "HingeTop",
-  "MountCollar",
-  "MountStud",
-  "PanelBody",
-  "PivotKnobL",
-  "PivotKnobR",
-  "YokeArmL",
-  "YokeArmR",
-  "YokeCrossbar"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

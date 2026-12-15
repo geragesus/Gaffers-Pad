@@ -1,5 +1,6 @@
 {
  "stem": "10_flag",
+ "pack": "film",
  "name": "Флаг (flag / cutter) 600×450 мм на руке",
  "category": "modifiers",
  "type": "grip",
@@ -22,7 +23,6 @@
  "mount": "grip-рука Ø13 мм с knuckle-головой и воротком",
  "glb": "models/catalog/10_flag.glb",
  "preview": "previews/10_flag.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "yaw_deg": {
    "default": 0,
@@ -49,16 +49,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "10_flagRig",
-  "ArmRod",
-  "Bracket",
-  "BracketKnobBall",
-  "BracketKnobRod",
-  "EdgeTop",
-  "Knuckle",
-  "KnuckleBall",
-  "KnuckleBolt",
-  "Panel"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

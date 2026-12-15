@@ -1,0 +1,38 @@
+{
+ "stem": "era2020_tv_wall_panel_65",
+ "pack": "epoch",
+ "name": "Era2020 Tv Wall Panel 65",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1650.0,
+  280.0,
+  1405.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era2020_tv_wall_panel_65.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era2020_tv_wall_panel_65_ROOT",
+  "PreviewCamera",
+  "PreviewSun",
+  "TVPanel",
+  "TVScreen",
+  "TVStand"
+ ],
+ "triangles": 36
+}

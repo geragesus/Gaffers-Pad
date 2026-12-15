@@ -1,0 +1,139 @@
+{
+ "stem": "106_actor_male_tuxedo",
+ "pack": "film",
+ "name": "Актёр в смокинге с бабочкой",
+ "category": "actors",
+ "type": "actor",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  606.9,
+  335.4,
+  1741.6
+ ],
+ "weightKg": 76.9,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "—",
+ "glb": "models/catalog/106_actor_male_tuxedo.glb",
+ "preview": "previews/106_actor_male_tuxedo.png",
+ "rigProps": {
+  "head_deg": {
+   "default": 0,
+   "min": -35,
+   "max": 35
+  },
+  "arm_l_deg": {
+   "default": 0,
+   "min": -120,
+   "max": 120
+  },
+  "arm_r_deg": {
+   "default": 0,
+   "min": -120,
+   "max": 120
+  },
+  "leg_l_deg": {
+   "default": 0,
+   "min": -60,
+   "max": 60
+  },
+  "leg_r_deg": {
+   "default": 0,
+   "min": -60,
+   "max": 60
+  },
+  "loco_enable": {
+   "default": 1,
+   "min": 0,
+   "max": 1
+  },
+  "loco_speed": {
+   "default": 1.4,
+   "min": 0,
+   "max": 4
+  },
+  "stride_m": {
+   "default": 0.75,
+   "min": 0.3,
+   "max": 1.6
+  },
+  "jump_h": {
+   "default": 0,
+   "min": 0,
+   "max": 0.8
+  }
+ },
+ "rigBones": [
+  {
+   "name": "HeadB",
+   "prop": "head_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Neck",
+    "Head",
+    "HairCap"
+   ]
+  },
+  {
+   "name": "ArmL",
+   "prop": "arm_l_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "UpperArmL",
+    "ForearmL",
+    "ElbowL",
+    "HandL",
+    "ShoulderL"
+   ]
+  },
+  {
+   "name": "ArmR",
+   "prop": "arm_r_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "UpperArmR",
+    "ForearmR",
+    "ElbowR",
+    "HandR",
+    "ShoulderR"
+   ]
+  },
+  {
+   "name": "LegL",
+   "prop": "leg_l_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "ThighL",
+    "ShinL",
+    "KneeL",
+    "BootL"
+   ]
+  },
+  {
+   "name": "LegR",
+   "prop": "leg_r_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "ThighR",
+    "ShinR",
+    "KneeR",
+    "BootR"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

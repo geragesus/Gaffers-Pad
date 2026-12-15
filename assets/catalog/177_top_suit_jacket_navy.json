@@ -1,0 +1,31 @@
+{
+ "stem": "177_top_suit_jacket_navy",
+ "pack": "film",
+ "name": "Пиджак тёмно-синий (верх/платье)",
+ "category": "wardrobe",
+ "type": "wardrobe_top",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  633.1,
+  258.0,
+  575.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/177_top_suit_jacket_navy.glb",
+ "preview": "previews/177_top_suit_jacket_navy.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

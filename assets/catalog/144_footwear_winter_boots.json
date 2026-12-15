@@ -1,0 +1,31 @@
+{
+ "stem": "144_footwear_winter_boots",
+ "pack": "film",
+ "name": "Зимние ботинки (обувь)",
+ "category": "wardrobe",
+ "type": "wardrobe_footwear",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  334.0,
+  291.5,
+  281.9
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/144_footwear_winter_boots.glb",
+ "preview": "previews/144_footwear_winter_boots.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

@@ -1,0 +1,43 @@
+{
+ "stem": "facade_kit_loggia_brezhnevka",
+ "pack": "epoch",
+ "name": "Facade Kit Loggia Brezhnevka",
+ "category": "architecture",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  3400.0,
+  7375.0,
+  3200.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/assembled/facade_kit_loggia_brezhnevka.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "BalcDoor",
+  "BalcDoorFrame",
+  "BalcSlab",
+  "facade_kit_loggia_brezhnevka_ROOT",
+  "LoggiaGlass",
+  "LoggiaRail",
+  "LoggiaSideL",
+  "LoggiaSideR",
+  "PreviewCamera",
+  "PreviewSun",
+  "WallSample"
+ ],
+ "triangles": 96
+}

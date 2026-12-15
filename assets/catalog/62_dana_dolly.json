@@ -1,0 +1,77 @@
+{
+ "stem": "62_dana_dolly",
+ "pack": "film",
+ "name": "Dana Dolly — низкая платформенная доля на трубах",
+ "category": "rig_parts",
+ "type": "camera_support",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  3662.0,
+  770.0,
+  350.0
+ ],
+ "weightKg": 24,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": 45,
+ "mount": "платформа 1120×770, чаша головы Ø185, плита 430×345; ход по трубам travel_mm ±1200",
+ "glb": "models/catalog/62_dana_dolly.glb",
+ "preview": "previews/62_dana_dolly.png",
+ "rigProps": {
+  "travel_mm": {
+   "default": 0,
+   "min": -1200,
+   "max": 1200
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Travel",
+   "prop": "travel_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "Deck",
+    "DeckPlate",
+    "BogieL1",
+    "BogieL2",
+    "BogieR1",
+    "BogieR2",
+    "WheelL1",
+    "WheelL2",
+    "WheelR1",
+    "WheelR2",
+    "AxleCapL1a",
+    "AxleCapL1b",
+    "AxleCapL2a",
+    "AxleCapL2b",
+    "AxleCapR1a",
+    "AxleCapR1b",
+    "AxleCapR2a",
+    "AxleCapR2b",
+    "BowlHead",
+    "BowlCup",
+    "MountPlate",
+    "TieDown1",
+    "TieDown2",
+    "TieDown3",
+    "TieDown4",
+    "PushPostLL",
+    "PushPostLR",
+    "PushPostRL",
+    "PushPostRR",
+    "PushBarL",
+    "PushBarR"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

@@ -1,0 +1,31 @@
+{
+ "stem": "58_truss_bend90",
+ "pack": "film",
+ "name": "Угол фермы 90° (bend)",
+ "category": "rig_parts",
+ "type": "truss",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  851.0,
+  851.0,
+  272.0
+ ],
+ "weightKg": 11,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "spigot-пины на обоих концах",
+ "glb": "models/catalog/58_truss_bend90.glb",
+ "preview": "previews/58_truss_bend90.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

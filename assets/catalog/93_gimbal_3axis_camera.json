@@ -1,0 +1,67 @@
+{
+ "stem": "93_gimbal_3axis_camera",
+ "pack": "film",
+ "name": "3-осевой электронный гимбал с камерой (класс DJI RS)",
+ "category": "rig_parts",
+ "type": "stabilizer",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  279.5,
+  455.0,
+  580.0
+ ],
+ "weightKg": 1.4,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "рукоятка, моторы yaw/roll/pitch, быстросъёмная площадка камеры",
+ "glb": "models/catalog/93_gimbal_3axis_camera.glb",
+ "preview": "previews/93_gimbal_3axis_camera.png",
+ "rigProps": {
+  "pan_deg": {
+   "default": 0,
+   "min": -360,
+   "max": 360
+  },
+  "tilt_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Pan",
+   "prop": "pan_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "PanArm",
+    "RollMotor",
+    "PitchMotor"
+   ]
+  },
+  {
+   "name": "TiltG",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "TiltArm",
+    "CamBody",
+    "CamLens",
+    "CamGlass",
+    "CamTopDial"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

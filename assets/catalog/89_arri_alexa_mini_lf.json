@@ -1,0 +1,68 @@
+{
+ "stem": "89_arri_alexa_mini_lf",
+ "pack": "film",
+ "name": "ARRI ALEXA Mini LF",
+ "category": "rig_parts",
+ "type": "camera",
+ "manufacturer": null,
+ "model": null,
+ "powerW": "24–65 W draw",
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  342.0,
+  826.5,
+  375.0
+ ],
+ "weightKg": 2.6,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "LPL/PL, плита + стержни, компендиум",
+ "glb": "models/catalog/89_arri_alexa_mini_lf.glb",
+ "preview": "previews/89_arri_alexa_mini_lf.png",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Body",
+    "TopPlate",
+    "HandlePostF",
+    "HandlePostB",
+    "TopHandle",
+    "SideModule",
+    "LensMount",
+    "LensBarrel",
+    "FocusRing",
+    "FrontGlass",
+    "MatteBox",
+    "MatteGlass",
+    "MatteFlagTop",
+    "MatteFlagL",
+    "MatteFlagR",
+    "Monitor",
+    "MonitorScreen"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

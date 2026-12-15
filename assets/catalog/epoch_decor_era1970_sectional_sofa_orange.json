@@ -1,0 +1,43 @@
+{
+ "stem": "era1970_sectional_sofa_orange",
+ "pack": "epoch",
+ "name": "Era1970 Sectional Sofa Orange",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  2585.0,
+  1400.0,
+  990.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1970_sectional_sofa_orange.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era1970_sectional_sofa_orange_ROOT",
+  "Leg",
+  "Leg.001",
+  "Leg.002",
+  "Leg.003",
+  "PreviewCamera",
+  "PreviewSun",
+  "Sec70Arm",
+  "Sec70Back",
+  "Sec70SeatL",
+  "Sec70SeatR"
+ ],
+ "triangles": 176
+}

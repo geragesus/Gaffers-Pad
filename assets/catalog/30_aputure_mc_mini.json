@@ -1,5 +1,6 @@
 {
  "stem": "30_aputure_mc_mini",
+ "pack": "film",
  "name": "Aputure MC (мини RGB-свет)",
  "category": "fixtures",
  "type": "fixture",
@@ -22,7 +23,6 @@
  "mount": "магнитная задняя пластина, настольный",
  "glb": "models/catalog/30_aputure_mc_mini.glb",
  "preview": "previews/30_aputure_mc_mini.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -49,11 +49,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "30_aputure_mc_miniRig",
-  "Body",
-  "DialKnob",
-  "DiffuserFront",
-  "SideButton"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

@@ -1,5 +1,6 @@
 {
  "stem": "18_rolling_stand",
+ "pack": "film",
  "name": "Стойка на колёсах (rolling / caster stand)",
  "category": "stands",
  "type": "stand",
@@ -22,7 +23,6 @@
  "mount": "junior receiver 1-1/8\"",
  "glb": "models/catalog/18_rolling_stand.glb",
  "preview": "previews/18_rolling_stand.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 3030,
@@ -94,35 +94,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "18_rolling_standRig",
-  "AxleCapA1",
-  "AxleCapA2",
-  "AxleCapB1",
-  "AxleCapB2",
-  "AxleCapC1",
-  "AxleCapC2",
-  "BraceC",
-  "CasterForkA1",
-  "CasterForkAM1",
-  "CasterForkB1",
-  "CasterForkBM1",
-  "CasterForkC1",
-  "CasterForkCM1",
-  "CasterWheelA",
-  "CasterWheelB",
-  "CasterWheelC",
-  "Collar",
-  "Hub",
-  "JuniorReceiver",
-  "KnobBall",
-  "KnobRod",
-  "LegA",
-  "LegB",
-  "LegC",
-  "LowerRiser",
-  "ReceiverKnobBall",
-  "ReceiverKnobRod",
-  "TopRiser"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

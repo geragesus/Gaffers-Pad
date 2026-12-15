@@ -1,0 +1,69 @@
+{
+ "stem": "88_arri_alexa_65",
+ "pack": "film",
+ "name": "ARRI ALEXA 65 (65-мм цифровая кинокамера)",
+ "category": "rig_parts",
+ "type": "camera",
+ "manufacturer": null,
+ "model": null,
+ "powerW": "~120 W camera draw",
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  404.5,
+  904.0,
+  440.0
+ ],
+ "weightKg": 10.5,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "LPL, плита + стержни 15 мм, компендиум",
+ "glb": "models/catalog/88_arri_alexa_65.glb",
+ "preview": "previews/88_arri_alexa_65.png",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Body",
+    "TopPlate",
+    "HandlePostF",
+    "HandlePostB",
+    "TopHandle",
+    "SideModule",
+    "RearMagazine",
+    "LensMount",
+    "LensBarrel",
+    "FocusRing",
+    "FrontGlass",
+    "MatteBox",
+    "MatteGlass",
+    "MatteFlagTop",
+    "MatteFlagL",
+    "MatteFlagR",
+    "Monitor",
+    "MonitorScreen"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

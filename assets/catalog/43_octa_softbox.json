@@ -1,7 +1,8 @@
 {
  "stem": "43_octa_softbox",
+ "pack": "film",
  "name": "Окта-софтбокс Ø1240 (круглая)",
- "category": "fixtures",
+ "category": "modifiers",
  "type": "modifier",
  "manufacturer": null,
  "model": null,
@@ -22,7 +23,6 @@
  "mount": "Bowens (speedring Ø185)",
  "glb": "models/catalog/43_octa_softbox.glb",
  "preview": "previews/43_octa_softbox.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -50,15 +50,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "43_octa_softboxRig",
-  "Diffuser",
-  "MountCyl",
-  "MountStud",
-  "OctaBody",
-  "Rim",
-  "Speedring",
-  "TiltKnob",
-  "TiltPlate"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

@@ -1,0 +1,40 @@
+{
+ "stem": "era2020_arc_led_floor_lamp",
+ "pack": "epoch",
+ "name": "Era2020 Arc Led Floor Lamp",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1500.0,
+  433.3,
+  2014.9
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era2020_arc_led_floor_lamp.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "ArcBase",
+  "ArcCurve1",
+  "ArcCurve2",
+  "ArcPole",
+  "ArcShade",
+  "era2020_arc_led_floor_lamp_ROOT",
+  "PreviewCamera",
+  "PreviewSun"
+ ],
+ "triangles": 240
+}

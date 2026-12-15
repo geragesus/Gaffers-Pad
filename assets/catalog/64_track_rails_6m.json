@@ -1,0 +1,31 @@
+{
+ "stem": "64_track_rails_6m",
+ "pack": "film",
+ "name": "Операторские рельсы 6 м (track rails + шпалы)",
+ "category": "rig_parts",
+ "type": "camera_support",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  6030.0,
+  930.0,
+  195.0
+ ],
+ "weightKg": 85,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "колея 670 мм, рельсы 6000 мм, шпалы через 500 мм, концевые упоры",
+ "glb": "models/catalog/64_track_rails_6m.glb",
+ "preview": "previews/64_track_rails_6m.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

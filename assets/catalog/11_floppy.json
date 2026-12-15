@@ -1,5 +1,6 @@
 {
  "stem": "11_floppy",
+ "pack": "film",
  "name": "Флопарь (floppy) 600×450 + откидной лоскут 600×300 мм",
  "category": "modifiers",
  "type": "grip",
@@ -22,7 +23,6 @@
  "mount": "grip-рука с knuckle-головой; лоскут на петлях, угол floppy_deg",
  "glb": "models/catalog/11_floppy.glb",
  "preview": "previews/11_floppy.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "yaw_deg": {
    "default": 0,
@@ -66,20 +66,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "11_floppyRig",
-  "ArmRod",
-  "Bracket",
-  "BracketKnobBall",
-  "BracketKnobRod",
-  "EdgeTop",
-  "Flap",
-  "HingeKnuckle1",
-  "HingeKnuckle2",
-  "HingeKnuckle3",
-  "Knuckle",
-  "KnuckleBall",
-  "KnuckleBolt",
-  "Panel"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

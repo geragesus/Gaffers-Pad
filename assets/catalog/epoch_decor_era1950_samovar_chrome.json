@@ -1,0 +1,43 @@
+{
+ "stem": "era1950_samovar_chrome",
+ "pack": "epoch",
+ "name": "Era1950 Samovar Chrome",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  516.3,
+  400.0,
+  675.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1950_samovar_chrome.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era1950_samovar_chrome_ROOT",
+  "Leg",
+  "Leg.001",
+  "Leg.002",
+  "Leg.003",
+  "PreviewCamera",
+  "PreviewSun",
+  "SamovarBody",
+  "SamovarHandles",
+  "SamovarLid",
+  "SamovarSpout"
+ ],
+ "triangles": 784
+}

@@ -1,0 +1,31 @@
+{
+ "stem": "179_top_hoodie_grey",
+ "pack": "film",
+ "name": "Худи серое (верх/платье)",
+ "category": "wardrobe",
+ "type": "wardrobe_top",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  633.1,
+  327.0,
+  589.5
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/179_top_hoodie_grey.glb",
+ "preview": "previews/179_top_hoodie_grey.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

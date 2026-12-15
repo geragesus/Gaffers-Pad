@@ -1,0 +1,37 @@
+{
+ "stem": "era2020_robot_vacuum",
+ "pack": "epoch",
+ "name": "Era2020 Robot Vacuum",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  340.0,
+  340.0,
+  120.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era2020_robot_vacuum.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era2020_robot_vacuum_ROOT",
+  "PreviewCamera",
+  "PreviewSun",
+  "RobotVacBody",
+  "RobotVacTop"
+ ],
+ "triangles": 176
+}

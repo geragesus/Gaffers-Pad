@@ -1,7 +1,8 @@
 {
  "stem": "20_ceiling_mount",
+ "pack": "film",
  "name": "Потолочный подвес (ceiling mount / drop tube)",
- "category": "stands",
+ "category": "modifiers",
  "type": "mount",
  "manufacturer": null,
  "model": null,
@@ -22,7 +23,6 @@
  "mount": "junior receiver 1-1/8\" снизу; origin модели — потолочная пластина",
  "glb": "models/catalog/20_ceiling_mount.glb",
  "preview": "previews/20_ceiling_mount.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "drop_mm": {
    "default": 0,
@@ -44,20 +44,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "20_ceiling_mountRig",
-  "BoltHead1",
-  "BoltHead2",
-  "BoltHead3",
-  "BoltHead4",
-  "CeilingPlate",
-  "ClampCollar",
-  "DropTube",
-  "DropTubeLow",
-  "JuniorReceiver",
-  "KnobBall",
-  "KnobRod",
-  "ReceiverKnobBall",
-  "ReceiverKnobRod"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

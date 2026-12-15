@@ -1,0 +1,31 @@
+{
+ "stem": "54_truss_top_plate",
+ "pack": "film",
+ "name": "Верхняя плита фермы с проушиной (top plate)",
+ "category": "rig_parts",
+ "type": "truss_grip",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  360.0,
+  360.0,
+  173.0
+ ],
+ "weightKg": 4,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "проушина под крюк/трос",
+ "glb": "models/catalog/54_truss_top_plate.glb",
+ "preview": "previews/54_truss_top_plate.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

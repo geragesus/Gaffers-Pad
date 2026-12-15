@@ -1,0 +1,38 @@
+{
+ "stem": "era2020_neon_sign_wall",
+ "pack": "epoch",
+ "name": "Era2020 Neon Sign Wall",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  890.0,
+  890.0,
+  50.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era2020_neon_sign_wall.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era2020_neon_sign_wall_ROOT",
+  "NeonBar",
+  "NeonRing",
+  "NeonRingInner",
+  "PreviewCamera",
+  "PreviewSun"
+ ],
+ "triangles": 844
+}

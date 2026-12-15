@@ -1,7 +1,8 @@
 {
  "stem": "08_softbox_800x600",
+ "pack": "film",
  "name": "Софтбокс 800×600 мм (softbox)",
- "category": "fixtures",
+ "category": "modifiers",
  "type": "modifier",
  "manufacturer": null,
  "model": null,
@@ -22,7 +23,6 @@
  "mount": "Bowens (speedring Ø185 мм), наклонный кронштейн с воротком",
  "glb": "models/catalog/08_softbox_800x600.glb",
  "preview": "previews/08_softbox_800x600.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -53,15 +53,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "08_softbox_800x600Rig",
-  "Diffuser",
-  "MountCyl",
-  "MountStud",
-  "RimTop",
-  "SoftboxBody",
-  "Speedring",
-  "TiltKnob",
-  "TiltPlate"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

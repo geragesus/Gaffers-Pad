@@ -1,0 +1,118 @@
+{
+ "stem": "81_arri_studio_t12_10000",
+ "pack": "film",
+ "name": "ARRI Studio T12 — 10000/12000 W (вольфрам Fresnel)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 10000,
+ "lumens": 340000,
+ "cctK": 3200,
+ "cri": 100,
+ "beamAngleDeg": "13–63 (фокус)",
+ "sizeMm": [
+  658.2,
+  800.7,
+  761.1
+ ],
+ "weightKg": 26,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke), junior 1-1/8\", шторки 510 мм",
+ "glb": "models/catalog/81_arri_studio_t12_10000.glb",
+ "preview": "previews/81_arri_studio_t12_10000.png",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "door_deg": {
+   "default": 28,
+   "min": 0,
+   "max": 120
+  },
+  "focus_deg": {
+   "default": 0,
+   "min": 0,
+   "max": 270
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Housing",
+    "RearCap",
+    "RearVent",
+    "Lens",
+    "HandleBar",
+    "HandlePostL",
+    "HandlePostR",
+    "FocusRod"
+   ]
+  },
+  {
+   "name": "Focus",
+   "prop": "focus_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "FocusKnob"
+   ]
+  },
+  {
+   "name": "DoorTop",
+   "prop": "door_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "DoorTop",
+    "HingeTop"
+   ]
+  },
+  {
+   "name": "DoorBottom",
+   "prop": "door_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "DoorBottom",
+    "HingeBottom"
+   ]
+  },
+  {
+   "name": "DoorLeft",
+   "prop": "door_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "DoorLeft",
+    "HingeLeft"
+   ]
+  },
+  {
+   "name": "DoorRight",
+   "prop": "door_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "DoorRight",
+    "HingeRight"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

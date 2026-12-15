@@ -1,0 +1,39 @@
+{
+ "stem": "era1960_fridge_zil_roundtop",
+ "pack": "epoch",
+ "name": "Era1960 Fridge Zil Roundtop",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  620.0,
+  689.7,
+  1440.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1960_fridge_zil_roundtop.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era1960_fridge_zil_roundtop_ROOT",
+  "PreviewCamera",
+  "PreviewSun",
+  "ZILBody",
+  "ZILDoor",
+  "ZILHandle",
+  "ZILTop"
+ ],
+ "triangles": 376
+}

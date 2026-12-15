@@ -1,7 +1,8 @@
 {
  "stem": "44_beauty_dish",
+ "pack": "film",
  "name": "Beauty dish Ø550 (портретная тарелка)",
- "category": "fixtures",
+ "category": "modifiers",
  "type": "modifier",
  "manufacturer": null,
  "model": null,
@@ -22,7 +23,6 @@
  "mount": "Bowens-адаптер сзади, кронштейн + шпилька",
  "glb": "models/catalog/44_beauty_dish.glb",
  "preview": "previews/44_beauty_dish.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -51,17 +51,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "44_beauty_dishRig",
-  "Deflector",
-  "DeflectorStem",
-  "DishInner",
-  "DishOuter",
-  "FrontRim",
-  "MountBracket",
-  "MountCyl",
-  "MountKnob",
-  "MountKnobRod",
-  "MountStud"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

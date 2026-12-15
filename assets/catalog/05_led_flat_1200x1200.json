@@ -1,5 +1,6 @@
 {
  "stem": "05_led_flat_1200x1200",
+ "pack": "film",
  "name": "Плоский LED-свет 1200×1200 мм («плоскота»)",
  "category": "fixtures",
  "type": "fixture",
@@ -22,7 +23,6 @@
  "mount": "вилка (yoke), крепление 28 мм",
  "glb": "models/catalog/05_led_flat_1200x1200.glb",
  "preview": "previews/05_led_flat_1200x1200.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -65,30 +65,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "05_led_flat_1200x1200Rig",
-  "Bumper1_1",
-  "Bumper1_M1",
-  "BumperM1_1",
-  "BumperM1_M1",
-  "Diffuser",
-  "HandleBar",
-  "HandlePostL",
-  "HandlePostR",
-  "Heatsink1",
-  "Heatsink2",
-  "Heatsink3",
-  "Heatsink4",
-  "Heatsink5",
-  "Heatsink6",
-  "Heatsink7",
-  "MountCollar",
-  "MountStud",
-  "PanelBody",
-  "PivotKnobL",
-  "PivotKnobR",
-  "YokeArmL",
-  "YokeArmR",
-  "YokeCrossbar"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

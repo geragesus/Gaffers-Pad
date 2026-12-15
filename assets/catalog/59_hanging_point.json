@@ -1,0 +1,31 @@
+{
+ "stem": "59_hanging_point",
+ "pack": "film",
+ "name": "Точка подвеса: пластина, шакл и строп-петля",
+ "category": "rig_parts",
+ "type": "truss_grip",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  320.0,
+  173.0,
+  339.0
+ ],
+ "weightKg": 3,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "кольцо Ø144 + палец; петля стропа Ø190",
+ "glb": "models/catalog/59_hanging_point.glb",
+ "preview": "previews/59_hanging_point.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

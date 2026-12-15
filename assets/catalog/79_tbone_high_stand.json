@@ -1,0 +1,134 @@
+{
+ "stem": "79_tbone_high_stand",
+ "pack": "film",
+ "name": "T-bone высокая стойка 6 м с Т-перекладиной",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1986.0,
+  1204.0,
+  6055.0
+ ],
+ "weightKg": 48,
+ "minHeightMm": 3300,
+ "maxHeightMm": 6055,
+ "loadKg": 50,
+ "mount": "Т-труба 1900 мм с двумя junior-приёмниками по концам и центральным stud",
+ "glb": "models/catalog/79_tbone_high_stand.glb",
+ "preview": "previews/79_tbone_high_stand.png",
+ "rigProps": {
+  "height_mm": {
+   "default": 6055,
+   "min": 3300,
+   "max": 6055
+  },
+  "legs_deg": {
+   "default": 46.0,
+   "min": 15,
+   "max": 65
+  },
+  "tbone_tilt_deg": {
+   "default": 0,
+   "min": -45,
+   "max": 45
+  }
+ },
+ "rigBones": [
+  {
+   "name": "LegC",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegC",
+    "FootC",
+    "BraceC"
+   ]
+  },
+  {
+   "name": "LegA",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegA",
+    "FootA",
+    "BraceA"
+   ]
+  },
+  {
+   "name": "LegB",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegB",
+    "FootB",
+    "BraceB"
+   ]
+  },
+  {
+   "name": "SecMid",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "MidRiser",
+    "Collar2",
+    "Knob2Rod",
+    "Knob2Ball"
+   ]
+  },
+  {
+   "name": "SecUpper",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "UpperRiser",
+    "Collar3",
+    "Knob3Rod",
+    "Knob3Ball"
+   ]
+  },
+  {
+   "name": "SecTop",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "TopRiser",
+    "TopCollar"
+   ]
+  },
+  {
+   "name": "TBarTilt",
+   "prop": "tbone_tilt_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "CenterCollar",
+    "TBar",
+    "EndReceiverL",
+    "EndReceiverR",
+    "EndCapL",
+    "EndCapR",
+    "EndKnobRodL",
+    "EndKnobRodR",
+    "EndKnobBallL",
+    "EndKnobBallR",
+    "CenterStud"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

@@ -1,5 +1,6 @@
 {
  "stem": "04_led_panel_600x400",
+ "pack": "film",
  "name": "LED-панель 600×400 мм на вилке",
  "category": "fixtures",
  "type": "fixture",
@@ -22,7 +23,6 @@
  "mount": "вилка (yoke), крепление 5/8\"/28 мм",
  "glb": "models/catalog/04_led_panel_600x400.glb",
  "preview": "previews/04_led_panel_600x400.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -62,28 +62,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "04_led_panel_600x400Rig",
-  "ControlBox",
-  "Diffuser",
-  "DimmerKnob",
-  "FrameTop",
-  "HandleBar",
-  "HandlePostL",
-  "HandlePostR",
-  "Heatsink1",
-  "Heatsink2",
-  "Heatsink3",
-  "Heatsink4",
-  "Heatsink5",
-  "MountCollar",
-  "MountStud",
-  "PanelBody",
-  "PivotKnobL",
-  "PivotKnobR",
-  "PowerKnob",
-  "YokeArmL",
-  "YokeArmR",
-  "YokeCrossbar"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

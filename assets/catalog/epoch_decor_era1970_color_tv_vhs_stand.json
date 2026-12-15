@@ -1,0 +1,39 @@
+{
+ "stem": "era1970_color_tv_vhs_stand",
+ "pack": "epoch",
+ "name": "Era1970 Color Tv Vhs Stand",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1036.0,
+  570.0,
+  1527.1
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1970_color_tv_vhs_stand.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era1970_color_tv_vhs_stand_ROOT",
+  "PreviewCamera",
+  "PreviewSun",
+  "VHSAntenna1",
+  "VHSTVBody",
+  "VHSTVScreen",
+  "VHSTVStand"
+ ],
+ "triangles": 60
+}

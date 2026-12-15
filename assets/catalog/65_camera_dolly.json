@@ -1,0 +1,91 @@
+{
+ "stem": "65_camera_dolly",
+ "pack": "film",
+ "name": "Студийная камерная доля на рельсах (studio dolly)",
+ "category": "rig_parts",
+ "type": "camera_support",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  3000.0,
+  1123.0,
+  1417.0
+ ],
+ "weightKg": 95,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": 80,
+ "mount": "колонна с подъёмом column_mm 0..500, чаша головы, сиденье оператора, толкающие ручки; ход travel_mm ±1200",
+ "glb": "models/catalog/65_camera_dolly.glb",
+ "preview": "previews/65_camera_dolly.png",
+ "rigProps": {
+  "travel_mm": {
+   "default": 0,
+   "min": -1200,
+   "max": 1200
+  },
+  "column_mm": {
+   "default": 0,
+   "min": 0,
+   "max": 500
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Travel",
+   "prop": "travel_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "Chassis",
+    "ChassisPlate",
+    "WheelL1",
+    "WheelL2",
+    "WheelR1",
+    "WheelR2",
+    "HubL1",
+    "HubL2",
+    "HubR1",
+    "HubR2",
+    "FenderL1",
+    "FenderL2",
+    "FenderR1",
+    "FenderR2",
+    "Axle1",
+    "Axle2",
+    "ColumnLower",
+    "ColumnCollar",
+    "SeatPost",
+    "Seat",
+    "SeatBack",
+    "PushPostL",
+    "PushPostR",
+    "PushBarL",
+    "PushBarR",
+    "PushBarCenter",
+    "CounterweightTray"
+   ]
+  },
+  {
+   "name": "ColumnLift",
+   "prop": "column_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "ColumnTop",
+    "Platform",
+    "BowlHead",
+    "BowlCup",
+    "MountPlate"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

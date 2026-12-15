@@ -1,0 +1,69 @@
+{
+ "stem": "90_sony_venice2",
+ "pack": "film",
+ "name": "Sony VENICE 2 (Full-Frame Cinema Line)",
+ "category": "rig_parts",
+ "type": "camera",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  385.0,
+  856.5,
+  386.0
+ ],
+ "weightKg": 4.3,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "PL/E-mount, ручка сверху, плита + стержни",
+ "glb": "models/catalog/90_sony_venice2.glb",
+ "preview": "previews/90_sony_venice2.png",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Body",
+    "TopPlate",
+    "HandlePostF",
+    "HandlePostB",
+    "TopHandle",
+    "SideModule",
+    "GripHandle",
+    "LensMount",
+    "LensBarrel",
+    "FocusRing",
+    "FrontGlass",
+    "MatteBox",
+    "MatteGlass",
+    "MatteFlagTop",
+    "MatteFlagL",
+    "MatteFlagR",
+    "Monitor",
+    "MonitorScreen"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

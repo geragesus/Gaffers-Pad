@@ -1,0 +1,90 @@
+{
+ "stem": "78_high_crank_stand_6m",
+ "pack": "film",
+ "name": "Высокая crank-стойка 6 м с лебёдкой",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1453.6,
+  1268.0,
+  6030.0
+ ],
+ "weightKg": 85,
+ "minHeightMm": 3600,
+ "maxHeightMm": 6030,
+ "loadKg": 180,
+ "mount": "junior receiver 1-1/8\" на верхней пластине",
+ "glb": "models/catalog/78_high_crank_stand_6m.glb",
+ "preview": "previews/78_high_crank_stand_6m.png",
+ "rigProps": {
+  "height_mm": {
+   "default": 6030,
+   "min": 3600,
+   "max": 6030
+  },
+  "legs_deg": {
+   "default": 43.1,
+   "min": 15,
+   "max": 65
+  }
+ },
+ "rigBones": [
+  {
+   "name": "LegC",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegC",
+    "FootC",
+    "BraceC"
+   ]
+  },
+  {
+   "name": "LegA",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegA",
+    "FootA",
+    "BraceA"
+   ]
+  },
+  {
+   "name": "LegB",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegB",
+    "FootB",
+    "BraceB"
+   ]
+  },
+  {
+   "name": "InnerCol",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "InnerColumn",
+    "TopPlate",
+    "JuniorReceiver",
+    "ReceiverKnobRod",
+    "ReceiverKnobBall",
+    "LiftCable"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

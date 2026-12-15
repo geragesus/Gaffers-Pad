@@ -1,0 +1,40 @@
+{
+ "stem": "era1970_exercise_bike",
+ "pack": "epoch",
+ "name": "Era1970 Exercise Bike",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  910.0,
+  580.0,
+  890.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1970_exercise_bike.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "BikeBars",
+  "BikeFrame",
+  "BikeSeat",
+  "BikeWheel",
+  "BikeWheel.001",
+  "era1970_exercise_bike_ROOT",
+  "PreviewCamera",
+  "PreviewSun"
+ ],
+ "triangles": 704
+}

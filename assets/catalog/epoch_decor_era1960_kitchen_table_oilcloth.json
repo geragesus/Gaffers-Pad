@@ -1,0 +1,41 @@
+{
+ "stem": "era1960_kitchen_table_oilcloth",
+ "pack": "epoch",
+ "name": "Era1960 Kitchen Table Oilcloth",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1150.0,
+  750.0,
+  765.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1960_kitchen_table_oilcloth.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era1960_kitchen_table_oilcloth_ROOT",
+  "KitchenTableLegs",
+  "KitchenTableTop",
+  "Leg",
+  "Leg.001",
+  "Leg.002",
+  "Leg.003",
+  "PreviewCamera",
+  "PreviewSun"
+ ],
+ "triangles": 152
+}

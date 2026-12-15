@@ -1,0 +1,40 @@
+{
+ "stem": "era1960_crt_tv_on_stand",
+ "pack": "epoch",
+ "name": "Era1960 Crt Tv On Stand",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1117.5,
+  520.0,
+  1117.3
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1960_crt_tv_on_stand.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "AntennaL",
+  "AntennaR",
+  "era1960_crt_tv_on_stand_ROOT",
+  "PreviewCamera",
+  "PreviewSun",
+  "TVAntennaBase",
+  "TVBody",
+  "TVScreen"
+ ],
+ "triangles": 84
+}

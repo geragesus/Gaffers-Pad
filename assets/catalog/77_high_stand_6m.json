@@ -1,0 +1,113 @@
+{
+ "stem": "77_high_stand_6m",
+ "pack": "film",
+ "name": "Высокая стойка 6 м (heavy-duty high stand)",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1380.4,
+  1204.0,
+  6120.0
+ ],
+ "weightKg": 42,
+ "minHeightMm": 3200,
+ "maxHeightMm": 6120,
+ "loadKg": 60,
+ "mount": "junior receiver 1-1/8\"",
+ "glb": "models/catalog/77_high_stand_6m.glb",
+ "preview": "previews/77_high_stand_6m.png",
+ "rigProps": {
+  "height_mm": {
+   "default": 6120,
+   "min": 3200,
+   "max": 6120
+  },
+  "legs_deg": {
+   "default": 46.0,
+   "min": 15,
+   "max": 65
+  }
+ },
+ "rigBones": [
+  {
+   "name": "LegC",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegC",
+    "FootC",
+    "BraceC"
+   ]
+  },
+  {
+   "name": "LegA",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegA",
+    "FootA",
+    "BraceA"
+   ]
+  },
+  {
+   "name": "LegB",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegB",
+    "FootB",
+    "BraceB"
+   ]
+  },
+  {
+   "name": "SecMid",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "MidRiser",
+    "Collar2",
+    "Knob2Rod",
+    "Knob2Ball"
+   ]
+  },
+  {
+   "name": "SecUpper",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "UpperRiser",
+    "Collar3",
+    "Knob3Rod",
+    "Knob3Ball"
+   ]
+  },
+  {
+   "name": "SecTop",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "TopRiser",
+    "JuniorReceiver",
+    "ReceiverKnobRod",
+    "ReceiverKnobBall",
+    "LevelBubble"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

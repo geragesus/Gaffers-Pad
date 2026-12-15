@@ -1,0 +1,38 @@
+{
+ "stem": "era1970_turntable_console",
+ "pack": "epoch",
+ "name": "Era1970 Turntable Console",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  950.0,
+  550.0,
+  685.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1970_turntable_console.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era1970_turntable_console_ROOT",
+  "PreviewCamera",
+  "PreviewSun",
+  "TTArm",
+  "TTConsole",
+  "TTPlatter"
+ ],
+ "triangles": 140
+}

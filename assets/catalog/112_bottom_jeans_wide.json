@@ -1,0 +1,31 @@
+{
+ "stem": "112_bottom_jeans_wide",
+ "pack": "film",
+ "name": "Джинсы wide-leg (низ (штаны/юбки))",
+ "category": "wardrobe",
+ "type": "wardrobe_bottom",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  348.4,
+  242.0,
+  996.5
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/112_bottom_jeans_wide.glb",
+ "preview": "previews/112_bottom_jeans_wide.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

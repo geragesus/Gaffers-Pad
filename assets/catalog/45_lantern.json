@@ -1,7 +1,8 @@
 {
  "stem": "45_lantern",
+ "pack": "film",
  "name": "Сферический фонарь (lantern ball) Ø620",
- "category": "fixtures",
+ "category": "modifiers",
  "type": "modifier",
  "manufacturer": null,
  "model": null,
@@ -22,7 +23,6 @@
  "mount": "подвес за проушину сверху",
  "glb": "models/catalog/45_lantern.glb",
  "preview": "previews/45_lantern.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "spin_deg": {
    "default": 0,
@@ -44,12 +44,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "45_lanternRig",
-  "BottomCap",
-  "LanternBody",
-  "PowerCable",
-  "TopCap",
-  "TopEye"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

@@ -1,0 +1,31 @@
+{
+ "stem": "56_outrigger",
+ "pack": "film",
+ "name": "Аутриггер опоры фермы (outrigger)",
+ "category": "rig_parts",
+ "type": "truss_grip",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1500.0,
+  120.0,
+  236.0
+ ],
+ "weightKg": 12,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "регулируемые винтовые опоры по торцам",
+ "glb": "models/catalog/56_outrigger.glb",
+ "preview": "previews/56_outrigger.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

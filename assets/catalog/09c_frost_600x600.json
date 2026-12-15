@@ -1,5 +1,6 @@
 {
  "stem": "09c_frost_600x600",
+ "pack": "film",
  "name": "Фрострам (frost frame) — рама с рассеивающей тканью",
  "category": "modifiers",
  "type": "grip",
@@ -22,15 +23,9 @@
  "mount": "угловые карманы (corner pockets) под стойку/руку, ручка сверху",
  "glb": "models/catalog/09c_frost_600x600.glb",
  "preview": "previews/09c_frost_600x600.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": [
-  "09c_frost_600x600Rig",
-  "Diffuser",
-  "HandleBar",
-  "HandlePostL",
-  "HandlePostR",
-  "RailTop"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

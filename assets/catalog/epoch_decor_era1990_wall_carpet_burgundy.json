@@ -1,0 +1,37 @@
+{
+ "stem": "era1990_wall_carpet_burgundy",
+ "pack": "epoch",
+ "name": "Era1990 Wall Carpet Burgundy",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1600.0,
+  60.0,
+  2000.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1990_wall_carpet_burgundy.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "Carpet",
+  "CarpetBorder",
+  "era1990_wall_carpet_burgundy_ROOT",
+  "PreviewCamera",
+  "PreviewSun"
+ ],
+ "triangles": 24
+}

@@ -1,0 +1,58 @@
+{
+ "stem": "76_grip_frame_12x12m_black",
+ "pack": "film",
+ "name": "Гигантская грип-рама 12×12 м с чёрной тканью",
+ "category": "modifiers",
+ "type": "grip_frame",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  12000.0,
+  62.0,
+  12068.0
+ ],
+ "weightKg": 125,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "угловые карманы по периметру; наклон tilt_deg",
+ "glb": "models/catalog/76_grip_frame_12x12m_black.glb",
+ "preview": "previews/76_grip_frame_12x12m_black.png",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "RailTop",
+    "RailBottom",
+    "RailLeft",
+    "RailRight",
+    "CornerPocket1",
+    "CornerPocket2",
+    "CornerPocket3",
+    "CornerPocket4",
+    "Cloth",
+    "HandlePostL",
+    "HandlePostR",
+    "HandleBar"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

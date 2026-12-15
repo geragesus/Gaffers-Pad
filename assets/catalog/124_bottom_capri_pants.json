@@ -1,0 +1,31 @@
+{
+ "stem": "124_bottom_capri_pants",
+ "pack": "film",
+ "name": "Капри (низ (штаны/юбки))",
+ "category": "wardrobe",
+ "type": "wardrobe_bottom",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  335.0,
+  232.0,
+  739.3
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
+ "glb": "models/catalog/124_bottom_capri_pants.glb",
+ "preview": "previews/124_bottom_capri_pants.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

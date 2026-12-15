@@ -1,0 +1,39 @@
+{
+ "stem": "era2020_gaming_pc_rgb",
+ "pack": "epoch",
+ "name": "Era2020 Gaming Pc Rgb",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1060.0,
+  520.0,
+  1040.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era2020_gaming_pc_rgb.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era2020_gaming_pc_rgb_ROOT",
+  "GamingMonitor",
+  "GamingMonitorScreen",
+  "GamingPC",
+  "GamingPCGlass",
+  "PreviewCamera",
+  "PreviewSun"
+ ],
+ "triangles": 48
+}

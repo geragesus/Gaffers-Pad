@@ -1,0 +1,31 @@
+{
+ "stem": "36_apple_pancake",
+ "pack": "film",
+ "name": "Ящик «pancake» низкий (20×12×2″)",
+ "category": "modifiers",
+ "type": "grip",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  512.0,
+  305.0,
+  58.0
+ ],
+ "weightKg": 2.5,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "—",
+ "glb": "models/catalog/36_apple_pancake.glb",
+ "preview": "previews/36_apple_pancake.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

@@ -1,0 +1,81 @@
+{
+ "stem": "94_steadicam_operator",
+ "pack": "film",
+ "name": "Оператор со Steadicam (жилет, рука, sled с камерой)",
+ "category": "rig_parts",
+ "type": "camera_support",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  714.0,
+  917.0,
+  1950.0
+ ],
+ "weightKg": 98,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "жилет на торсе, двухзвенная рука с пружинами, пост sled, монитор и батарея внизу",
+ "glb": "models/catalog/94_steadicam_operator.glb",
+ "preview": "previews/94_steadicam_operator.png",
+ "rigProps": {
+  "swing_deg": {
+   "default": 0,
+   "min": -45,
+   "max": 45
+  },
+  "head_deg": {
+   "default": 0,
+   "min": -30,
+   "max": 30
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Head",
+   "prop": "head_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Neck",
+    "Head",
+    "Cap",
+    "CapBrim"
+   ]
+  },
+  {
+   "name": "ArmSwing",
+   "prop": "swing_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "UpperArmR",
+    "ForearmR",
+    "ElbowR",
+    "HandR",
+    "ArmSeg1",
+    "ArmSeg2",
+    "Spring1",
+    "Spring2",
+    "SledPost",
+    "Gimbal",
+    "CameraStage",
+    "CamBody",
+    "CamLens",
+    "CamGlass",
+    "MatteBox",
+    "Monitor",
+    "MonitorScreen",
+    "Battery"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

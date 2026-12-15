@@ -1,5 +1,6 @@
 {
  "stem": "23_aputure_600d",
+ "pack": "film",
  "name": "Aputure 600d Pro (COB-монолайт)",
  "category": "fixtures",
  "type": "fixture",
@@ -22,7 +23,6 @@
  "mount": "вилка (yoke), Bowens, блок управления на колёсах",
  "glb": "models/catalog/23_aputure_600d.glb",
  "preview": "previews/23_aputure_600d.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -52,30 +52,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "23_aputure_600dRig",
-  "Body",
-  "CaseWheel1",
-  "CaseWheelM1",
-  "ControlBox",
-  "FrontMount",
-  "MountCollar",
-  "MountStud",
-  "PivotKnobL",
-  "PivotKnobR",
-  "PowerCable",
-  "RearFan",
-  "ReflectorInner",
-  "ReflectorOuter",
-  "StrapL",
-  "StrapR",
-  "TopHandle",
-  "TopHandleBase",
-  "VMountBox",
-  "WheelFork1",
-  "WheelForkM1",
-  "YokeArmL",
-  "YokeArmR",
-  "YokeCrossbar"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

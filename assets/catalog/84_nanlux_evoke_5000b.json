@@ -1,0 +1,59 @@
+{
+ "stem": "84_nanlux_evoke_5000b",
+ "pack": "film",
+ "name": "Nanlux Evoke 5000B (5 кВт LED)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 5000,
+ "lumens": 75000,
+ "cctK": "2700–6500",
+ "cri": "96 / TLCI 98",
+ "beamAngleDeg": "45 (рефлектор) / 95 без",
+ "sizeMm": [
+  653.0,
+  856.0,
+  1153.5
+ ],
+ "weightKg": 44,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke), NL-mount, junior 28 мм; IP66",
+ "glb": "models/catalog/84_nanlux_evoke_5000b.glb",
+ "preview": "previews/84_nanlux_evoke_5000b.png",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Body",
+    "FrontMount",
+    "ReflectorOuter",
+    "ReflectorInner",
+    "RearFan",
+    "TopHandle",
+    "HandlePostL",
+    "HandlePostR"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

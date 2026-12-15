@@ -1,0 +1,37 @@
+{
+ "stem": "era1960_wall_radio_mayak",
+ "pack": "epoch",
+ "name": "Era1960 Wall Radio Mayak",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  340.0,
+  100.0,
+  300.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era1960_wall_radio_mayak.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era1960_wall_radio_mayak_ROOT",
+  "PreviewCamera",
+  "PreviewSun",
+  "WallRadio",
+  "WallRadioGrille"
+ ],
+ "triangles": 24
+}

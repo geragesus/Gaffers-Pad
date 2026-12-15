@@ -1,0 +1,47 @@
+{
+ "stem": "92_signature_prime_35mm",
+ "pack": "film",
+ "name": "ARRI Signature Prime 35/T1.8 (объектив LPL)",
+ "category": "rig_parts",
+ "type": "lens",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": "55.5° H (LF open gate)",
+ "sizeMm": [
+  174.0,
+  250.0,
+  174.0
+ ],
+ "weightKg": 1.7,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "ARRI LPL, LDS-2 / Cooke-i",
+ "glb": "models/catalog/92_signature_prime_35mm.glb",
+ "preview": "previews/92_signature_prime_35mm.png",
+ "rigProps": {
+  "focus_deg": {
+   "default": 0,
+   "min": 0,
+   "max": 270
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Focus",
+   "prop": "focus_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "FocusRing"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

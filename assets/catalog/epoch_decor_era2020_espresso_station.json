@@ -1,0 +1,38 @@
+{
+ "stem": "era2020_espresso_station",
+ "pack": "epoch",
+ "name": "Era2020 Espresso Station",
+ "category": "decor",
+ "type": null,
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1150.0,
+  550.0,
+  1330.0
+ ],
+ "weightKg": null,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": null,
+ "glb": "models/catalog/epoch/decor/era2020_espresso_station.glb",
+ "preview": null,
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "epoch pack blend (Blender 5.x)",
+ "blendObjects": [
+  "era2020_espresso_station_ROOT",
+  "ESPMachine",
+  "ESPStorage",
+  "ESPTop",
+  "PreviewCamera",
+  "PreviewSun"
+ ],
+ "triangles": 36
+}

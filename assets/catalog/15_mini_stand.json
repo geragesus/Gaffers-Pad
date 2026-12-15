@@ -1,5 +1,6 @@
 {
  "stem": "15_mini_stand",
+ "pack": "film",
  "name": "Настольная мини-стойка (table stand)",
  "category": "stands",
  "type": "stand",
@@ -22,7 +23,6 @@
  "mount": "stud 5/8\" (12 mm)",
  "glb": "models/catalog/15_mini_stand.glb",
  "preview": "previews/15_mini_stand.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 380,
@@ -83,20 +83,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "15_mini_standRig",
-  "BraceC",
-  "Collar",
-  "FootA",
-  "FootB",
-  "FootC",
-  "Hub",
-  "KnobBall",
-  "KnobRod",
-  "LegA",
-  "LegB",
-  "LegC",
-  "MountStud",
-  "Stem"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

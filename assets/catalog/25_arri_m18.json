@@ -1,5 +1,6 @@
 {
  "stem": "25_arri_m18",
+ "pack": "film",
  "name": "ARRI M18 (HMI Fresnel)",
  "category": "fixtures",
  "type": "fixture",
@@ -22,7 +23,6 @@
  "mount": "вилка (yoke), junior 1-1/8\"",
  "glb": "models/catalog/25_arri_m18.glb",
  "preview": "previews/25_arri_m18.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -112,31 +112,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "25_arri_m18Rig",
-  "DoorBottom",
-  "DoorLeft",
-  "DoorRight",
-  "DoorTop",
-  "FocusKnob",
-  "FocusRod",
-  "HandleBar",
-  "HandlePostL",
-  "HandlePostR",
-  "HingeBottom",
-  "HingeLeft",
-  "HingeRight",
-  "HingeTop",
-  "Housing",
-  "JuniorStud",
-  "Lens",
-  "MountCollar",
-  "PivotKnobL",
-  "PivotKnobR",
-  "RearCap",
-  "RearVent",
-  "YokeArmL",
-  "YokeArmR",
-  "YokeCrossbar"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

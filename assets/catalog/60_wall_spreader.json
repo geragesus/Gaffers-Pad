@@ -1,0 +1,49 @@
+{
+ "stem": "60_wall_spreader",
+ "pack": "film",
+ "name": "Распорка между стенами (wall spreader)",
+ "category": "modifiers",
+ "type": "grip",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  870.0,
+  120.0,
+  205.0
+ ],
+ "weightKg": 3.5,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "резиновые пяты по торцам, выдвижная труба",
+ "glb": "models/catalog/60_wall_spreader.glb",
+ "preview": "previews/60_wall_spreader.png",
+ "rigProps": {
+  "extend_mm": {
+   "default": 0,
+   "min": 0,
+   "max": 300
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Slide",
+   "prop": "extend_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "TubeR",
+    "PadR",
+    "PadRF"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

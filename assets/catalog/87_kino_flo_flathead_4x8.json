@@ -1,0 +1,65 @@
+{
+ "stem": "87_kino_flo_flathead_4x8",
+ "pack": "film",
+ "name": "KINO FLO 4ft×8 ламп Flathead (большой люминесцентный)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 512,
+ "lumens": 14000,
+ "cctK": 0.5818181818181818,
+ "cri": "≥95",
+ "beamAngleDeg": 120,
+ "sizeMm": [
+  1462.0,
+  107.0,
+  1240.0
+ ],
+ "weightKg": 14,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke), junior stud",
+ "glb": "models/catalog/87_kino_flo_flathead_4x8.glb",
+ "preview": "previews/87_kino_flo_flathead_4x8.png",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "PanelBody",
+    "ReflectorPlate",
+    "LampTube1",
+    "LampTube2",
+    "LampTube3",
+    "LampTube4",
+    "LampTube5",
+    "LampTube6",
+    "LampTube7",
+    "LampTube8",
+    "FrameTop",
+    "FrameBottom",
+    "FrameLeft",
+    "FrameRight"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

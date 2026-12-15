@@ -1,0 +1,31 @@
+{
+ "stem": "51_truss_tri_1000",
+ "pack": "film",
+ "name": "Ферма треугольная 290 мм, секция 1000 мм",
+ "category": "rig_parts",
+ "type": "truss",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1030.0,
+  299.2,
+  265.5
+ ],
+ "weightKg": 7,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "spigot-пины",
+ "glb": "models/catalog/51_truss_tri_1000.glb",
+ "preview": "previews/51_truss_tri_1000.png",
+ "rigProps": {},
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

@@ -1,5 +1,6 @@
 {
  "stem": "27_amaran_f22c_mat",
+ "pack": "film",
  "name": "Amaran F22c (гибкий LED-мат)",
  "category": "fixtures",
  "type": "fixture",
@@ -22,7 +23,6 @@
  "mount": "люверсы по углам, петли подвеса сверху",
  "glb": "models/catalog/27_amaran_f22c_mat.glb",
  "preview": "previews/27_amaran_f22c_mat.png",
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -57,19 +57,7 @@
    ]
   }
  ],
- "blendObjects": [
-  "27_amaran_f22c_matRig",
-  "BackStrap1",
-  "BackStrap2",
-  "BackStrap3",
-  "DiffuserFace",
-  "Grommet1",
-  "Grommet2",
-  "Grommet3",
-  "Grommet4",
-  "HangTab1",
-  "HangTab2",
-  "HangTab3",
-  "MatBody"
- ]
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
 }

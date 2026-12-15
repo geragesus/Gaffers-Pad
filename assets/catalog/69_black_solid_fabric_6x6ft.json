@@ -1,0 +1,37 @@
+{
+ "stem": "69_black_solid_fabric_6x6ft",
+ "pack": "film",
+ "name": "Чёрная ткань solid 6×6 ft (1830×1830 мм)",
+ "category": "modifiers",
+ "type": "fabric",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1854.0,
+  11.0,
+  1854.0
+ ],
+ "weightKg": 1.4,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "люверсы по периметру",
+ "glb": "models/catalog/69_black_solid_fabric_6x6ft.glb",
+ "preview": "previews/69_black_solid_fabric_6x6ft.png",
+ "rigProps": {
+  "sway_deg": {
+   "default": 0,
+   "min": -25,
+   "max": 25
+  }
+ },
+ "rigBones": [],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

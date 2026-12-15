@@ -1,0 +1,57 @@
+{
+ "stem": "71_grip_frame_12x12ft_empty",
+ "pack": "film",
+ "name": "Грип-рама 12×12 ft пустая (3660×3660 мм)",
+ "category": "modifiers",
+ "type": "grip_frame",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  3660.0,
+  62.0,
+  3728.0
+ ],
+ "weightKg": 18,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "угловые карманы под ноги стоек, ручка сверху; наклон tilt_deg",
+ "glb": "models/catalog/71_grip_frame_12x12ft_empty.glb",
+ "preview": "previews/71_grip_frame_12x12ft_empty.png",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "RailTop",
+    "RailBottom",
+    "RailLeft",
+    "RailRight",
+    "CornerPocket1",
+    "CornerPocket2",
+    "CornerPocket3",
+    "CornerPocket4",
+    "HandlePostL",
+    "HandlePostR",
+    "HandleBar"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}

@@ -1,0 +1,54 @@
+{
+ "stem": "38_grip_head",
+ "pack": "film",
+ "name": "Grip-голова 2-1/2″ (knuckle) с рукой",
+ "category": "modifiers",
+ "type": "grip",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  213.0,
+  534.5,
+  149.0
+ ],
+ "weightKg": 2.2,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "рука Ø25×520, baby pin 5/8\" на конце",
+ "glb": "models/catalog/38_grip_head.glb",
+ "preview": "previews/38_grip_head.png",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Arm",
+    "BabyPin",
+    "ArmEndCap"
+   ]
+  }
+ ],
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "blendObjects": null,
+ "triangles": null
+}
