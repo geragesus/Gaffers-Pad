@@ -22,5 +22,99 @@
  "mount": "junior receiver 1-1/8\" (28 mm)",
  "glb": "models/catalog/12_combo_stand.glb",
  "preview": "previews/12_combo_stand.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "height_mm": {
+   "default": 3690,
+   "min": 1850,
+   "max": 3690
+  },
+  "legs_deg": {
+   "default": 42.3,
+   "min": 15,
+   "max": 65
+  }
+ },
+ "rigBones": [
+  {
+   "name": "LegC",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegC",
+    "FootC",
+    "BraceC"
+   ]
+  },
+  {
+   "name": "LegA",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegA",
+    "FootA",
+    "BraceA"
+   ]
+  },
+  {
+   "name": "LegB",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegB",
+    "FootB",
+    "BraceB"
+   ]
+  },
+  {
+   "name": "SecMid",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "MidRiser",
+    "Collar2",
+    "Knob2Rod",
+    "Knob2Ball"
+   ]
+  },
+  {
+   "name": "SecTop",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "TopRiser",
+    "JuniorReceiver",
+    "ReceiverKnobRod",
+    "ReceiverKnobBall"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "12_combo_standRig",
+  "BraceC",
+  "Collar1",
+  "Collar2",
+  "FootA",
+  "FootB",
+  "FootC",
+  "Hub",
+  "JuniorReceiver",
+  "Knob1Ball",
+  "Knob1Rod",
+  "Knob2Ball",
+  "Knob2Rod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LowerRiser",
+  "MidRiser",
+  "ReceiverKnobBall",
+  "ReceiverKnobRod",
+  "TopRiser"
+ ]
 }

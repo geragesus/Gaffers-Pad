@@ -26,6 +26,10 @@ void main() {
     expect(fresnel!.lumens, 22000);
     expect(fresnel.cctK, 3200);
     expect(fresnel.glb, 'models/catalog/03_fresnel.glb');
+    expect(fresnel.rigProps.keys, contains('tilt_deg'));
+    expect(fresnel.rigProps['tilt_deg']!.max, 90);
+    expect(fresnel.rigBones, isNotEmpty);
+    expect(fresnel.rigBones.first.prop, isNotEmpty);
     expect(entries.any((e) => e.category == 'stands'), isTrue);
     expect(entries.any((e) => e.category == 'modifiers'), isTrue);
     expect(entries.every((e) => e.stem.isNotEmpty && e.glb.isNotEmpty), isTrue);

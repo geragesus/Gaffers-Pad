@@ -11,6 +11,7 @@ import '../../services/color_profile_service.dart';
 import '../../services/electrical_service.dart';
 import '../../services/gel_service.dart';
 import '../../services/auto_keyframe_service.dart';
+import '../../services/catalog_service.dart';
 import '../../services/scene_controller.dart';
 import '../../services/selection_controller.dart';
 import '../../services/undo_manager.dart';
@@ -70,6 +71,7 @@ class _FixturePropertiesPanelState
   late TextEditingController _cctCtrl;
 
   Fixture? _lastFixture;
+  Map<String, double>? _rigPreview;
   ColorProfile _selectedProfile = ColorProfile.sRGB;
   final ColorProfileService _colorProfileService = const ColorProfileService();
 
@@ -100,6 +102,7 @@ class _FixturePropertiesPanelState
   void _sync(Fixture f) {
     if (_lastFixture == f) return;
     _lastFixture = f;
+    _rigPreview = null;
     _xCtrl.text = f.position.x.toStringAsFixed(2);
     _yCtrl.text = f.position.y.toStringAsFixed(2);
     _zCtrl.text = f.position.z.toStringAsFixed(2);
@@ -410,6 +413,59 @@ class _FixturePropertiesPanelState
             ),
           ),
         ),
+        _rigSection(fixture),
+      ],
+    );
+  }
+
+  /// Слайдеры рига модели каталога (Фаза C): предпросмотр локально,
+  /// запись в сцену — по отпуску ползунка одним шагом undo.
+  Widget _rigSection(Fixture fixture) {
+    final stem = fixture.catalogStem;
+    if (stem == null) return const SizedBox.shrink();
+    final entries = ref.watch(catalogEntriesProvider).valueOrNull ?? const [];
+    final entry = entries.where((e) => e.stem == stem).firstOrNull;
+    if (entry == null || entry.rigProps.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final preview = _rigPreview ?? fixture.rigParams;
+    String labelRu(String prop) => switch (prop) {
+          'tilt_deg' => 'Наклон',
+          'pan_deg' => 'Панорама',
+          'door_deg' => 'Дверцы',
+          'focus_deg' => 'Фокус',
+          'zoom_deg' => 'Зум',
+          _ => prop.replaceAll('_deg', '').replaceAll('_', ' '),
+        };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 12),
+        _sectionLabel('РИГ МОДЕЛИ'),
+        const SizedBox(height: 6),
+        for (final e in entry.rigProps.entries)
+          _DialSliderRow(
+            label: labelRu(e.key),
+            value: (preview[e.key] ?? e.value.def)
+                .clamp(e.value.min, e.value.max),
+            min: e.value.min,
+            max: e.value.max,
+            suffix: '°',
+            onChanged: (v) =>
+                setState(() => _rigPreview = {...preview, e.key: v}),
+            onChangeEnd: (v) {
+              final before = ref.read(sceneControllerProvider);
+              ref.read(undoManagerProvider.notifier).recordAction(before);
+              ref.read(sceneControllerProvider.notifier).update(
+                    (s) => s.updateFixtureAt(
+                      widget.fixtureIndex,
+                      fixture.copyWith(
+                          rigParams: {...fixture.rigParams, e.key: v}),
+                    ),
+                  );
+              setState(() => _rigPreview = null);
+            },
+          ),
       ],
     );
   }
@@ -464,6 +520,7 @@ class _DialSliderRow extends StatelessWidget {
   final int? divisions;
   final ValueChanged<double> onChanged;
   final ValueChanged<double>? onChangeStart;
+  final ValueChanged<double>? onChangeEnd;
 
   const _DialSliderRow({
     required this.label,
@@ -474,6 +531,7 @@ class _DialSliderRow extends StatelessWidget {
     this.divisions,
     required this.onChanged,
     this.onChangeStart,
+    this.onChangeEnd,
   });
 
   @override
@@ -502,6 +560,7 @@ class _DialSliderRow extends StatelessWidget {
               divisions: divisions,
               onChangeStart: onChangeStart,
               onChanged: onChanged,
+              onChangeEnd: onChangeEnd,
             ),
           ),
         ),

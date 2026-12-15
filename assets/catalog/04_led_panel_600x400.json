@@ -22,5 +22,68 @@
  "mount": "вилка (yoke), крепление 5/8\"/28 мм",
  "glb": "models/catalog/04_led_panel_600x400.glb",
  "preview": "previews/04_led_panel_600x400.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "PanelBody",
+    "Diffuser",
+    "FrameTop",
+    "FrameBottom",
+    "FrameLeft",
+    "FrameRight",
+    "Heatsink1",
+    "Heatsink2",
+    "Heatsink3",
+    "Heatsink4",
+    "Heatsink5",
+    "ControlBox",
+    "DimmerKnob",
+    "PowerKnob",
+    "HandleBar",
+    "HandlePostL",
+    "HandlePostR"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "04_led_panel_600x400Rig",
+  "ControlBox",
+  "Diffuser",
+  "DimmerKnob",
+  "FrameTop",
+  "HandleBar",
+  "HandlePostL",
+  "HandlePostR",
+  "Heatsink1",
+  "Heatsink2",
+  "Heatsink3",
+  "Heatsink4",
+  "Heatsink5",
+  "MountCollar",
+  "MountStud",
+  "PanelBody",
+  "PivotKnobL",
+  "PivotKnobR",
+  "PowerKnob",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

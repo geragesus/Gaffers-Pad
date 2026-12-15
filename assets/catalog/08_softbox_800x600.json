@@ -22,5 +22,46 @@
  "mount": "Bowens (speedring Ø185 мм), наклонный кронштейн с воротком",
  "glb": "models/catalog/08_softbox_800x600.glb",
  "preview": "previews/08_softbox_800x600.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "SoftboxBody",
+    "Diffuser",
+    "RimTop",
+    "RimBottom",
+    "RimLeft",
+    "RimRight",
+    "Speedring",
+    "MountCyl"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "08_softbox_800x600Rig",
+  "Diffuser",
+  "MountCyl",
+  "MountStud",
+  "RimTop",
+  "SoftboxBody",
+  "Speedring",
+  "TiltKnob",
+  "TiltPlate"
+ ]
 }

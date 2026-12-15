@@ -22,5 +22,64 @@
  "mount": "grip-рука с knuckle-головой; лоскут на петлях, угол floppy_deg",
  "glb": "models/catalog/11_floppy.glb",
  "preview": "previews/11_floppy.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "yaw_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  },
+  "flap_deg": {
+   "default": 35,
+   "min": 0,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "FlagYaw",
+   "prop": "yaw_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "Panel",
+    "EdgeTop",
+    "EdgeBottom",
+    "EdgeLeft",
+    "EdgeRight",
+    "Bracket",
+    "ArmRod",
+    "BracketKnobRod",
+    "BracketKnobBall"
+   ]
+  },
+  {
+   "name": "Flap",
+   "prop": "flap_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "Flap",
+    "HingeKnuckle1",
+    "HingeKnuckle2",
+    "HingeKnuckle3"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "11_floppyRig",
+  "ArmRod",
+  "Bracket",
+  "BracketKnobBall",
+  "BracketKnobRod",
+  "EdgeTop",
+  "Flap",
+  "HingeKnuckle1",
+  "HingeKnuckle2",
+  "HingeKnuckle3",
+  "Knuckle",
+  "KnuckleBall",
+  "KnuckleBolt",
+  "Panel"
+ ]
 }

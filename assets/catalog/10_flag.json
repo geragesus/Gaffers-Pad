@@ -22,5 +22,43 @@
  "mount": "grip-рука Ø13 мм с knuckle-головой и воротком",
  "glb": "models/catalog/10_flag.glb",
  "preview": "previews/10_flag.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "yaw_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "FlagYaw",
+   "prop": "yaw_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "Panel",
+    "EdgeTop",
+    "EdgeBottom",
+    "EdgeLeft",
+    "EdgeRight",
+    "Bracket",
+    "ArmRod",
+    "BracketKnobRod",
+    "BracketKnobBall"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "10_flagRig",
+  "ArmRod",
+  "Bracket",
+  "BracketKnobBall",
+  "BracketKnobRod",
+  "EdgeTop",
+  "Knuckle",
+  "KnuckleBall",
+  "KnuckleBolt",
+  "Panel"
+ ]
 }

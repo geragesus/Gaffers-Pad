@@ -22,5 +22,82 @@
  "mount": "junior receiver 1-1/8\"",
  "glb": "models/catalog/13_lowboy.glb",
  "preview": "previews/13_lowboy.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "height_mm": {
+   "default": 1010,
+   "min": 700,
+   "max": 1010
+  },
+  "legs_deg": {
+   "default": 66.5,
+   "min": 15,
+   "max": 78.5
+  }
+ },
+ "rigBones": [
+  {
+   "name": "LegC",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegC",
+    "FootC",
+    "BraceC"
+   ]
+  },
+  {
+   "name": "LegA",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegA",
+    "FootA",
+    "BraceA"
+   ]
+  },
+  {
+   "name": "LegB",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegB",
+    "FootB",
+    "BraceB"
+   ]
+  },
+  {
+   "name": "SecTop",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "Riser",
+    "JuniorReceiver",
+    "ReceiverKnobRod",
+    "ReceiverKnobBall"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "13_lowboyRig",
+  "BraceC",
+  "Collar",
+  "FootA",
+  "FootB",
+  "FootC",
+  "Hub",
+  "JuniorReceiver",
+  "KnobBall",
+  "KnobRod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "ReceiverKnobBall",
+  "ReceiverKnobRod",
+  "Riser"
+ ]
 }

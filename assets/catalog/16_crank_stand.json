@@ -22,5 +22,85 @@
  "mount": "junior receiver 1-1/8\" на верхней пластине",
  "glb": "models/catalog/16_crank_stand.glb",
  "preview": "previews/16_crank_stand.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "height_mm": {
+   "default": 3080,
+   "min": 1750,
+   "max": 3080
+  },
+  "legs_deg": {
+   "default": 42.3,
+   "min": 15,
+   "max": 65
+  }
+ },
+ "rigBones": [
+  {
+   "name": "LegC",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegC",
+    "FootC",
+    "BraceC"
+   ]
+  },
+  {
+   "name": "LegA",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegA",
+    "FootA",
+    "BraceA"
+   ]
+  },
+  {
+   "name": "LegB",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegB",
+    "FootB",
+    "BraceB"
+   ]
+  },
+  {
+   "name": "InnerCol",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "InnerColumn",
+    "TopPlate",
+    "JuniorReceiver",
+    "LiftCable"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "16_crank_standRig",
+  "BraceC",
+  "ColumnClamp",
+  "CrankArm",
+  "CrankHandle",
+  "FootA",
+  "FootB",
+  "FootC",
+  "Hub",
+  "InnerColumn",
+  "JuniorReceiver",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LiftCable",
+  "OuterColumn",
+  "TopPlate",
+  "WinchDrum",
+  "WinchShaft"
+ ]
 }

@@ -14,6 +14,7 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1 :]
 blend_path, glb_path = argv[0], argv[1]
+target_triangles = int(argv[2]) if len(argv) > 2 else 8000
 
 bpy.ops.wm.open_mainfile(filepath=blend_path)
 
@@ -39,6 +40,20 @@ for obj in bpy.data.objects:
     evaluated.to_mesh_clear()
 
 size_mm = [round((max_v[i] - min_v[i]) * 1000.0, 1) for i in range(3)]
+
+# Децимация под бюджет (пропорционально по объектам), затем экспорт.
+if triangles > target_triangles:
+    ratio = target_triangles / triangles
+    for obj in list(bpy.data.objects):
+        if obj.type != "MESH":
+            continue
+        mod = obj.modifiers.new(name="decimate", type="DECIMATE")
+        mod.ratio = ratio
+        bpy.context.view_layer.objects.active = obj
+        try:
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+        except Exception:
+            obj.modifiers.remove(mod)
 
 bpy.ops.export_scene.gltf(
     filepath=glb_path,

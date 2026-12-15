@@ -22,5 +22,60 @@
  "mount": "вилка (yoke), Bowens, блок управления на колёсах",
  "glb": "models/catalog/23_aputure_600d.glb",
  "preview": "previews/23_aputure_600d.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Body",
+    "FrontMount",
+    "ReflectorOuter",
+    "ReflectorInner",
+    "RearFan",
+    "TopHandleBase",
+    "TopHandle"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "23_aputure_600dRig",
+  "Body",
+  "CaseWheel1",
+  "CaseWheelM1",
+  "ControlBox",
+  "FrontMount",
+  "MountCollar",
+  "MountStud",
+  "PivotKnobL",
+  "PivotKnobR",
+  "PowerCable",
+  "RearFan",
+  "ReflectorInner",
+  "ReflectorOuter",
+  "StrapL",
+  "StrapR",
+  "TopHandle",
+  "TopHandleBase",
+  "VMountBox",
+  "WheelFork1",
+  "WheelForkM1",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

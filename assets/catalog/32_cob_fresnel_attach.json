@@ -22,5 +22,101 @@
  "mount": "вилка (yoke), Bowens-адаптер Fresnel, шторки",
  "glb": "models/catalog/32_cob_fresnel_attach.glb",
  "preview": "previews/32_cob_fresnel_attach.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "door_deg": {
+   "default": 28,
+   "min": 0,
+   "max": 120
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Body",
+    "RearFan",
+    "FresnelHousing",
+    "FresnelLens"
+   ]
+  },
+  {
+   "name": "DoorTop",
+   "prop": "door_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "DoorTop",
+    "HingeTop"
+   ]
+  },
+  {
+   "name": "DoorBottom",
+   "prop": "door_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "DoorBottom",
+    "HingeBottom"
+   ]
+  },
+  {
+   "name": "DoorLeft",
+   "prop": "door_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "DoorLeft",
+    "HingeLeft"
+   ]
+  },
+  {
+   "name": "DoorRight",
+   "prop": "door_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "DoorRight",
+    "HingeRight"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "32_cob_fresnel_attachRig",
+  "Body",
+  "ControlBox",
+  "DoorBottom",
+  "DoorLeft",
+  "DoorRight",
+  "DoorTop",
+  "FresnelHousing",
+  "FresnelLens",
+  "HingeBottom",
+  "HingeLeft",
+  "HingeRight",
+  "HingeTop",
+  "MountCollar",
+  "MountStud",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearFan",
+  "StrapL",
+  "StrapR",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

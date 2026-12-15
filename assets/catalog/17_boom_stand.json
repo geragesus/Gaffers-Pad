@@ -22,5 +22,115 @@
  "mount": "baby pin 5/8\" на конце стрелы",
  "glb": "models/catalog/17_boom_stand.glb",
  "preview": "previews/17_boom_stand.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "height_mm": {
+   "default": 3218,
+   "min": 2450,
+   "max": 3218
+  },
+  "legs_deg": {
+   "default": 45.8,
+   "min": 15,
+   "max": 65
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  },
+  "boom_tilt_deg": {
+   "default": 0,
+   "min": -60,
+   "max": 60
+  }
+ },
+ "rigBones": [
+  {
+   "name": "LegC",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegC",
+    "FootC",
+    "BraceC"
+   ]
+  },
+  {
+   "name": "LegA",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegA",
+    "FootA",
+    "BraceA"
+   ]
+  },
+  {
+   "name": "LegB",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegB",
+    "FootB",
+    "BraceB"
+   ]
+  },
+  {
+   "name": "SecExt",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "Extension"
+   ]
+  },
+  {
+   "name": "BoomTilt",
+   "prop": "boom_tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "BoomBeam",
+    "HangerRod",
+    "Counterweight1",
+    "Counterweight2",
+    "Counterweight3",
+    "EndPin"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "17_boom_standRig",
+  "BoomBeam",
+  "BraceC",
+  "CheekL",
+  "CheekR",
+  "Collar",
+  "Column",
+  "Counterweight1",
+  "Counterweight2",
+  "Counterweight3",
+  "CrankArm",
+  "CrankHandle",
+  "EndPin",
+  "Extension",
+  "FootA",
+  "FootB",
+  "FootC",
+  "HangerRod",
+  "Hub",
+  "KnobBall",
+  "KnobRod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "PivotBolt",
+  "PivotKnobBall",
+  "Saddle",
+  "WinchDrum"
+ ]
 }

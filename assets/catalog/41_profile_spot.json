@@ -22,5 +22,78 @@
  "mount": "вилка (yoke)",
  "glb": "models/catalog/41_profile_spot.glb",
  "preview": "previews/41_profile_spot.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "focus_deg": {
+   "default": 0,
+   "min": 0,
+   "max": 270
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Housing",
+    "RearCap",
+    "RearVent",
+    "LensTube",
+    "Lens",
+    "ShutterTop",
+    "ShutterBottom",
+    "ShutterLeft",
+    "ShutterRight",
+    "FocusRod",
+    "HandleBar",
+    "HandlePostL",
+    "HandlePostR"
+   ]
+  },
+  {
+   "name": "Focus",
+   "prop": "focus_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "FocusKnob"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "41_profile_spotRig",
+  "FocusKnob",
+  "FocusRod",
+  "HandleBar",
+  "HandlePostL",
+  "HandlePostR",
+  "Housing",
+  "Lens",
+  "LensTube",
+  "MountCollar",
+  "MountStud",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearCap",
+  "RearVent",
+  "ShutterBottom",
+  "ShutterLeft",
+  "ShutterRight",
+  "ShutterTop",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

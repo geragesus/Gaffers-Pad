@@ -1,6 +1,31 @@
 import '../models/project/camera_point.dart';
 import '../models/scene_objects/camera.dart';
+import '../models/scene_objects/fixture.dart';
 import '../models/scene_state.dart';
+import 'catalog_service.dart';
+
+/// Payload рига каталога для прибора: дефолты манифеста, перекрытые rigParams,
+/// плюс кости (prop/sign/axis/parts) для JS-вращения узлов. Без каталога — null.
+Map<String, dynamic>? rigPayloadFor(
+    Fixture f, Map<String, CatalogEntry> catalogByStem) {
+  final entry = catalogByStem[f.catalogStem];
+  if (entry == null || entry.rigBones.isEmpty) return null;
+  return {
+    'params': {
+      for (final e in entry.rigProps.entries)
+        e.key: f.rigParams[e.key] ?? e.value.def,
+    },
+    'bones': [
+      for (final b in entry.rigBones)
+        {
+          'prop': b.prop,
+          'sign': b.sign,
+          'axis': b.rotLocal,
+          'parts': b.parts,
+        },
+    ],
+  };
+}
 
 /// Отбор источников теней для 3D (Фаза 2): разрешённые пользователем
 /// (`enabled`), сортировка по близости к камере, затем по мощности;
@@ -29,6 +54,7 @@ Map<String, dynamic> exportSceneFor3D(
   SceneState scene,
   Set<String> selectedIds, {
   List<CameraPoint> cameraPoints = const [],
+  Map<String, CatalogEntry> catalogByStem = const {},
 }) {
   String css(int argb) =>
       '#${argb.toRadixString(16).padLeft(8, '0').substring(2)}';
@@ -93,6 +119,7 @@ Map<String, dynamic> exportSceneFor3D(
           'castShadow': f.castShadow,
           if (f.catalogStem != null)
             'model3d': 'models/catalog/${f.catalogStem}.glb',
+          if (rigPayloadFor(f, catalogByStem) case final rig?) 'rig': rig,
         },
     ],
     'stands': [

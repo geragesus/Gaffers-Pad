@@ -22,5 +22,66 @@
  "mount": "напольное основание / подвес, pan ±270°, tilt ±135°",
  "glb": "models/catalog/47_moving_head.glb",
  "preview": "previews/47_moving_head.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "pan_deg": {
+   "default": 0,
+   "min": -270,
+   "max": 270
+  },
+  "tilt_deg": {
+   "default": 0,
+   "min": -135,
+   "max": 135
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Pan",
+   "prop": "pan_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "YokeArmL",
+    "YokeArmR",
+    "PivotDiscL",
+    "PivotDiscR"
+   ]
+  },
+  {
+   "name": "TiltMH",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "HeadBody",
+    "RearCap",
+    "FrontCone",
+    "FrontLens",
+    "TopHandlePostF",
+    "TopHandlePostB",
+    "TopHandle"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "47_moving_headRig",
+  "BaseBox",
+  "BaseRing",
+  "Foot1",
+  "Foot2",
+  "Foot3",
+  "Foot4",
+  "FrontCone",
+  "FrontLens",
+  "HeadBody",
+  "PivotDiscL",
+  "PivotDiscR",
+  "RearCap",
+  "TopHandle",
+  "TopHandlePostB",
+  "TopHandlePostF",
+  "YokeArmL",
+  "YokeArmR"
+ ]
 }

@@ -101,6 +101,13 @@ try {
         Check 'captureFrame 3d' ((Test-Path "$outDir\frame3d.png") -and (Get-Item "$outDir\frame3d.png").Length -gt 5000) "$($frame.bytes) bytes error=$($frame.error)"
     }
 
+    # GLB каталога в чистой сцене кухни (до импорта: захват со штатной камерой кадра)
+    $placed = Call 'placeCatalog' @{ stem = '03_fresnel' }
+    Check 'placeCatalog fresnel' ($placed.ok -eq $true -and $placed.placed -eq '03_fresnel') "error=$($placed.error)"
+    Start-Sleep -Seconds 6
+    $frame2 = Call 'captureFrame' @{ shotId = $opened.currentShotId; time = 1.0; width = 640; height = 360; path = "$outDir\catalog3d.png" }
+    Check 'captureFrame catalog GLB' ((Test-Path "$outDir\catalog3d.png") -and (Get-Item "$outDir\catalog3d.png").Length -gt 5000) "$($frame2.bytes) bytes error=$($frame2.error)"
+
     Call 'setSection' @{ section = 'script' } | Out-Null
     $imported = Call 'importScript' @{ path = $sampleTxt }
     Check 'importScript txt' ($imported.ok -eq $true -and $imported.scenesImported -eq 2) "scenes=$($imported.scenesImported) error=$($imported.error)"

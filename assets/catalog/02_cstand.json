@@ -22,5 +22,115 @@
  "mount": "baby pin 5/8\" (16 mm) на конце руки; grip head 2-1/2\" knuckle",
  "glb": "models/catalog/02_cstand.glb",
  "preview": "previews/02_cstand.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "height_mm": {
+   "default": 3415,
+   "min": 1950,
+   "max": 3415
+  },
+  "legs_deg": {
+   "default": 43.9,
+   "min": 15,
+   "max": 65
+  }
+ },
+ "rigBones": [
+  {
+   "name": "LegC",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegC",
+    "FootC",
+    "BraceC"
+   ]
+  },
+  {
+   "name": "LegA",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegA",
+    "FootA",
+    "BraceA"
+   ]
+  },
+  {
+   "name": "LegB",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegB",
+    "FootB",
+    "BraceB"
+   ]
+  },
+  {
+   "name": "SecMid",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "MidRiser",
+    "Collar2",
+    "Knob2Rod",
+    "Knob2Ball"
+   ]
+  },
+  {
+   "name": "SecTop",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "TopRiser",
+    "Neck",
+    "GripDiscL",
+    "GripDiscR",
+    "GripBolt",
+    "GripKnobBall",
+    "GripNut",
+    "GripArm",
+    "BabyPin",
+    "BabyPinTop",
+    "Counterweight",
+    "CounterBall"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "02_cstandRig",
+  "BabyPin",
+  "BabyPinTop",
+  "BraceC",
+  "Collar1",
+  "Collar2",
+  "CounterBall",
+  "Counterweight",
+  "FootA",
+  "FootB",
+  "FootC",
+  "GripArm",
+  "GripBolt",
+  "GripDiscL",
+  "GripDiscR",
+  "GripKnobBall",
+  "GripNut",
+  "Hub",
+  "Knob1Ball",
+  "Knob1Rod",
+  "Knob2Ball",
+  "Knob2Rod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LowerRiser",
+  "MidRiser",
+  "Neck",
+  "TopRiser"
+ ]
 }

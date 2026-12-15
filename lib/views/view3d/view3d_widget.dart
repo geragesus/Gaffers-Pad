@@ -21,6 +21,7 @@ import '../../services/fly_state.dart';
 import '../../services/actor_animation.dart';
 import '../../services/light_delta_service.dart';
 import '../../services/animatic_service.dart';
+import '../../services/catalog_service.dart';
 import '../../services/mise_playback.dart';
 import '../../services/occlusion.dart';
 import '../../models/scene_objects/actor_path.dart';
@@ -110,6 +111,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   String? _lastThumbSig;
   ({String shotId, String sig})? _pendingThumb;
   Completer<Uint8List?>? _pendingAnimaticFrame;
+  String? _lastThumbError;
 
   @override
   void initState() {
@@ -272,6 +274,12 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       case 'thumbnailError':
         // Следующая отправка сцены повторит захват.
         _lastThumbSig = null;
+        _lastThumbError = decoded['message']?.toString();
+        final animaticFrame = _pendingAnimaticFrame;
+        if (animaticFrame != null && !animaticFrame.isCompleted) {
+          animaticFrame.complete(null);
+          _pendingAnimaticFrame = null;
+        }
     }
   }
 
@@ -671,7 +679,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
 
   Future<void> _sendCameraView(
       {Shot? shotOverride, bool forceActive = false, double? timeOverride}) async {
-    if (!_ready) return;
+    if (!_ready || !mounted) return;
     final active = forceActive || ref.read(cameraViewProvider);
     final viewTime = timeOverride ?? ref.read(misePlaybackProvider).time;
     final structure = ref.read(shotControllerProvider);
@@ -764,8 +772,11 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     final selected = ref.read(selectionControllerProvider).selectedIds;
     final shotPoints =
         ref.read(shotControllerProvider).currentShot?.cameraPoints ?? const [];
+    final List<CatalogEntry> catalogEntries =
+        ref.read(catalogEntriesProvider).valueOrNull ?? const [];
+    final catalogByStem = {for (final e in catalogEntries) e.stem: e};
     final json = jsonEncode(exportSceneFor3D(scene, selected,
-        cameraPoints: shotPoints));
+        cameraPoints: shotPoints, catalogByStem: catalogByStem));
     try {
       await _controller.executeScript(
           'window.__gaffer3d && window.__gaffer3d.setScene($json);');
@@ -779,7 +790,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   /// Уровни света по LightKey кадра на момент [t] → JS (Фаза 4, шаг 12):
   /// мощность и CCT каждого прибора интерполируются по ключам кадра.
   void _sendLightLevels(double t) {
-    if (!_ready) return;
+    if (!_ready || !mounted) return;
     final structure = ref.read(shotControllerProvider);
     final shot =
         shotAtGlobalTime(structure.currentScene?.shots ?? const [], t) ??
@@ -809,7 +820,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     String? overlayLabel,
     String? overlaySubtitle,
   }) async {
-    if (!_ready) return null;
+    if (!_ready || !mounted) return null;
     final aspect = shotAspectFromFormat(shot.format);
     final completer = Completer<Uint8List?>();
     _pendingAnimaticFrame = completer;
@@ -831,8 +842,18 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
           : '';
       await _controller.executeScript(
           'window.__gaffer3d.captureThumbnail($width, $height, $aspect$overlay);');
-      return await completer.future
+      final bytes = await completer.future
           .timeout(const Duration(seconds: 10), onTimeout: () => null);
+      if (bytes == null && _lastThumbError != null) {
+        throw StateError('capture JS: $_lastThumbError');
+      }
+      return bytes;
+    } on StateError catch (e) {
+      // Свои ошибки JS-захвата пробрасываем наверх; чужие (ref disposed при
+      // перемонтировании виджета посреди захвата) — тихий null, автоматизация
+      // повторит с актуальной регистрацией.
+      if (e.message.startsWith('capture JS:')) rethrow;
+      return null;
     } catch (_) {
       return null;
     } finally {
@@ -985,6 +1006,15 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
                 'window.__gaffer3d && window.__gaffer3d.exitFly("section");')
             .catchError((_) {});
       }
+    });
+
+    // Регистрация захвата аниматика: при каждой сборке — актуальный экземпляр
+    // (виджет может перемонтироваться при смене сцены/режима; stale-замыкание
+    // на disposed State ломало captureFrame после пересоздания).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(animaticCaptureFnProvider.notifier).state =
+          _captureAnimaticFrame;
     });
 
     if (_error != null) {

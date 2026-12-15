@@ -22,5 +22,107 @@
  "mount": "junior receiver 1-1/8\"",
  "glb": "models/catalog/18_rolling_stand.glb",
  "preview": "previews/18_rolling_stand.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "height_mm": {
+   "default": 3030,
+   "min": 2150,
+   "max": 3030
+  },
+  "legs_deg": {
+   "default": 51.0,
+   "min": 25,
+   "max": 70
+  }
+ },
+ "rigBones": [
+  {
+   "name": "LegC",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegC",
+    "CasterWheelC",
+    "CasterForkCM1",
+    "CasterForkC1",
+    "AxleCapC1",
+    "AxleCapC2",
+    "BraceC"
+   ]
+  },
+  {
+   "name": "LegA",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegA",
+    "CasterWheelA",
+    "CasterForkAM1",
+    "CasterForkA1",
+    "AxleCapA1",
+    "AxleCapA2",
+    "BraceA"
+   ]
+  },
+  {
+   "name": "LegB",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegB",
+    "CasterWheelB",
+    "CasterForkBM1",
+    "CasterForkB1",
+    "AxleCapB1",
+    "AxleCapB2",
+    "BraceB"
+   ]
+  },
+  {
+   "name": "SecTop",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "TopRiser",
+    "JuniorReceiver",
+    "ReceiverKnobRod",
+    "ReceiverKnobBall"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "18_rolling_standRig",
+  "AxleCapA1",
+  "AxleCapA2",
+  "AxleCapB1",
+  "AxleCapB2",
+  "AxleCapC1",
+  "AxleCapC2",
+  "BraceC",
+  "CasterForkA1",
+  "CasterForkAM1",
+  "CasterForkB1",
+  "CasterForkBM1",
+  "CasterForkC1",
+  "CasterForkCM1",
+  "CasterWheelA",
+  "CasterWheelB",
+  "CasterWheelC",
+  "Collar",
+  "Hub",
+  "JuniorReceiver",
+  "KnobBall",
+  "KnobRod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LowerRiser",
+  "ReceiverKnobBall",
+  "ReceiverKnobRod",
+  "TopRiser"
+ ]
 }

@@ -22,5 +22,43 @@
  "mount": "Bowens (speedring Ø185)",
  "glb": "models/catalog/43_octa_softbox.glb",
  "preview": "previews/43_octa_softbox.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "OctaBody",
+    "Diffuser",
+    "Rim",
+    "Speedring",
+    "MountCyl"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "43_octa_softboxRig",
+  "Diffuser",
+  "MountCyl",
+  "MountStud",
+  "OctaBody",
+  "Rim",
+  "Speedring",
+  "TiltKnob",
+  "TiltPlate"
+ ]
 }

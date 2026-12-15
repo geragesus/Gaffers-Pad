@@ -22,5 +22,121 @@
  "mount": "junior 1-1/8\" (28 mm) + вилка (yoke), наклон ±90°",
  "glb": "models/catalog/03_fresnel.glb",
  "preview": "previews/03_fresnel.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "door_deg": {
+   "default": 30,
+   "min": 0,
+   "max": 120
+  },
+  "focus_deg": {
+   "default": 0,
+   "min": 0,
+   "max": 270
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Housing",
+    "RearCap",
+    "RearVent",
+    "Lens",
+    "HandleBar",
+    "HandlePostL",
+    "HandlePostR",
+    "FocusRod"
+   ]
+  },
+  {
+   "name": "Focus",
+   "prop": "focus_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "FocusKnob"
+   ]
+  },
+  {
+   "name": "DoorTop",
+   "prop": "door_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "DoorTop",
+    "HingeTop"
+   ]
+  },
+  {
+   "name": "DoorBottom",
+   "prop": "door_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "DoorBottom",
+    "HingeBottom"
+   ]
+  },
+  {
+   "name": "DoorLeft",
+   "prop": "door_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "DoorLeft",
+    "HingeLeft"
+   ]
+  },
+  {
+   "name": "DoorRight",
+   "prop": "door_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "DoorRight",
+    "HingeRight"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "03_fresnelRig",
+  "DoorBottom",
+  "DoorLeft",
+  "DoorRight",
+  "DoorTop",
+  "FocusKnob",
+  "FocusRod",
+  "HandleBar",
+  "HandlePostL",
+  "HandlePostR",
+  "HingeBottom",
+  "HingeLeft",
+  "HingeRight",
+  "HingeTop",
+  "Housing",
+  "Lens",
+  "MountCollar",
+  "MountStud",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearCap",
+  "RearVent",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

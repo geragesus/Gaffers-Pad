@@ -22,5 +22,106 @@
  "mount": "вилка (yoke), шторки",
  "glb": "models/catalog/29_amaran_p60c.glb",
  "preview": "previews/29_amaran_p60c.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "door_deg": {
+   "default": 25,
+   "min": 0,
+   "max": 120
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "PanelBody",
+    "Diffuser",
+    "FrameTop",
+    "FrameBottom",
+    "FrameLeft",
+    "FrameRight",
+    "Heatsink1",
+    "Heatsink2",
+    "Heatsink3"
+   ]
+  },
+  {
+   "name": "DoorTop",
+   "prop": "door_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "DoorTop",
+    "HingeTop"
+   ]
+  },
+  {
+   "name": "DoorBottom",
+   "prop": "door_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "DoorBottom",
+    "HingeBottom"
+   ]
+  },
+  {
+   "name": "DoorLeft",
+   "prop": "door_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "DoorLeft",
+    "HingeLeft"
+   ]
+  },
+  {
+   "name": "DoorRight",
+   "prop": "door_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "DoorRight",
+    "HingeRight"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "29_amaran_p60cRig",
+  "Diffuser",
+  "DoorBottom",
+  "DoorLeft",
+  "DoorRight",
+  "DoorTop",
+  "FrameLeft",
+  "FrameRight",
+  "Heatsink1",
+  "Heatsink2",
+  "Heatsink3",
+  "HingeBottom",
+  "HingeLeft",
+  "HingeRight",
+  "HingeTop",
+  "MountCollar",
+  "MountStud",
+  "PanelBody",
+  "PivotKnobL",
+  "PivotKnobR",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

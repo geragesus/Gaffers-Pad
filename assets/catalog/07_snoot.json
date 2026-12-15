@@ -22,5 +22,33 @@
  "mount": "кольцо Ø215 мм на прибор, винт-фиксатор",
  "glb": "models/catalog/07_snoot.glb",
  "preview": "previews/07_snoot.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "spin_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Spin",
+   "prop": "spin_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "MountRing",
+    "SnootTube",
+    "OutletRim"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "07_snootRig",
+  "LockKnob",
+  "LockScrew",
+  "MountRing",
+  "OutletRim",
+  "SnootTube"
+ ]
 }

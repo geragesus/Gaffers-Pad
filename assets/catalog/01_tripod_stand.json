@@ -22,5 +22,97 @@
  "mount": "5/8\" (16 mm) stud",
  "glb": "models/catalog/01_tripod_stand.glb",
  "preview": "previews/01_tripod_stand.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "height_mm": {
+   "default": 2958,
+   "min": 1500,
+   "max": 2958
+  },
+  "legs_deg": {
+   "default": 49.0,
+   "min": 15,
+   "max": 65
+  }
+ },
+ "rigBones": [
+  {
+   "name": "LegC",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegC",
+    "FootC",
+    "BraceC"
+   ]
+  },
+  {
+   "name": "LegA",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegA",
+    "FootA",
+    "BraceA"
+   ]
+  },
+  {
+   "name": "LegB",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegB",
+    "FootB",
+    "BraceB"
+   ]
+  },
+  {
+   "name": "SecMid",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "MidTube",
+    "CollarMid",
+    "KnobMidRod",
+    "KnobMidBall"
+   ]
+  },
+  {
+   "name": "SecTop",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "TopTube",
+    "TopCollar",
+    "MountStud"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "01_tripod_standRig",
+  "BraceC",
+  "CollarLow",
+  "CollarMid",
+  "FootA",
+  "FootB",
+  "FootC",
+  "Hub",
+  "KnobLowCBall",
+  "KnobLowCRod",
+  "KnobMidBall",
+  "KnobMidRod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LowerTube",
+  "MidTube",
+  "MountStud",
+  "TopCollar",
+  "TopTube"
+ ]
 }

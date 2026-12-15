@@ -22,5 +22,34 @@
  "mount": "подвес за проушину сверху",
  "glb": "models/catalog/45_lantern.glb",
  "preview": "previews/45_lantern.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "spin_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Spin",
+   "prop": "spin_deg",
+   "sign": 1,
+   "rot_local": "Y",
+   "parts": [
+    "LanternBody",
+    "TopCap",
+    "TopEye",
+    "BottomCap"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "45_lanternRig",
+  "BottomCap",
+  "LanternBody",
+  "PowerCable",
+  "TopCap",
+  "TopEye"
+ ]
 }

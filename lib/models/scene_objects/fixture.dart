@@ -42,6 +42,10 @@ class Fixture {
   /// поставлен из каталога; null — обычный прибор библиотеки.
   final String? catalogStem;
 
+  /// Параметры рига модели каталога (Фаза C): prop → значение
+  /// (см. rigProps манифеста). Пусто — значения по умолчанию манифеста.
+  final Map<String, double> rigParams;
+
   /// Является ли прибор движущимся.
   bool get isMovingLight =>
       pan != null || headTilt != null || zoomAngle != null;
@@ -66,6 +70,7 @@ class Fixture {
     this.activeGobo,
     this.floorId,
     this.catalogStem,
+    this.rigParams = const {},
   });
 
   Fixture copyWith({
@@ -88,6 +93,7 @@ class Fixture {
     String? activeGobo,
     String? floorId,
     String? catalogStem,
+    Map<String, double>? rigParams,
     bool clearFloorId = false,
     bool clearStandId = false,
     bool clearGelId = false,
@@ -116,6 +122,7 @@ class Fixture {
         activeGobo: clearGobo ? null : activeGobo ?? this.activeGobo,
         floorId: clearFloorId ? null : floorId ?? this.floorId,
         catalogStem: catalogStem ?? this.catalogStem,
+        rigParams: rigParams ?? this.rigParams,
       );
 
   factory Fixture.fromJson(Map<String, dynamic> json) => Fixture(
@@ -139,6 +146,7 @@ class Fixture {
         activeGobo: json['activeGobo'] as String?,
         floorId: json['floorId'] as String?,
         catalogStem: json['catalogStem'] as String?,
+        rigParams: _rigParamsFromJson(json['rigParams']),
       );
 
   Map<String, dynamic> toJson() => {
@@ -161,6 +169,7 @@ class Fixture {
         if (activeGobo != null) 'activeGobo': activeGobo,
         if (floorId != null) 'floorId': floorId,
         if (catalogStem != null) 'catalogStem': catalogStem,
+        if (rigParams.isNotEmpty) 'rigParams': rigParams,
       };
 
   @override
@@ -171,4 +180,13 @@ class Fixture {
 
   @override
   String toString() => 'Fixture($id, $model, ${(power * 100).round()}%)';
+}
+
+Map<String, double> _rigParamsFromJson(Object? value) {
+  if (value is! Map) return const {};
+  final result = <String, double>{};
+  value.forEach((k, v) {
+    if (v is num) result[k.toString()] = v.toDouble();
+  });
+  return result;
 }

@@ -22,5 +22,53 @@
  "mount": "вилка (yoke) + stud 5/8\"",
  "glb": "models/catalog/21_amaran_cob60.glb",
  "preview": "previews/21_amaran_cob60.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "Body",
+    "FrontRing",
+    "ReflectorOuter",
+    "ReflectorInner",
+    "RearFan",
+    "TopHandle",
+    "HandlePostL",
+    "HandlePostR"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "21_amaran_cob60Rig",
+  "Body",
+  "FrontRing",
+  "HandlePostL",
+  "HandlePostR",
+  "MountCollar",
+  "MountStud",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearFan",
+  "ReflectorInner",
+  "ReflectorOuter",
+  "TopHandle",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

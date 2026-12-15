@@ -22,5 +22,42 @@
  "mount": "junior receiver 1-1/8\" снизу; origin модели — потолочная пластина",
  "glb": "models/catalog/20_ceiling_mount.glb",
  "preview": "previews/20_ceiling_mount.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "drop_mm": {
+   "default": 0,
+   "min": 0,
+   "max": 380
+  }
+ },
+ "rigBones": [
+  {
+   "name": "DropSec",
+   "prop": "drop_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "DropTubeLow",
+    "JuniorReceiver",
+    "ReceiverKnobRod",
+    "ReceiverKnobBall"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "20_ceiling_mountRig",
+  "BoltHead1",
+  "BoltHead2",
+  "BoltHead3",
+  "BoltHead4",
+  "CeilingPlate",
+  "ClampCollar",
+  "DropTube",
+  "DropTubeLow",
+  "JuniorReceiver",
+  "KnobBall",
+  "KnobRod",
+  "ReceiverKnobBall",
+  "ReceiverKnobRod"
+ ]
 }

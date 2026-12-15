@@ -22,5 +22,15 @@
  "mount": "угловые карманы (corner pockets) под стойку/руку, ручка сверху",
  "glb": "models/catalog/09a_frost_1200x1200.glb",
  "preview": "previews/09a_frost_1200x1200.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {},
+ "rigBones": [],
+ "blendObjects": [
+  "09a_frost_1200x1200Rig",
+  "Diffuser",
+  "HandleBar",
+  "HandlePostL",
+  "HandlePostR",
+  "RailTop"
+ ]
 }

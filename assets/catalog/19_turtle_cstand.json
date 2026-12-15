@@ -22,5 +22,109 @@
  "mount": "baby pin 5/8\"; grip head 2-1/2\"",
  "glb": "models/catalog/19_turtle_cstand.glb",
  "preview": "previews/19_turtle_cstand.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "height_mm": {
+   "default": 2896,
+   "min": 1650,
+   "max": 2896
+  },
+  "legs_deg": {
+   "default": 64.8,
+   "min": 15,
+   "max": 76.8
+  }
+ },
+ "rigBones": [
+  {
+   "name": "LegC",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegC",
+    "FootC",
+    "BraceC"
+   ]
+  },
+  {
+   "name": "LegA",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegA",
+    "FootA",
+    "BraceA"
+   ]
+  },
+  {
+   "name": "LegB",
+   "prop": "legs_deg",
+   "sign": -1,
+   "rot_local": "X",
+   "parts": [
+    "LegB",
+    "FootB",
+    "BraceB"
+   ]
+  },
+  {
+   "name": "SecMid",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "MidRiser",
+    "Collar2",
+    "Knob2Rod",
+    "Knob2Ball"
+   ]
+  },
+  {
+   "name": "SecTop",
+   "prop": "height_mm",
+   "sign": 1,
+   "rot_local": null,
+   "parts": [
+    "TopRiser",
+    "GripDiscL",
+    "GripDiscR",
+    "GripBolt",
+    "GripKnobBall",
+    "GripArm",
+    "BabyPin",
+    "BabyPinTop",
+    "Counterweight"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "19_turtle_cstandRig",
+  "BabyPin",
+  "BabyPinTop",
+  "BraceC",
+  "Collar1",
+  "Collar2",
+  "Counterweight",
+  "FootA",
+  "FootB",
+  "FootC",
+  "GripArm",
+  "GripBolt",
+  "GripDiscL",
+  "GripDiscR",
+  "GripKnobBall",
+  "Hub",
+  "Knob1Ball",
+  "Knob1Rod",
+  "Knob2Ball",
+  "Knob2Rod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LowerRiser",
+  "MidRiser",
+  "TopRiser"
+ ]
 }

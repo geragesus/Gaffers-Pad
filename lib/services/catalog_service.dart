@@ -22,6 +22,32 @@ int? _asInt(Object? v) {
   return d?.round();
 }
 
+/// Определение параметра рига из манифеста (rig.json: props).
+class RigPropDef {
+  final double min;
+  final double max;
+  final double def;
+
+  const RigPropDef({required this.min, required this.max, required this.def});
+}
+
+/// Кость/узел рига из манифеста: prop → вращение частей вокруг оси.
+class CatalogRigBone {
+  final String name;
+  final String prop;
+  final int sign;
+  final String rotLocal;
+  final List<String> parts;
+
+  const CatalogRigBone({
+    required this.name,
+    required this.prop,
+    required this.sign,
+    required this.rotLocal,
+    required this.parts,
+  });
+}
+
 /// Запись каталога пака: стойка, прибор или модификатор со спецификациями.
 class CatalogEntry {
   final String stem;
@@ -44,6 +70,10 @@ class CatalogEntry {
   final String glb;
   final String? preview;
 
+  /// Параметры рига (rig.json props) и кости с частями; пусто — статика.
+  final Map<String, RigPropDef> rigProps;
+  final List<CatalogRigBone> rigBones;
+
   const CatalogEntry({
     required this.stem,
     required this.name,
@@ -64,6 +94,8 @@ class CatalogEntry {
     this.mount,
     required this.glb,
     this.preview,
+    this.rigProps = const {},
+    this.rigBones = const [],
   });
 
   String get displayName {
@@ -96,7 +128,44 @@ class CatalogEntry {
         mount: json['mount']?.toString(),
         glb: json['glb']?.toString() ?? '',
         preview: json['preview']?.toString(),
+        rigProps: _parseRigProps(json['rigProps']),
+        rigBones: _parseRigBones(json['rigBones']),
       );
+}
+
+Map<String, RigPropDef> _parseRigProps(Object? value) {
+  if (value is! Map) return const {};
+  final result = <String, RigPropDef>{};
+  value.forEach((k, v) {
+    if (v is Map) {
+      final m = v.cast<String, dynamic>();
+      result[k.toString()] = RigPropDef(
+        min: _asDouble(m['min']) ?? 0,
+        max: _asDouble(m['max']) ?? 0,
+        def: _asDouble(m['default']) ?? 0,
+      );
+    }
+  });
+  return result;
+}
+
+List<CatalogRigBone> _parseRigBones(Object? value) {
+  if (value is! List) return const [];
+  final result = <CatalogRigBone>[];
+  for (final e in value) {
+    if (e is! Map) continue;
+    final m = e.cast<String, dynamic>();
+    result.add(CatalogRigBone(
+      name: m['name']?.toString() ?? '',
+      prop: m['prop']?.toString() ?? '',
+      sign: _asInt(m['sign']) ?? 1,
+      rotLocal: m['rot_local']?.toString() ?? 'X',
+      parts: ((m['parts'] as List?) ?? const [])
+          .whereType<String>()
+          .toList(),
+    ));
+  }
+  return result;
 }
 
 /// Все записи каталога: индекс → манифесты (битые пропускаются).

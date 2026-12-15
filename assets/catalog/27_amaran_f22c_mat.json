@@ -22,5 +22,54 @@
  "mount": "люверсы по углам, петли подвеса сверху",
  "glb": "models/catalog/27_amaran_f22c_mat.glb",
  "preview": "previews/27_amaran_f22c_mat.png",
- "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
+ "rigProps": {
+  "tilt_deg": {
+   "default": 0,
+   "min": -90,
+   "max": 90
+  },
+  "pan_deg": {
+   "default": 0,
+   "min": -180,
+   "max": 180
+  }
+ },
+ "rigBones": [
+  {
+   "name": "Tilt",
+   "prop": "tilt_deg",
+   "sign": 1,
+   "rot_local": "X",
+   "parts": [
+    "MatBody",
+    "DiffuserFace",
+    "Grommet1",
+    "Grommet2",
+    "Grommet3",
+    "Grommet4",
+    "BackStrap1",
+    "BackStrap2",
+    "BackStrap3",
+    "HangTab1",
+    "HangTab2",
+    "HangTab3"
+   ]
+  }
+ ],
+ "blendObjects": [
+  "27_amaran_f22c_matRig",
+  "BackStrap1",
+  "BackStrap2",
+  "BackStrap3",
+  "DiffuserFace",
+  "Grommet1",
+  "Grommet2",
+  "Grommet3",
+  "Grommet4",
+  "HangTab1",
+  "HangTab2",
+  "HangTab3",
+  "MatBody"
+ ]
 }
