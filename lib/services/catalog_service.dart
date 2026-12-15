@@ -252,11 +252,27 @@ String placeCatalogEntry(
     case 'fixtures':
     case 'modifiers':
       final beam = entry.beamAngleDeg ?? 45.0;
+      // Маунт: ближайшая стойка в радиусе 1.5 м — прибор ставится на неё
+      // (позиция стойки, высота головки = высота стойки), иначе висячий дефолт.
+      Stand? mountStand;
+      var mountDist = 1.5;
+      for (final s in scene.stands) {
+        final dx = s.position.x - pos.x, dy = s.position.y - pos.y;
+        final d = math.sqrt(dx * dx + dy * dy);
+        if (d < mountDist) {
+          mountDist = d;
+          mountStand = s;
+        }
+      }
       final fixture = Fixture(
         id: uuid.v4(),
         model: entry.displayName,
         manufacturer: entry.manufacturer ?? '',
-        position: Point3D(pos.x, pos.y, 2.5),
+        position: Point3D(
+          mountStand?.position.x ?? pos.x,
+          mountStand?.position.y ?? pos.y,
+          mountStand?.currentHeight ?? 2.5,
+        ),
         power: entry.category == 'modifiers' ? 0 : 0.8,
         photometricData: PhotometricData(
           lumens: entry.lumens ?? 1000,

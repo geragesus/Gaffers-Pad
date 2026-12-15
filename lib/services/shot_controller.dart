@@ -140,36 +140,64 @@ class ShotController extends StateNotifier<ProjectStructure> {
 
   /// Размножить геометрию локации из живой сцены по всем кадрам.
   /// Камеры/приборы/актёры/стойки кадров не трогаются (это их собственные данные).
+  /// Оптимизация: кадры, уже совпадающие с живой сценой по полям, пропускаем
+  /// без копий; если не изменился ни один кадр — состояние не трогаем вовсе
+  /// (иначе каждый тик драга стены пересобирал всё дерево и слал сцену в 3D).
   void _syncGeometryToShots(SceneState next) {
     if (state.scenes.isEmpty) return;
+    var changed = false;
+    Shot synced(Shot shot) {
+      final s = shot.sceneState;
+      if (identical(s.walls, next.walls) &&
+          identical(s.openings, next.openings) &&
+          identical(s.furniture, next.furniture) &&
+          identical(s.floors, next.floors) &&
+          identical(s.timelineMarkers, next.timelineMarkers) &&
+          identical(s.replicas, next.replicas) &&
+          s.replicaWordsPerSecond == next.replicaWordsPerSecond &&
+          s.replicaBubblesEnabled == next.replicaBubblesEnabled &&
+          identical(s.characters, next.characters) &&
+          identical(s.bodyBlocks, next.bodyBlocks) &&
+          s.locationType == next.locationType &&
+          s.showGrid == next.showGrid &&
+          s.snapStepM == next.snapStepM &&
+          s.backgroundImagePath == next.backgroundImagePath &&
+          s.backgroundImageScale == next.backgroundImageScale &&
+          s.backgroundImageOffsetX == next.backgroundImageOffsetX &&
+          s.backgroundImageOffsetY == next.backgroundImageOffsetY &&
+          s.backgroundImageOpacity == next.backgroundImageOpacity) {
+        return shot;
+      }
+      changed = true;
+      return shot.copyWith(
+        sceneState: s.copyWith(
+          walls: next.walls,
+          openings: next.openings,
+          furniture: next.furniture,
+          floors: next.floors,
+          timelineMarkers: next.timelineMarkers,
+          replicas: next.replicas,
+          replicaWordsPerSecond: next.replicaWordsPerSecond,
+          replicaBubblesEnabled: next.replicaBubblesEnabled,
+          characters: next.characters,
+          bodyBlocks: next.bodyBlocks,
+          locationType: next.locationType,
+          showGrid: next.showGrid,
+          snapStepM: next.snapStepM,
+          backgroundImagePath: next.backgroundImagePath,
+          backgroundImageScale: next.backgroundImageScale,
+          backgroundImageOffsetX: next.backgroundImageOffsetX,
+          backgroundImageOffsetY: next.backgroundImageOffsetY,
+          backgroundImageOpacity: next.backgroundImageOpacity,
+        ),
+      );
+    }
+
     final scenes = [
       for (final scene in state.scenes)
-        scene.copyWith(shots: [
-          for (final shot in scene.shots)
-            shot.copyWith(
-              sceneState: shot.sceneState.copyWith(
-                walls: next.walls,
-                openings: next.openings,
-                furniture: next.furniture,
-                floors: next.floors,
-                timelineMarkers: next.timelineMarkers,
-                replicas: next.replicas,
-                replicaWordsPerSecond: next.replicaWordsPerSecond,
-                replicaBubblesEnabled: next.replicaBubblesEnabled,
-                characters: next.characters,
-                bodyBlocks: next.bodyBlocks,
-                locationType: next.locationType,
-                showGrid: next.showGrid,
-                snapStepM: next.snapStepM,
-                backgroundImagePath: next.backgroundImagePath,
-                backgroundImageScale: next.backgroundImageScale,
-                backgroundImageOffsetX: next.backgroundImageOffsetX,
-                backgroundImageOffsetY: next.backgroundImageOffsetY,
-                backgroundImageOpacity: next.backgroundImageOpacity,
-              ),
-            ),
-        ]),
+        scene.copyWith(shots: [for (final shot in scene.shots) synced(shot)]),
     ];
+    if (!changed) return;
     state = state.copyWith(scenes: scenes);
   }
 

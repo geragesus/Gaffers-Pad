@@ -99,6 +99,39 @@ void main() {
     expect(scene.actors.single.height, closeTo(1.75, 0.01));
   });
 
+  test('маунт: прибор у стойки ставится на её высоту и позицию', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final sceneNotifier = container.read(sceneControllerProvider.notifier);
+    const stand = Stand(
+      id: 'stand-1',
+      type: 'c-stand',
+      position: Point(2, 2),
+      currentHeight: 3.1,
+      maxHeight: 3.3,
+      minHeight: 1.2,
+      footprint: Dimensions(0.9, 0.9),
+    );
+    sceneNotifier.update((s) => s.addStand(stand));
+
+    const entry = CatalogEntry(
+      stem: '03_fresnel',
+      name: 'Fresnel',
+      category: 'fixtures',
+      glb: 'models/catalog/03_fresnel.glb',
+    );
+    final id = placeCatalogEntry(container, entry, at: const Point(2.4, 2.2));
+    final fixture = container
+        .read(sceneControllerProvider)
+        .fixtures
+        .where((f) => f.id == id)
+        .first;
+    expect(fixture.position.x, 2);
+    expect(fixture.position.y, 2);
+    expect(fixture.position.z, 3.1);
+    expect(fixture.catalogStem, '03_fresnel');
+  });
+
   test('catalogStem переживает JSON у прибора и стойки', () {
     final fixture = Fixture.fromJson({
       ...const Fixture(

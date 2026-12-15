@@ -25,14 +25,45 @@ String fnv1aHex(String input) {
 }
 
 /// Сигнатура миниатюры кадра по его снимку сцены и параметрам камеры.
+/// Лёгкий материал (v2): только визуально значимые поля компактной строкой —
+/// полный JSON сцены (~36 КБ на кадр) для ключа ленты был дорог при каждом
+/// rebuild. Старые ключи не совпадут — миниатюры просто переснимутся.
 String shotThumbnailSignature(Shot shot) {
-  final material = StringBuffer()
-    ..write('v1|${shot.id}|${shot.format}|${shot.miseStart}|'
+  final s = shot.sceneState;
+  String n(double v) => v.toStringAsFixed(3);
+  final b = StringBuffer()
+    ..write('v2|${shot.id}|${shot.format}|${shot.miseStart}|'
         '${shot.durationSeconds}|${shot.type}|')
     ..write(jsonEncode(shot.cameraPoints.map((p) => p.toJson()).toList()))
-    ..write('|')
-    ..write(jsonEncode(shot.sceneState.toJson()));
-  return fnv1aHex(material.toString());
+    ..write('|');
+  for (final w in s.walls) {
+    b.write('w${w.id}:${n(w.start.x)},${n(w.start.y)}-${n(w.end.x)},${n(w.end.y)};');
+  }
+  for (final o in s.openings) {
+    b.write('o${o.id}:${o.wallId}:${n(o.position)}:${n(o.width)};');
+  }
+  for (final f in s.fixtures) {
+    b.write('f${f.id}:${f.model}:${n(f.position.x)},${n(f.position.y)},'
+        '${n(f.position.z)}:${n(f.rotation)}:${n(f.power)}:${n(f.pan ?? 0)}:${n(f.tilt)};');
+  }
+  for (final st in s.stands) {
+    b.write('s${st.id}:${n(st.position.x)},${n(st.position.y)}:${n(st.currentHeight)};');
+  }
+  for (final fu in s.furniture) {
+    b.write('u${fu.id}:${fu.type}:${n(fu.position.x)},${n(fu.position.y)}:'
+        '${n(fu.rotation)}:${n(fu.size.width)}x${n(fu.size.height)};');
+  }
+  for (final a in s.actors) {
+    b.write('a${a.id}:${n(a.position.x)},${n(a.position.y)}:${n(a.rotation)};');
+  }
+  for (final c in s.cameras) {
+    b.write('c${c.id}:${n(c.position.x)},${n(c.position.y)},${n(c.position.z)}:'
+        '${n(c.rotation)}:${n(c.focalLength)};');
+  }
+  for (final r in s.replicas) {
+    b.write('r${r.id}:${n(r.start)}:${r.characterName}:${r.text};');
+  }
+  return fnv1aHex(b.toString());
 }
 
 /// Файловый кэш миниатюр: `<dir>/<shotId>_<signature>.png`.

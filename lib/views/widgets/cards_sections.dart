@@ -47,12 +47,25 @@ Future<String?> _pickAndCopyReference(WidgetRef ref) async {
   }
 }
 
+final _refExistsCache = <String, bool>{};
+
 bool _refExists(WidgetRef ref, String stored) {
-  if (!stored.startsWith('cards/')) return File(stored).existsSync();
-  final projectPath = ref.read(projectServiceProvider).currentFilePath;
-  if (projectPath == null) return true;
-  final dir = File(projectPath).parent.path;
-  return File('$dir${Platform.pathSeparator}$stored').existsSync();
+  final cached = _refExistsCache[stored];
+  if (cached != null) return cached;
+  final bool result;
+  if (!stored.startsWith('cards/')) {
+    result = File(stored).existsSync();
+  } else {
+    final projectPath = ref.read(projectServiceProvider).currentFilePath;
+    if (projectPath == null) {
+      result = true;
+    } else {
+      final dir = File(projectPath).parent.path;
+      result = File('$dir${Platform.pathSeparator}$stored').existsSync();
+    }
+  }
+  _refExistsCache[stored] = result;
+  return result;
 }
 
 Widget _refRow(WidgetRef ref, String stored) {
