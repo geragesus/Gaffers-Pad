@@ -46,10 +46,16 @@ void main() {
     final serializer = ProjectSerializer();
     final path = 'docs/examples/kitchen-example.gpd';
     await Directory('docs/examples').create(recursive: true);
-    await serializer.save(buildExampleProject(), path);
+    final scene = buildExampleProject();
+    // Сохраняем со структурой (сцена + 3 кадра): без неё файл терял кадры.
+    await serializer.save(scene, path,
+        projectStructure: buildExampleStructure(scene));
     final loaded = await ProjectDeserializer().load(path);
     expect(loaded.scene.walls.length, 4);
     expect(loaded.scene.actors.length, 2);
     expect(loaded.scene.actorPaths.length, 2);
+    final loadedShots =
+        (loaded.projectStructure?['scenes'] as List).single['shots'] as List;
+    expect(loadedShots, hasLength(3));
   });
 }
