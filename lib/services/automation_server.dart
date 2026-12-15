@@ -19,18 +19,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/project/shot.dart';
 import '../views/app_section.dart';
 import '../views/view3d/view3d_widget.dart' show ViewMode, viewModeProvider;
-import 'package:uuid/uuid.dart';
-
-import '../models/geometry/dimensions.dart';
 import '../models/geometry/point.dart';
-import '../models/geometry/point3d.dart';
-import '../models/scene_objects/fixture.dart';
-import '../models/scene_objects/photometric_data.dart';
-import '../models/scene_objects/stand.dart';
 import 'ai_agent_service.dart';
 import 'catalog_service.dart';
-import 'setup_templates.dart' show nextSetupPosition;
-import 'undo_manager.dart';
 import 'animatic_service.dart' show AnimaticCaptureFn, animaticCaptureFnProvider;
 import 'director_pdf_exporter.dart';
 import 'mise_playback.dart';
@@ -276,67 +267,18 @@ class AutomationServer {
         final stem = args['stem']?.toString() ?? '';
         final entries =
             _ref.read(catalogEntriesProvider).valueOrNull ?? const [];
-        final entry = entries.where((e) => e.stem == stem).firstOrNull;
+        final entry = entries
+            .where((e) => e.stem == stem || e.id == stem)
+            .firstOrNull;
         if (entry == null) {
           throw StateError('Модель каталога не найдена: $stem');
         }
-        final scene = _ref.read(sceneControllerProvider);
-        final autoPos = nextSetupPosition(scene);
-        final pos = Point(
-          (args['x'] as num?)?.toDouble() ?? autoPos.x,
-          (args['y'] as num?)?.toDouble() ?? autoPos.y,
-        );
-        _ref.read(undoManagerProvider.notifier).recordAction(scene);
-        if (entry.category == 'stands') {
-          final minH = (entry.minHeightMm ?? 800) / 1000;
-          final maxH = (entry.maxHeightMm ?? 3000) / 1000;
-          final sizeZ =
-              entry.sizeMm != null && entry.sizeMm!.length > 2
-                  ? entry.sizeMm![2]
-                  : 2000.0;
-          _ref.read(sceneControllerProvider.notifier).update(
-                (s) => s.addStand(Stand(
-                  id: const Uuid().v4(),
-                  type: 'combo',
-                  position: Point(pos.x, pos.y),
-                  currentHeight:
-                      (sizeZ / 1000).clamp(minH, maxH > minH ? maxH : minH),
-                  maxHeight: maxH > minH ? maxH : minH,
-                  minHeight: minH,
-                  footprint: Dimensions(
-                    entry.sizeMm != null && entry.sizeMm!.length > 0
-                        ? entry.sizeMm![0] / 1000
-                        : 0.8,
-                    entry.sizeMm != null && entry.sizeMm!.length > 1
-                        ? entry.sizeMm![1] / 1000
-                        : 0.8,
-                  ),
-                  catalogStem: entry.stem,
-                )),
-              );
-        } else {
-          final beam = entry.beamAngleDeg ?? 45.0;
-          _ref.read(sceneControllerProvider.notifier).update(
-                (s) => s.addFixture(Fixture(
-                  id: const Uuid().v4(),
-                  model: entry.displayName,
-                  manufacturer: entry.manufacturer ?? '',
-                  position: Point3D(pos.x, pos.y, 2.5),
-                  power: entry.category == 'modifiers' ? 0 : 0.8,
-                  photometricData: PhotometricData(
-                    lumens: entry.lumens ?? 1000,
-                    beamAngle: beam,
-                    fieldAngle: (beam * 1.8).clamp(10, 170),
-                    colorTemperature: entry.cctK ?? 3200,
-                  ),
-                  catalogStem: entry.stem,
-                )),
-              );
-        }
-        return {'placed': entry.stem, 'category': entry.category};
-      case 'dismissOnboarding':
-        _ref.read(welcomeDismissedProvider.notifier).state = true;
-        return {'dismissed': true};
+        final at = (args['x'] is num && args['y'] is num)
+            ? Point(
+                (args['x'] as num).toDouble(), (args['y'] as num).toDouble())
+            : null;
+        final placedId = placeCatalogEntry(_ref, entry, at: at);
+        return {'placed': entry.id, 'objectId': placedId, 'category': entry.category};
       case 'aiChat':
         final text = args['text']?.toString() ?? '';
         final allowMutating = args['allowMutating'] == true;

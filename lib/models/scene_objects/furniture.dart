@@ -17,6 +17,8 @@ class Furniture {
   final bool locked;
   /// ID этажа, к которому принадлежит объект (null = виден на всех этажах)
   final String? floorId;
+  /// Stem модели каталога пака (см. CatalogEntry.id), если поставлена из каталога.
+  final String? catalogStem;
 
   const Furniture({
     required this.id,
@@ -28,6 +30,7 @@ class Furniture {
     this.objectHeight = 0.0,
     this.locked = false,
     this.floorId,
+    this.catalogStem,
   });
 
   Furniture copyWith({
@@ -40,6 +43,7 @@ class Furniture {
     double? objectHeight,
     bool? locked,
     String? floorId,
+    String? catalogStem,
     bool clearFloorId = false,
   }) =>
       Furniture(
@@ -52,6 +56,7 @@ class Furniture {
         objectHeight: objectHeight ?? this.objectHeight,
         locked: locked ?? this.locked,
         floorId: clearFloorId ? null : floorId ?? this.floorId,
+        catalogStem: catalogStem ?? this.catalogStem,
       );
 
   factory Furniture.fromJson(Map<String, dynamic> json) => Furniture(
@@ -64,6 +69,7 @@ class Furniture {
         objectHeight: (json['objectHeight'] as num? ?? 0.0).toDouble(),
         locked: json['locked'] as bool? ?? false,
         floorId: json['floorId'] as String?,
+        catalogStem: json['catalogStem'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -76,6 +82,7 @@ class Furniture {
         if (objectHeight != 0) 'objectHeight': objectHeight,
         if (locked) 'locked': true,
         if (floorId != null) 'floorId': floorId,
+        if (catalogStem != null) 'catalogStem': catalogStem,
       };
 
   @override

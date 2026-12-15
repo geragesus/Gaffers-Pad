@@ -6,88 +6,29 @@ library;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 
-import '../../models/geometry/dimensions.dart';
-import '../../models/geometry/point.dart';
-import '../../models/geometry/point3d.dart';
-import '../../models/scene_objects/fixture.dart';
-import '../../models/scene_objects/photometric_data.dart';
-import '../../models/scene_objects/stand.dart';
 import '../../services/catalog_service.dart';
-import '../../services/scene_controller.dart';
-import '../../services/setup_templates.dart';
-import '../../services/undo_manager.dart';
-
-const _standTypesByStemPrefix = {
-  '01': 'tripod',
-  '02': 'c-stand',
-  '12': 'combo',
-  '13': 'lowboy',
-  '14': 'baby',
-  '15': 'mini',
-  '16': 'crank',
-  '17': 'boom',
-  '18': 'rolling',
-  '19': 'turtle',
-  '20': 'ceiling',
-};
 
 /// Раскрываемый блок каталога пака в панели приборов вкладки «Свет».
+const _categoryLabels = {
+  'fixtures': 'Приборы',
+  'stands': 'Стойки',
+  'modifiers': 'Модификаторы и грип',
+  'furniture': 'Мебель',
+  'architecture': 'Архитектура',
+  'city': 'Город и экстерьер',
+  'decor': 'Декор',
+  'rig_parts': 'Конструкции и камеры',
+  'actors': 'Актёры',
+  'wardrobe': 'Гардероб',
+  'misc': 'Разное',
+};
+
 class CatalogPackSection extends ConsumerWidget {
   const CatalogPackSection({super.key});
 
   void _place(BuildContext context, WidgetRef ref, CatalogEntry e) {
-    final scene = ref.read(sceneControllerProvider);
-    final pos = nextSetupPosition(scene);
-    ref.read(undoManagerProvider.notifier).recordAction(scene);
-    if (e.category == 'stands') {
-      final prefix = e.stem.length >= 2 ? e.stem.substring(0, 2) : '';
-      final minH = (e.minHeightMm ?? 800) / 1000;
-      final maxH = (e.maxHeightMm ?? 3000) / 1000;
-      final sizeZ = e.sizeMm != null && e.sizeMm!.length > 2
-          ? e.sizeMm![2]
-          : 2000.0;
-      final current =
-          (sizeZ / 1000).clamp(minH, maxH > minH ? maxH : minH);
-      ref.read(sceneControllerProvider.notifier).update(
-            (s) => s.addStand(Stand(
-              id: const Uuid().v4(),
-              type: _standTypesByStemPrefix[prefix] ?? 'combo',
-              position: Point(pos.x, pos.y),
-              currentHeight: current,
-              maxHeight: maxH > minH ? maxH : minH,
-              minHeight: minH,
-              footprint: Dimensions(
-                e.sizeMm != null && e.sizeMm!.length > 0
-                    ? e.sizeMm![0] / 1000
-                    : 0.8,
-                e.sizeMm != null && e.sizeMm!.length > 1
-                    ? e.sizeMm![1] / 1000
-                    : 0.8,
-              ),
-              catalogStem: e.stem,
-            )),
-          );
-    } else {
-      final beam = e.beamAngleDeg ?? 45.0;
-      ref.read(sceneControllerProvider.notifier).update(
-            (s) => s.addFixture(Fixture(
-              id: const Uuid().v4(),
-              model: e.displayName,
-              manufacturer: e.manufacturer ?? '',
-              position: Point3D(pos.x, pos.y, 2.5),
-              power: e.category == 'modifiers' ? 0 : 0.8,
-              photometricData: PhotometricData(
-                lumens: e.lumens ?? 1000,
-                beamAngle: beam,
-                fieldAngle: (beam * 1.8).clamp(10, 170),
-                colorTemperature: e.cctK ?? 3200,
-              ),
-              catalogStem: e.stem,
-            )),
-          );
-    }
+    placeCatalogEntry(ProviderScope.containerOf(context), e);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -101,7 +42,11 @@ class CatalogPackSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncEntries = ref.watch(catalogEntriesProvider);
-    return ExpansionTile(
+    // Material-обёртка: заголовок ExpansionTile — тоже ListTile, а панели
+    // сидят в DecoratedBox с фоном (иначе debug-assert про ink splashes).
+    return Material(
+      type: MaterialType.transparency,
+      child: ExpansionTile(
       tilePadding: EdgeInsets.zero,
       title: const Text('Модели пака (каталог)',
           style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
@@ -118,14 +63,14 @@ class CatalogPackSection extends ConsumerWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final group in const [
-                  ('fixtures', 'Приборы'),
-                  ('stands', 'Стойки'),
-                  ('modifiers', 'Модификаторы и грип'),
-                ])
+                for (final group in _categoryLabels.entries)
                   for (final e
-                      in entries.where((x) => x.category == group.$1))
-                    ListTile(
+                      in entries.where((x) => x.category == group.key))
+                    // Material-обёртка: панель сидит в DecoratedBox с фоном,
+                    // без неё ListTile ругается на невидимые ink-эффекты.
+                    Material(
+                      type: MaterialType.transparency,
+                      child: ListTile(
                       dense: true,
                       contentPadding: EdgeInsets.zero,
                       leading: e.preview != null
@@ -164,6 +109,7 @@ class CatalogPackSection extends ConsumerWidget {
                         onPressed: () => _place(context, ref, e),
                       ),
                     ),
+                    ),
               ],
             );
           },
@@ -178,6 +124,7 @@ class CatalogPackSection extends ConsumerWidget {
           ),
         ),
       ],
+      ),
     );
   }
 }

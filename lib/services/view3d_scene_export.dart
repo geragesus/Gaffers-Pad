@@ -93,6 +93,7 @@ Map<String, dynamic> exportSceneFor3D(
         {
           'id': f.id,
           'name': f.name,
+          'type': f.type,
           'x': f.position.x,
           'y': f.position.y,
           'width': f.size.width,
@@ -100,6 +101,9 @@ Map<String, dynamic> exportSceneFor3D(
           'height': f.objectHeight,
           'rotation': f.rotation,
           'locked': f.locked,
+          if (f.catalogStem != null &&
+              catalogByStem[f.catalogStem] != null)
+            'model3d': catalogByStem[f.catalogStem]!.glb,
         },
     ],
     'fixtures': [
@@ -144,6 +148,9 @@ Map<String, dynamic> exportSceneFor3D(
           'rotation': a.rotation,
           'height': a.height,
           'model': a.modelVariant,
+          if (a.catalogStem != null &&
+              catalogByStem[a.catalogStem] != null)
+            'model3d': catalogByStem[a.catalogStem]!.glb,
           'tint': a.characterId == null
               ? null
               : css(scene.characters

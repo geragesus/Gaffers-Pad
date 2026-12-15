@@ -128,6 +128,37 @@ void main() {
           r.scene.furniture.where((f) => f.type == 'Кламп фермы').toList();
       expect(clamps.map((f) => f.position.x), [1.0, 4.0, 6.0, 7.0]);
     });
+
+    test('ферма с каталогом: стойки, балки по кускам, клампы со stem', () {
+      var n = 0;
+      final r = buildTruss(
+        scene: SceneState.empty(),
+        totalLengthM: 3,
+        heightM: 4,
+        x: 0,
+        y: 5,
+        newId: () => 't${n++}',
+        towerCatalogStem: '16_crank_stand',
+        clampCatalogStem: '57_truss_clamp_coupler',
+        beamStemsByMm: const {
+          1000: '49_truss_quad_1000',
+          2000: '50_truss_quad_2000',
+        },
+      );
+      expect(r.scene.stands.every((s) => s.catalogStem == '16_crank_stand'),
+          isTrue);
+      final beams =
+          r.scene.furniture.where((f) => f.type == 'Ферма').toList();
+      // Сегмент 3 м нарезается 2000+1000.
+      expect(beams.map((f) => f.catalogStem),
+          ['50_truss_quad_2000', '49_truss_quad_1000']);
+      expect(beams.map((f) => f.size.width), [2.0, 1.0]);
+      expect(
+          r.scene.furniture
+              .where((f) => f.type == 'Кламп фермы')
+              .every((f) => f.catalogStem == '57_truss_clamp_coupler'),
+          isTrue);
+    });
   });
 
   group('ключи света кадра', () {

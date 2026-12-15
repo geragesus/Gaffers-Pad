@@ -204,11 +204,15 @@ function buildOpening(o,wall,selected){
 }
 function buildFurniture(f,selected){
   const g=new THREE.Group();
+  const inner=new THREE.Group(); g.add(inner);
   const h = f.height>0 ? f.height : 0.75;
-  const m = box(f.width||1, h, f.depth||0.5, selected?0x8a6d30:0x8a6b46, 0,h/2,0,g);
+  const m = box(f.width||1, h, f.depth||0.5, selected?0x8a6d30:0x8a6b46, 0,h/2,0,inner);
   if(selected) m.material.emissive = new THREE.Color(0x665522);
   g.position.set(f.x||0,0,f.y||0); g.rotation.y = -rad(f.rotation||0);
-  return tagGroup(g,f.id,'furniture',!f.locked);
+  const tagged = tagGroup(g,f.id,'furniture',!f.locked);
+  if(f.model3d) swapCatalogModel(tagged, inner, './'+f.model3d,
+    f.type==='Ферма' ? 'fixture' : 'stand', h);
+  return tagged;
 }
 const catalogBuffers = {};
 async function loadCatalogBuffer(url){
@@ -336,9 +340,17 @@ async function loadMannequinBuffer(variant){
 }
 async function buildActor(a,selected){
   try{
-    const buf = await loadMannequinBuffer(a.model==='f' ? 'f' : 'm');
-    const gltf = await new GLTFLoader().parseAsync(buf.slice(0), '');
-    const root = SkeletonUtils.clone(gltf.scene);
+    let root;
+    if(a.model3d){
+      // Актёр из каталога пака: статичная GLB-модель (без процедурной ходьбы).
+      const cbuf = await loadCatalogBuffer('./'+a.model3d);
+      const cgltf = await new GLTFLoader().parseAsync(cbuf.slice(0), '');
+      root = cgltf.scene;
+    } else {
+      const buf = await loadMannequinBuffer(a.model==='f' ? 'f' : 'm');
+      const gltf = await new GLTFLoader().parseAsync(buf.slice(0), '');
+      root = SkeletonUtils.clone(gltf.scene);
+    }
     // Поза: опустить руки из T-позы (upperarm вокруг локальной Z).
     const armL = root.getObjectByName('upperarm_l');
     const armR = root.getObjectByName('upperarm_r');

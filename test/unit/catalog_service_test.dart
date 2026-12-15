@@ -10,6 +10,7 @@ import 'package:gaffers_pad/models/scene_objects/fixture.dart';
 import 'package:gaffers_pad/models/scene_objects/photometric_data.dart';
 import 'package:gaffers_pad/models/scene_objects/stand.dart';
 import 'package:gaffers_pad/services/catalog_service.dart';
+import 'package:gaffers_pad/services/scene_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 void main() {
@@ -49,6 +50,53 @@ void main() {
     final garbage = CatalogEntry.fromJson({'stem': 5});
     expect(garbage.stem, '5');
     expect(garbage.lumens, isNull);
+  });
+
+  test('placeCatalogEntry: прибор и мебель встают на сцену с catalogStem', () {
+    final c = ProviderContainer();
+    addTearDown(c.dispose);
+
+    const fresnel = CatalogEntry(
+      stem: '03_fresnel',
+      name: 'Френель 2K',
+      category: 'fixtures',
+      lumens: 22000,
+      cctK: 3200,
+      beamAngleDeg: 45,
+      glb: 'models/catalog/03_fresnel.glb',
+    );
+    final fixtureId = placeCatalogEntry(c, fresnel);
+    var scene = c.read(sceneControllerProvider);
+    expect(scene.fixtures.single.id, fixtureId);
+    expect(scene.fixtures.single.catalogStem, '03_fresnel');
+    expect(scene.fixtures.single.photometricData.lumens, 22000);
+
+    const sofa = CatalogEntry(
+      stem: 'sofa_2',
+      pack: 'furniture',
+      name: 'Диван',
+      category: 'furniture',
+      sizeMm: [1800, 800, 850],
+      glb: 'models/catalog/furniture/sofa_2.glb',
+    );
+    final furnitureId = placeCatalogEntry(c, sofa);
+    scene = c.read(sceneControllerProvider);
+    final placed = scene.furniture.singleWhere((f) => f.id == furnitureId);
+    expect(placed.catalogStem, 'furniture:sofa_2');
+    expect(placed.size.width, closeTo(1.8, 0.01));
+    expect(placed.objectHeight, closeTo(0.85, 0.01));
+
+    const actorEntry = CatalogEntry(
+      stem: '95_actor_m',
+      name: 'Актёр М',
+      category: 'actors',
+      sizeMm: [400, 250, 1750],
+      glb: 'models/catalog/95_actor_m.glb',
+    );
+    placeCatalogEntry(c, actorEntry);
+    scene = c.read(sceneControllerProvider);
+    expect(scene.actors.single.catalogStem, '95_actor_m');
+    expect(scene.actors.single.height, closeTo(1.75, 0.01));
   });
 
   test('catalogStem переживает JSON у прибора и стойки', () {

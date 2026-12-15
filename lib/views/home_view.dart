@@ -22,6 +22,8 @@ import '../services/shot_thumbnail_store.dart';
 import '../services/director_pdf_exporter.dart';
 import '../services/light_statement_service.dart';
 import '../services/animatic_service.dart';
+import '../services/catalog_service.dart';
+import 'widgets/catalog_pack_section.dart';
 import '../services/automation_server.dart';
 import 'dialogs/animatic_export_dialog.dart';
 import 'dialogs/shot_prompt_dialog.dart';
@@ -3011,8 +3013,10 @@ class _LocationLeftPanel extends ConsumerWidget {
             ),
           ],
           const SizedBox(height: 14),
+          const CatalogPackSection(),
+          const SizedBox(height: 6),
           Material(
-            color: Colors.transparent,
+            type: MaterialType.transparency,
             child: ExpansionTile(
               tilePadding: EdgeInsets.zero,
               title: const Text('Карточки локаций и реквизита',
@@ -3213,8 +3217,8 @@ class _SetupsPanelState extends ConsumerState<_SetupsPanel> {
                   ? 'Укажите длину больше нуля.'
                   : 'Секции: ${segments.map((s) => s.toString().replaceAll('.0', '')).join(' + ')} м '
                       '— башни на стыках (${segments.length + 1} шт.). '
-                      'Сама балка фермы добавляется сегментами из каталога '
-                      'во вкладке «Свет» (модели пака — фаза B).',
+                      'Башни, балки и клампы — моделями каталога пака, '
+                      'настраиваются ползунками рига в панели прибора.',
               style: const TextStyle(
                   fontSize: 11.5, color: Color(0xFF9E9E9E))),
           const SizedBox(height: 6),
@@ -3224,6 +3228,17 @@ class _SetupsPanelState extends ConsumerState<_SetupsPanel> {
                 : () {
                     final sceneNow = ref.read(sceneControllerProvider);
                     final pos = nextSetupPosition(sceneNow);
+                    final entries =
+                        ref.read(catalogEntriesProvider).valueOrNull ??
+                            const [];
+                    String? stemOf(String stem) =>
+                        entries.any((e) => e.stem == stem) ? stem : null;
+                    final beamStems = <int, String>{
+                      if (stemOf('49_truss_quad_1000') case final s?)
+                        1000: s,
+                      if (stemOf('50_truss_quad_2000') case final s?)
+                        2000: s,
+                    };
                     final result = buildTruss(
                       scene: sceneNow,
                       totalLengthM: trussLen,
@@ -3231,6 +3246,10 @@ class _SetupsPanelState extends ConsumerState<_SetupsPanel> {
                       x: pos.x,
                       y: pos.y,
                       newId: () => const Uuid().v4(),
+                      towerCatalogStem: stemOf('16_crank_stand') ??
+                          stemOf('12_combo_stand'),
+                      clampCatalogStem: stemOf('57_truss_clamp_coupler'),
+                      beamStemsByMm: beamStems,
                     );
                     ref
                         .read(undoManagerProvider.notifier)
