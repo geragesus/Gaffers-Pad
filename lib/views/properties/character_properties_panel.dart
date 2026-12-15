@@ -1,9 +1,15 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../models/project/cards.dart';
 import '../../models/scene_objects/character_record.dart';
+import '../../services/project_serializer.dart';
 import '../../services/scene_controller.dart';
 import '../../services/selection_controller.dart';
+import '../../services/shot_controller.dart';
 import '../../services/undo_manager.dart';
 import '../../theme/app_theme.dart';
 
@@ -261,6 +267,7 @@ class _CharacterPropertiesPanelState
             });
           },
         ),
+        _CharacterCardSection(characterId: character.id),
         const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
@@ -288,6 +295,171 @@ class _CharacterPropertiesPanelState
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Карточка персонажа для нейросети (Фаза B аниматика): описание, манера речи,
+/// референс-картинки (копируются в cards/ рядом с файлом проекта).
+class _CharacterCardSection extends ConsumerStatefulWidget {
+  final String characterId;
+
+  const _CharacterCardSection({required this.characterId});
+
+  @override
+  ConsumerState<_CharacterCardSection> createState() =>
+      _CharacterCardSectionState();
+}
+
+class _CharacterCardSectionState extends ConsumerState<_CharacterCardSection> {
+  final _nnCtrl = TextEditingController();
+  final _speechCtrl = TextEditingController();
+  final _notesCtrl = TextEditingController();
+  String? _cardId;
+
+  @override
+  void dispose() {
+    _nnCtrl.dispose();
+    _speechCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  String? get _projectPath => ref.read(projectServiceProvider).currentFilePath;
+
+  bool _refExists(String stored) {
+    if (!stored.startsWith('cards/')) return File(stored).existsSync();
+    final projectPath = _projectPath;
+    if (projectPath == null) return true;
+    final dir = File(projectPath).parent.path;
+    return File('$dir${Platform.pathSeparator}$stored').existsSync();
+  }
+
+  Future<void> _addReference(CharacterCard card) async {
+    final picked = await FilePicker.platform.pickFiles(
+      dialogTitle: 'Референс-картинка персонажа',
+      type: FileType.image,
+      allowMultiple: false,
+    );
+    final source = picked?.files.firstOrNull?.path;
+    if (source == null || !mounted) return;
+    var stored = source;
+    final projectPath = _projectPath;
+    if (projectPath != null) {
+      try {
+        final projectDir = File(projectPath).parent;
+        final cardsDir = Directory(
+            '${projectDir.path}${Platform.pathSeparator}cards');
+        await cardsDir.create(recursive: true);
+        final base = source.split(RegExp(r'[\\/]')).last;
+        final dest = File('${cardsDir.path}${Platform.pathSeparator}$base');
+        if (!await dest.exists()) await File(source).copy(dest.path);
+        stored = 'cards/$base';
+      } catch (_) {
+        // Не удалось скопировать — храним исходный путь как есть.
+      }
+    }
+    if (!mounted) return;
+    ref.read(shotControllerProvider.notifier).updateCharacterCard(
+          card.id,
+          (c) => c.copyWith(referenceImages: [...c.referenceImages, stored]),
+        );
+  }
+
+  Widget _field(String label, TextEditingController ctrl,
+      void Function(String) onCommit,
+      {int lines = 1}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: TextField(
+        controller: ctrl,
+        maxLines: lines,
+        style: const TextStyle(fontSize: 12.5),
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle:
+              const TextStyle(fontSize: 11, color: AppTheme.textDisabled),
+          isDense: true,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          border: const OutlineInputBorder(),
+          filled: true,
+          fillColor: const Color(0xFF1A1A1A),
+        ),
+        onSubmitted: onCommit,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final structure = ref.watch(shotControllerProvider);
+    final card = structure.characterCards
+        .where((c) => c.characterRecordId == widget.characterId)
+        .firstOrNull;
+    if (card != null && _cardId != card.id) {
+      _cardId = card.id;
+      _nnCtrl.text = card.nnDescription;
+      _speechCtrl.text = card.speechManner;
+      _notesCtrl.text = card.notes;
+    }
+    final ctrl = ref.read(shotControllerProvider.notifier);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 16),
+        const Text('Карточка для нейросети',
+            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        if (card == null)
+          OutlinedButton.icon(
+            onPressed: () =>
+                ctrl.createCharacterCardFromRecord(widget.characterId),
+            icon: const Icon(Icons.add_card_outlined, size: 15),
+            label: const Text('Создать карточку персонажа'),
+          )
+        else ...[
+          _field('Описание для нейросети', _nnCtrl,
+              (v) => ctrl.updateCharacterCard(card.id, (c) => c.copyWith(nnDescription: v)),
+              lines: 3),
+          _field('Манера речи и голос', _speechCtrl,
+              (v) => ctrl.updateCharacterCard(card.id, (c) => c.copyWith(speechManner: v))),
+          _field('Заметки', _notesCtrl,
+              (v) => ctrl.updateCharacterCard(card.id, (c) => c.copyWith(notes: v)),
+              lines: 2),
+          for (final path in card.referenceImages)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(children: [
+                const Icon(Icons.image_outlined, size: 15),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(path.split('/').last,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12)),
+                ),
+                if (!_refExists(path))
+                  const Text('файл не найден',
+                      style:
+                          TextStyle(fontSize: 11, color: Color(0xFFFFAB91))),
+              ]),
+            ),
+          OutlinedButton.icon(
+            onPressed: () => _addReference(card),
+            icon: const Icon(Icons.add_photo_alternate_outlined, size: 15),
+            label: const Text('Добавить референс…'),
+          ),
+          const SizedBox(height: 6),
+          TextButton.icon(
+            onPressed: () => ctrl.deleteCharacterCard(card.id),
+            icon: const Icon(Icons.delete_outline, size: 15),
+            label: const Text('Удалить карточку'),
+            style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+          ),
+        ],
       ],
     );
   }

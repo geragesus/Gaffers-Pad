@@ -139,9 +139,14 @@ void main() {
       expect(c.read(sceneControllerProvider).replicas, hasLength(1));
       expect(c.read(shotControllerProvider).currentScene!.shots, hasLength(1));
 
+      // Фаза C: сборка создала карточку-черновик персонажа тем же шагом.
+      expect(c.read(shotControllerProvider).characterCards, hasLength(1));
+      expect(c.read(shotControllerProvider).characterCards.single.name, 'МАША');
+
       c.read(undoManagerProvider.notifier).undo();
       expect(c.read(sceneControllerProvider).actors, isEmpty);
       expect(c.read(shotControllerProvider).currentScene!.shots, isEmpty);
+      expect(c.read(shotControllerProvider).characterCards, isEmpty);
       // Блоки сценария при этом на месте (undo сборки, а не правок текста).
       expect(c.read(shotControllerProvider).currentScriptScene!.blocks,
           hasLength(2));
