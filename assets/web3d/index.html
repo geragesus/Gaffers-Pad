@@ -1133,7 +1133,11 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 // Миниатюра кадра (Шаг 6): синхронный рендер в целевом размере и снимок
 // канваса. Временный размер ставится только в буфер (updateStyle=false),
 // после снимка восстанавливаются pixelRatio/размер/aspect и кадр перерисовывается.
+// Два RAF перед снимком: поза/камера/свет успевают примениться циклом анимации.
 function captureThumbnail(w,h,aspect,overlay){
+  requestAnimationFrame(()=>requestAnimationFrame(()=>captureNow(w,h,aspect,overlay)));
+}
+function captureNow(w,h,aspect,overlay){
   try{
     const prevPR = renderer.getPixelRatio();
     const prevW = innerWidth, prevH = innerHeight, prevA = camera.aspect;

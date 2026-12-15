@@ -24,7 +24,13 @@ import '../models/scene_objects/body_block.dart';
 import '../models/scene_objects/replica.dart';
 import 'actor_animation.dart';
 import 'animatic_service.dart'
-    show AnimaticScope, selectAnimaticShots, buildAnimaticFramePlan;
+    show
+        AnimaticScope,
+        AnimaticSettings,
+        animaticCaptureFnProvider,
+        exportAnimatic,
+        selectAnimaticShots,
+        buildAnimaticFramePlan;
 import 'catalog_service.dart';
 import 'mise_playback.dart';
 import 'prompt_generator_service.dart';
@@ -602,6 +608,94 @@ class AiAgentService {
               'time': {'type': 'number'},
             },
             'required': ['kind', 'id'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'update_character_card',
+          description:
+              'Изменить карточку персонажа: name, nnDescription (описание для '
+              'нейросети), speechManner, characterNotes, notes. Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'cardId': {'type': 'string'},
+              'name': {'type': 'string'},
+              'nnDescription': {'type': 'string'},
+              'speechManner': {'type': 'string'},
+              'characterNotes': {'type': 'string'},
+              'notes': {'type': 'string'},
+            },
+            'required': ['cardId'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'create_location_card',
+          description:
+              'Создать карточку локации (name необязателен). Мутация, возвращает id.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'name': {'type': 'string'},
+            },
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'update_location_card',
+          description:
+              'Изменить карточку локации: name, description, lightingMood, '
+              'interiorExterior, timeOfDay, weather, stylePalette. Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'cardId': {'type': 'string'},
+              'name': {'type': 'string'},
+              'description': {'type': 'string'},
+              'lightingMood': {'type': 'string'},
+              'interiorExterior': {'type': 'string'},
+              'timeOfDay': {'type': 'string'},
+              'weather': {'type': 'string'},
+              'stylePalette': {'type': 'string'},
+            },
+            'required': ['cardId'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'export_generation_pack',
+          description:
+              'Записать пакет генерации кадра (prompt.txt/prompt_ru.txt/'
+              'manifest.json + references) в folderPath. Мутация (файлы).',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'shotId': {'type': 'string'},
+              'folderPath': {'type': 'string'},
+            },
+            'required': ['folderPath'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'export_animatic',
+          description:
+              'Экспортировать аниматик из камеры (MP4; без ffmpeg — PNG-'
+              'последовательность рядом). scope: shot|scene|project; нужен '
+              'открытый 3D-вид. Мутация (файл на диске).',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'scope': {
+                'type': 'string',
+                'enum': ['shot', 'scene', 'project'],
+              },
+              'path': {'type': 'string'},
+              'shotId': {'type': 'string'},
+              'sceneId': {'type': 'string'},
+            },
+            'required': ['path'],
           },
           mutating: true,
         ),
@@ -1325,6 +1419,167 @@ class AiAgentService {
             .importScriptScenes(preview.scenes);
         return AiToolResult(
             'Сценарий импортирован: сцен ${preview.scenes.length}.',
+            applied: true);
+      case 'update_character_card':
+        final cardId = args['cardId']?.toString() ?? '';
+        final card = structure.characterCards
+            .where((c) => c.id == cardId)
+            .firstOrNull;
+        if (card == null) {
+          throw AiException('Карточка персонажа не найдена: $cardId');
+        }
+        if (!apply) {
+          return AiToolResult(
+              'Будет обновлена карточка «${card.name}»: '
+              '${[if (args['name'] != null) 'имя', if (args['nnDescription'] != null) 'описание для нейросети', if (args['speechManner'] != null) 'манера речи', if (args['characterNotes'] != null) 'характер', if (args['notes'] != null) 'заметки'].join(', ')}.');
+        }
+        _ref.read(shotControllerProvider.notifier).updateCharacterCard(
+              cardId,
+              (c) => c.copyWith(
+                name: args['name']?.toString(),
+                nnDescription: args['nnDescription']?.toString(),
+                speechManner: args['speechManner']?.toString(),
+                characterNotes: args['characterNotes']?.toString(),
+                notes: args['notes']?.toString(),
+              ),
+            );
+        return AiToolResult('Карточка персонажа обновлена.', applied: true);
+      case 'create_location_card':
+        final locName = args['name']?.toString() ?? '';
+        if (!apply) {
+          return AiToolResult(
+              'Будет создана карточка локации${locName.isEmpty ? '' : ' «$locName»'}.');
+        }
+        final newId = _ref
+            .read(shotControllerProvider.notifier)
+            .createLocationCard(name: locName);
+        return AiToolResult('Карточка локации создана: $newId.',
+            applied: true);
+      case 'update_location_card':
+        final cardId = args['cardId']?.toString() ?? '';
+        final locCard =
+            structure.locationCards.where((c) => c.id == cardId).firstOrNull;
+        if (locCard == null) {
+          throw AiException('Карточка локации не найдена: $cardId');
+        }
+        if (!apply) {
+          return AiToolResult(
+              'Будет обновлена карточка локации «${locCard.name}».');
+        }
+        _ref.read(shotControllerProvider.notifier).updateLocationCard(
+              cardId,
+              (c) => c.copyWith(
+                name: args['name']?.toString(),
+                description: args['description']?.toString(),
+                lightingMood: args['lightingMood']?.toString(),
+                interiorExterior: args['interiorExterior']?.toString(),
+                timeOfDay: args['timeOfDay']?.toString(),
+                weather: args['weather']?.toString(),
+                stylePalette: args['stylePalette']?.toString(),
+              ),
+            );
+        return AiToolResult('Карточка локации обновлена.', applied: true);
+      case 'export_generation_pack':
+        final folderPath = args['folderPath']?.toString() ?? '';
+        if (folderPath.isEmpty) {
+          throw const AiException('Не указан folderPath для пакета.');
+        }
+        final shotIdArg = args['shotId']?.toString();
+        Shot? packShot;
+        for (final s in structure.scenes) {
+          for (final sh in s.shots) {
+            if (sh.id == shotIdArg) packShot = sh;
+          }
+        }
+        packShot ??= structure.currentShot ??
+            structure.scenes
+                .where((s) => s.shots.isNotEmpty)
+                .firstOrNull
+                ?.shots
+                .firstOrNull;
+        if (packShot == null) {
+          throw const AiException('Кадр не найден: в проекте нет кадров.');
+        }
+        final projectPath =
+            _ref.read(projectServiceProvider).currentFilePath;
+        final projectDir = projectPath == null
+            ? null
+            : projectPath
+                .split(RegExp(r'[\\/]'))
+                .sublist(0, projectPath.split(RegExp(r'[\\/]')).length - 1)
+                .join('/');
+        final built = buildShotPrompt(
+          structure: structure,
+          shot: packShot,
+          profile: promptProfiles.first,
+          projectDir: projectDir?.isEmpty ?? true ? null : projectDir,
+        );
+        if (!apply) {
+          return AiToolResult(
+              'Будет записан пакет кадра ${packShot.number} в $folderPath '
+              '(референсов: ${built.references.length}).');
+        }
+        final folder = await exportShotPack(
+            shot: packShot, built: built, packRoot: folderPath);
+        return AiToolResult('Пакет записан: $folder', applied: true);
+      case 'export_animatic':
+        final scopeName = args['scope']?.toString() ?? 'shot';
+        final scope = AnimaticScope.values.firstWhere(
+          (s) => s.name == scopeName,
+          orElse: () => AnimaticScope.shot,
+        );
+        final outPath = args['path']?.toString() ?? '';
+        if (outPath.isEmpty) {
+          throw const AiException('Не указан path для аниматика.');
+        }
+        var shots = selectAnimaticShots(
+          structure,
+          scope,
+          shotId: args['shotId']?.toString() ??
+              structure.currentShot?.id,
+          sceneId: args['sceneId']?.toString() ??
+              structure.currentSceneId,
+        );
+        // Фолбэки агента: нет текущего кадра — берём первый кадр сцены/проекта.
+        if (shots.isEmpty && scope != AnimaticScope.project) {
+          shots = selectAnimaticShots(structure, AnimaticScope.scene,
+              sceneId: structure.currentSceneId);
+        }
+        if (shots.isEmpty) {
+          // Последний фолбэк — один первый кадр проекта, не весь проект:
+          // экспорт аниматика агентом не должен превращаться в рендер всего фильма.
+          final firstShot = structure.scenes
+              .where((s) => s.shots.isNotEmpty)
+              .firstOrNull
+              ?.shots
+              .firstOrNull;
+          if (firstShot != null) shots = [firstShot];
+        }
+        if (shots.isEmpty) {
+          throw const AiException('Нет кадров для аниматика.');
+        }
+        final frames =
+            buildAnimaticFramePlan(shots, fps: 24, pauseBetweenShots: 0);
+        if (!apply) {
+          return AiToolResult(
+              'Будет экспортирован аниматик ($scopeName): ${frames.length} кадров '
+              'на ${outPath}. Нужен открытый 3D-вид.');
+        }
+        final capture = _ref.read(animaticCaptureFnProvider);
+        final exportResult = await exportAnimatic(
+          shots: shots,
+          capture: capture,
+          settings: const AnimaticSettings(widthPx: 854, fps: 24),
+          outputPath: outPath,
+        );
+        if (!exportResult.success) {
+          return AiToolResult(
+              'Экспорт аниматика не выполнен: ${exportResult.errorMessage}');
+        }
+        return AiToolResult(
+            exportResult.isPngSequence
+                ? 'Сохранена PNG-последовательность: ${exportResult.outputPath}. ${exportResult.errorMessage ?? ''}'
+                : 'Аниматик записан: ${exportResult.outputPath} (${frames.length} кадров).',
             applied: true);
       default:
         throw AiException('Неизвестный инструмент: $name');

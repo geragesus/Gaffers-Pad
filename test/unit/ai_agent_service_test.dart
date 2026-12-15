@@ -3,6 +3,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:gaffers_pad/models/geometry/point.dart';
 import 'package:gaffers_pad/models/geometry/point3d.dart';
 import 'package:gaffers_pad/models/project/script_scene.dart';
 import 'package:gaffers_pad/models/scene_objects/actor.dart';
+import 'package:gaffers_pad/models/scene_objects/character_record.dart';
 import 'package:gaffers_pad/models/scene_objects/fixture.dart';
 import 'package:gaffers_pad/models/scene_objects/photometric_data.dart';
 import 'package:gaffers_pad/services/scene_controller.dart';
@@ -224,6 +226,62 @@ void main() {
     final suggest = await svc.executeTool('suggest_lighting', apply: false);
     expect(suggest.text, contains('Ключевой'));
     expect(suggest.text, contains('Заполняющий'));
+  });
+
+  test('новые инструменты: карточки локации/персонажа и пакет генерации', () async {
+    final svc = service(_FakeTransport(const []));
+    final ctrl = c.read(shotControllerProvider.notifier);
+
+    // Локация: создать + обновить.
+    final created = await svc.executeTool('create_location_card',
+        args: {'name': 'Кухня'}, apply: true);
+    expect(created.applied, isTrue);
+    final locCard = c.read(shotControllerProvider).locationCards.single;
+    expect(locCard.name, 'Кухня');
+    await svc.executeTool('update_location_card', args: {
+      'cardId': locCard.id,
+      'lightingMood': 'Тёплый вечер',
+    }, apply: true);
+    expect(
+        c.read(shotControllerProvider).locationCards.single.lightingMood,
+        'Тёплый вечер');
+
+    // Персонаж: карточка из записи + правка описания.
+    c.read(sceneControllerProvider.notifier).update(
+          (s) => s.copyWith(characters: const [
+            CharacterRecord(id: 'rec9', name: 'Тест'),
+          ]),
+        );
+    final cardId = ctrl.createCharacterCardFromRecord('rec9');
+    await svc.executeTool('update_character_card', args: {
+      'cardId': cardId,
+      'nnDescription': 'Женщина в красном',
+    }, apply: true);
+    expect(
+        c.read(shotControllerProvider).characterCards.single.nnDescription,
+        'Женщина в красном');
+
+    // Пакет генерации: preview ничего не пишет, apply пишет файлы.
+    ctrl.addShotAtTime(0);
+    final shotId = c.read(shotControllerProvider).currentShot!.id;
+    final tmp = await Directory.systemTemp.createTemp('gaffer_aipack_');
+    addTearDown(() async {
+      if (await tmp.exists()) await tmp.delete(recursive: true);
+    });
+    final preview = await svc.executeTool('export_generation_pack', args: {
+      'shotId': shotId,
+      'folderPath': tmp.path,
+    }, apply: false);
+    expect(preview.text, contains('Будет записан пакет'));
+    expect(await Directory('${tmp.path}/shot_1').exists(), isFalse);
+
+    final applied = await svc.executeTool('export_generation_pack', args: {
+      'shotId': shotId,
+      'folderPath': tmp.path,
+    }, apply: true);
+    expect(applied.applied, isTrue);
+    expect(await File('${tmp.path}/shot_1/prompt.txt').exists(), isTrue);
+    expect(await File('${tmp.path}/shot_1/manifest.json').exists(), isTrue);
   });
 
   test('resolve: OPENROUTER_API_KEY даёт пресет Muse Spark 1.1', () {

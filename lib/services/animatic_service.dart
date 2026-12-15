@@ -283,15 +283,23 @@ Future<AnimaticExportResult> exportAnimatic({
         ].where((l) => l.isNotEmpty).toList();
         if (lines.isNotEmpty) subtitle = lines.join(' ');
       }
-      final bytes = await capture(
-        time: spec.time,
-        shot: shot,
-        width: w,
-        height: h,
-        fixturesVisible: settings.showFixtures,
-        overlayLabel: label,
-        overlaySubtitle: subtitle,
-      );
+      // Повторы одиночного кадра: захват из живого WebView может спорадически
+      // не ответить вовремя (GC/парсинг GLB) — кадр не повод ронять экспорт.
+      Uint8List? bytes;
+      for (var attempt = 0; attempt < 3 && bytes == null; attempt++) {
+        bytes = await capture(
+          time: spec.time,
+          shot: shot,
+          width: w,
+          height: h,
+          fixturesVisible: settings.showFixtures,
+          overlayLabel: label,
+          overlaySubtitle: subtitle,
+        );
+        if (bytes == null && attempt < 2) {
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+        }
+      }
       if (bytes == null) {
         return AnimaticExportResult.failure(
             'Кадр ${i + 1} из ${plan.length} не получен от 3D-вида. '

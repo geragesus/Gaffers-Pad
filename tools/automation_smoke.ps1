@@ -103,7 +103,7 @@ try {
     }
 
     # GLB каталога в чистой сцене кухни (до импорта: захват со штатной камерой кадра)
-    $placed = Call 'placeCatalog' @{ stem = '03_fresnel'; x = 1.5; y = 1.0 }
+    $placed = Call 'placeCatalog' @{ stem = '03_fresnel'; x = 2.56; y = 2.86 }
     Check 'placeCatalog fresnel' ($placed.ok -eq $true -and $placed.placed -eq '03_fresnel') "error=$($placed.error)"
     Start-Sleep -Seconds 6
     $frame2 = Call 'captureFrame' @{ shotId = $opened.currentShotId; time = 1.0; width = 640; height = 360; path = "$outDir\catalog3d.png" }
@@ -137,6 +137,21 @@ try {
     Check 'screenshot export' ((Test-Path "$outDir\export.png") -and (Get-Item "$outDir\export.png").Length -gt 10000)
 
     if ($LiveAi) {
+        # Аниматик агентом: нужен живой 3D-захват (раздел Раскадровка, вид Оба)
+        Call 'setSection' @{ section = 'board' } | Out-Null
+        Call 'setViewMode' @{ mode = 'both' } | Out-Null
+        $readyAi = $false
+        for ($i = 0; $i -lt 80 -and -not $readyAi; $i++) {
+            Start-Sleep -Milliseconds 500
+            $stAi = Invoke-RestMethod -Uri "$base/status"
+            $readyAi = $stAi.ready3dCapture -eq $true
+        }
+        Start-Sleep -Seconds 2
+        $ai0 = Call 'aiChat' @{ text = "Export animatic of the current shot to $outDir\ai-animatic.mp4 using export_animatic."; allowMutating = $true }
+        $animFile = Test-Path "$outDir\ai-animatic.mp4"
+        $animFrames = Test-Path "$outDir\ai-animatic_frames"
+        Check 'aiChat animatic export live' ($ai0.ok -eq $true -and ($animFile -or $animFrames)) "reply=$($ai0.reply) error=$($ai0.error)"
+
         $ai1 = Call 'aiChat' @{ text = 'Give a short project summary by calling get_project_summary.'; allowMutating = $false }
         Check 'aiChat summary live' ($ai1.ok -eq $true -and $ai1.reply.Length -gt 10) "reply=$($ai1.reply) error=$($ai1.error)"
         $ai2 = Call 'aiChat' @{ text = 'Build the prompt for the current shot with build_shot_prompt and show it fully.'; allowMutating = $false }
