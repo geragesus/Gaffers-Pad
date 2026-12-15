@@ -18,6 +18,7 @@ import '../../services/scene_controller.dart';
 import '../../services/shot_controller.dart';
 import '../../services/timeline_snap.dart';
 import '../../services/undo_manager.dart';
+import '../../theme/app_theme.dart';
 
 /// Единая длительность таймлайна (фикс аудита 2026-12-13): настройки сцены,
 /// все кадры, маршруты и реплики; минимум 5 с. Раньше ticker и build считали
@@ -45,6 +46,30 @@ double timelineDurationFor(
 
 /// Таймлайн мизансцены: транспорт, дорожки актёров с точками маршрута,
 /// дорожка реплик. Проигрывание двигает провайдер [misePlaybackProvider].
+/// Индексы актёров с активностью внутри окна кадра: точка маршрута
+/// или реплика пересекается с [start, end]. Без окна — все актёры.
+/// Используется режимом «Кадр» в мизансцене (скрывает пустые дорожки).
+List<int> visibleActorIndices(SceneState scene, Shot? window) {
+  if (window == null) {
+    return [for (var i = 0; i < scene.actors.length; i++) i];
+  }
+  final start = window.miseStart;
+  final end = start + window.durationSeconds;
+  final result = <int>[];
+  for (var i = 0; i < scene.actors.length; i++) {
+    final actor = scene.actors[i];
+    final path = scene.pathForActor(actor.id);
+    final hasPoint = path != null &&
+        path.points.any((p) => p.time >= start && p.time <= end);
+    final hasReplica = scene.replicas.any((r) =>
+        r.characterName.trim() == actor.name.trim() &&
+        r.end > start &&
+        r.start < end);
+    if (hasPoint || hasReplica) result.add(i);
+  }
+  return result;
+}
+
 class MiseTimelineWidget extends ConsumerStatefulWidget {
   /// Показывать блоки кадров (Раскадровка). В «Мизансцене» — только бледные метки (R3).
   final bool showShotBlocks;
@@ -94,6 +119,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
   final Set<String> _selectedShotIds = {};
   List<String> _copiedShotIds = const [];
   bool _showShotMarkers = true;
+  bool? _shotModeOverride;
   String? _selectedMarkerId;
   String? _dragMarkerId;
   double? _dragMarkerTime;
@@ -160,9 +186,15 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
 
     var duration = timelineDurationFor(
         scene, allShots, sceneItem?.durationSeconds ?? 0);
-    // В режиме кадра дорожки актёров скрыты — строки сдвигаются вверх (R4).
+    // Иерархия времени: сцена → кадр-окно → треки. В мизансцене режим кадра
+    // включается локальным тумблером; в раскрадовке окно приходит параметром.
+    final effectiveShot = widget.shotWindow ??
+        (_shotModeOverride == true ? currentShot : null);
+    final visibleActorIdx = visibleActorIndices(scene, effectiveShot);
+    // В режиме кадра доски актёров скрыты; в мизансцене видны только
+    // актёры с активностью внутри окна кадра (остальные строки свёрнуты).
     final actorRows =
-        widget.shotWindow == null ? scene.actors.length : 0;
+        widget.shotWindow == null ? visibleActorIdx.length : 0;
 
     const palette = [
       Color(0xFFE5534B),
@@ -181,14 +213,18 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
             height: 34,
             color: const Color(0xFF252526),
             padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Row(children: [
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
               IconButton(
                 tooltip: playback.playing ? 'Пауза (Space)' : 'Играть (Space)',
                 icon: Icon(
                     playback.playing ? Icons.pause : Icons.play_arrow,
                     size: 18),
                 onPressed: () {
-                  final sw = widget.shotWindow;
+                final sw = effectiveShot;
                   if (!playback.playing) {
                     if (sw != null) {
                       if (playback.time < sw.miseStart ||
@@ -396,7 +432,34 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                       const BoxConstraints(minWidth: 30, minHeight: 30),
                   padding: EdgeInsets.zero,
                 ),
-              const Spacer(),
+              if (widget.shotWindow == null && currentShot != null)
+                OutlinedButton.icon(
+                  onPressed: () {
+                    final turningOn = effectiveShot == null;
+                    setState(() => _shotModeOverride = turningOn);
+                    if (turningOn) {
+                      ref
+                          .read(misePlaybackProvider.notifier)
+                          .seek(currentShot.miseStart);
+                    }
+                  },
+                  icon: Icon(
+                      effectiveShot != null
+                          ? Icons.crop_free
+                          : Icons.fullscreen_exit,
+                      size: 14),
+                  label: Text(
+                      effectiveShot != null
+                          ? 'Кадр ${currentShot.number}'
+                          : 'Вся сцена',
+                      style: const TextStyle(fontSize: 12)),
+                  style: OutlinedButton.styleFrom(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    minimumSize: const Size(0, 26),
+                  ),
+                ),
+              const SizedBox(width: 8),
               if (widget.replicasEditable)
                 IconButton(
                   tooltip: scene.replicaBubblesEnabled
@@ -450,6 +513,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                 ),
               ),
             ]),
+            ),
           ),
           Expanded(
             child: Listener(
@@ -756,52 +820,86 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                             ),
                           ),
                         ),
-                      // Бледные метки начала/конца кадров — вместо блоков в «Мизансцене» (R3).
+                      // Интервалы кадров на всей сцене: полосы-окна с подписями;
+                      // тап — вход в кадр (режим кадра + курсор на начало).
                       if (!widget.showShotBlocks &&
                           widget.shotWindow == null &&
                           _showShotMarkers)
-                        for (final shot in allShots) ...[
+                        for (final shot in allShots)
                           Positioned(
                             left: xForTime(shot.miseStart),
-                            top: 18,
-                            width: 2,
-                            height: 20,
-                            child: Container(color: Colors.white24),
+                            top: 40,
+                            bottom: 0,
+                            width: (shot.durationSeconds / view.length *
+                                    trackWidth)
+                                .clamp(6.0, 4000.0),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                ref
+                                    .read(shotControllerProvider.notifier)
+                                    .switchToShot(shot.id);
+                                ref
+                                    .read(misePlaybackProvider.notifier)
+                                    .seek(shot.miseStart);
+                                setState(() => _shotModeOverride = true);
+                              },
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: shot.id == currentShot?.id
+                                      ? AppTheme.primary.withValues(alpha: 0.10)
+                                      : Colors.white.withValues(alpha: 0.03),
+                                  border: Border(
+                                    left: BorderSide(
+                                      color: shot.id == currentShot?.id
+                                          ? AppTheme.primary
+                                          : const Color(0xFF38332A),
+                                    ),
+                                  ),
+                                ),
+                                child: Align(
+                                  alignment: Alignment.topLeft,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(
+                                        left: 4, top: 2),
+                                    child: Text(
+                                      'Кадр ${shot.number}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: shot.id == currentShot?.id
+                                            ? AppTheme.primaryBright
+                                            : AppTheme.textDisabled,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
-                          Positioned(
-                            left: xForTime(
-                                shot.miseStart + shot.durationSeconds),
-                            top: 18,
-                            width: 2,
-                            height: 20,
-                            child: Container(color: Colors.white12),
-                          ),
-                          Positioned(
-                            left: xForTime(shot.miseStart) + 4,
-                            top: 21,
-                            child: Text(shot.number,
-                                style: const TextStyle(
-                                    fontSize: 9, color: Colors.white38)),
-                          ),
-                        ],
                       if (widget.shotWindow == null)
-                      for (var i = 0; i < scene.actors.length; i++)
+                      for (var vi = 0; vi < visibleActorIdx.length; vi++)
                         Positioned(
                           left: 8,
-                          top: 44 + i * 26,
+                          top: 44 + vi * 26,
                           width: 134,
                           child: Text(
-                            scene.actors[i].name,
+                            scene.actors[visibleActorIdx[vi]].name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),
                       if (widget.shotWindow == null)
-                      for (var i = 0; i < scene.actors.length; i++)
+                      for (final ai in visibleActorIdx)
                         ..._actorTrack(
-                            scene, i, palette[i % palette.length], xForTime,
-                            view.length, trackWidth),
+                            scene,
+                            ai,
+                            palette[ai % palette.length],
+                            xForTime,
+                            view.length,
+                            trackWidth),
                       // Дорожка камеры текущего кадра: точки тянутся по времени (Шаг 5)
                       if (currentShot != null &&
                           currentShot.cameraPoints.isNotEmpty) ...[
@@ -848,10 +946,11 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                         if (e.id != point.id)
                                           currentShot.miseStart + e.time,
                                     ]);
-                                // Preview храним в локальном времени кадра (R1).
+                                // Preview храним в локальном времени кадра (R1);
+                                // ключ не выходит за границы своего кадра.
                                 setState(() => _dragCamTime = (snappedGlobal -
                                         currentShot.miseStart)
-                                    .clamp(0.0, 3600.0));
+                                    .clamp(0.0, currentShot.durationSeconds));
                               },
                               onPanEnd: (_) {
                                 final shotId = currentShot.id;
@@ -1154,12 +1253,51 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                           color: Colors.white70)),
                                 ),
                         ),
+                      // Дорожка света текущего кадра: ключи диммера/CCT по приборам.
+                      if (currentShot != null &&
+                          currentShot.lightKeys.isNotEmpty) ...[
+                        Positioned(
+                          left: 8,
+                          top: 44 + actorRows * 26 + 88,
+                          width: 134,
+                          child: const Text('Свет',
+                              style: TextStyle(
+                                  fontSize: 12, color: AppTheme.primaryBright)),
+                        ),
+                        for (final key in currentShot.lightKeys)
+                          Positioned(
+                            left: xForTime(currentShot.miseStart + key.time) - 7,
+                            top: 44 + actorRows * 26 + 87,
+                            child: Tooltip(
+                              message: '${key.fixtureId} · '
+                                  '${(key.power * 100).round()}% · ${key.colorTemperature}K',
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  final idx = scene.fixtures
+                                      .indexWhere((f) => f.id == key.fixtureId);
+                                  if (idx >= 0) {
+                                    ref
+                                        .read(selectionControllerProvider
+                                            .notifier)
+                                        .selectOne(SelectedObject(
+                                            id: scene.fixtures[idx].id,
+                                            type: SelectionType.fixture,
+                                            index: idx));
+                                  }
+                                },
+                                child: Icon(Icons.lightbulb,
+                                    size: 14, color: AppTheme.primaryBright),
+                              ),
+                            ),
+                          ),
+                      ],
                       // Курсор времени
                       Positioned(
                         left: xForTime(playback.time),
                         top: 2,
                         bottom: 2,
-                        child: Container(width: 2, color: Colors.redAccent),
+                        child: Container(width: 2, color: AppTheme.primary),
                       ),
                     ],
                   ),
