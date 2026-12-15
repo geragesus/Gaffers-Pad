@@ -396,8 +396,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                       ),
                                       SizedBox(
                                         height: panelSizes.timelineHeight,
-                                        child: const MiseTimelineWidget(
-                                            showShotBlocks: false),
+                                child: const MiseTimelineWidget(
+                                  showShotBlocks: false, miseOnly: true),
                                       ),
                                     ],
                                     // Лента кадров видна только в «Раскадровке» (Шаг 2)

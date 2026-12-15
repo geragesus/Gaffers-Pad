@@ -9,6 +9,7 @@ import '../models/scene_objects/furniture.dart';
 import '../models/scene_objects/opening.dart';
 import '../models/scene_objects/replica.dart';
 import '../models/scene_objects/photometric_data.dart';
+import '../models/scene_objects/stand.dart';
 import '../models/scene_objects/wall.dart';
 import '../models/project/camera_point.dart';
 import '../models/project/shot.dart';
@@ -28,14 +29,6 @@ SceneState buildExampleProject() {
       id: 'example-wall-front', start: Point(5, 4), end: Point(0, 4));
   const left = Wall(
       id: 'example-wall-left', start: Point(0, 4), end: Point(0, 0));
-
-  const photometric = PhotometricData(
-    lumens: 5000,
-    beamAngle: 45,
-    fieldAngle: 60,
-    colorTemperature: 5600,
-    cri: 95,
-  );
 
   return SceneState(
     walls: const [back, right, front, left],
@@ -66,6 +59,7 @@ SceneState buildExampleProject() {
         position: Point(2.5, 2.0),
         size: Dimensions(1.4, 0.8),
         objectHeight: 0.75,
+        catalogStem: 'furniture_dining_table_rect',
       ),
       Furniture(
         id: 'example-chair-1',
@@ -74,6 +68,7 @@ SceneState buildExampleProject() {
         position: Point(2.0, 1.2),
         size: Dimensions(0.45, 0.45),
         objectHeight: 0.9,
+        catalogStem: 'furniture_dining_chair',
       ),
       Furniture(
         id: 'example-chair-2',
@@ -83,6 +78,7 @@ SceneState buildExampleProject() {
         rotation: 180,
         size: Dimensions(0.45, 0.45),
         objectHeight: 0.9,
+        catalogStem: 'furniture_dining_chair',
       ),
       Furniture(
         id: 'example-cabinet',
@@ -92,6 +88,7 @@ SceneState buildExampleProject() {
         rotation: 90,
         size: Dimensions(0.6, 1.8),
         objectHeight: 2.0,
+        catalogStem: 'furniture_wardrobe_2door',
       ),
     ],
     actors: const [
@@ -102,6 +99,7 @@ SceneState buildExampleProject() {
         rotation: 90,
         height: 1.68,
         modelVariant: 'f',
+        catalogStem: '96_actor_female_standing',
       ),
       Actor(
         id: 'example-actor-m',
@@ -109,6 +107,7 @@ SceneState buildExampleProject() {
         position: Point(3.3, 2.7),
         rotation: 270,
         height: 1.82,
+        catalogStem: '95_actor_male_standing',
       ),
     ],
     cameras: const [
@@ -163,20 +162,60 @@ SceneState buildExampleProject() {
         PathPoint(id: 'example-path-m-2', x: 2.2, y: 2.7, time: 0),
       ])),
     ],
+    stands: const [
+      Stand(
+        id: 'example-stand-1',
+        type: 'crank',
+        position: Point(0.9, 2.9),
+        currentHeight: 2.8,
+        maxHeight: 3.2,
+        minHeight: 1.2,
+        footprint: Dimensions(0.9, 0.9),
+        catalogStem: '16_crank_stand',
+      ),
+      Stand(
+        id: 'example-stand-2',
+        type: 'combo',
+        position: Point(4.1, 2.7),
+        currentHeight: 2.4,
+        maxHeight: 3.0,
+        minHeight: 1.0,
+        footprint: Dimensions(0.8, 0.8),
+        catalogStem: '12_combo_stand',
+      ),
+    ],
     fixtures: const [
       Fixture(
         id: 'example-fixture-1',
-        model: 'Прибор (пример)',
-        position: Point3D(0.8, 0.8, 2.2),
-        rotation: 45,
-        photometricData: photometric,
+        model: 'Fresnel 2K',
+        position: Point3D(0.9, 2.9, 2.8),
+        rotation: -35,
+        power: 0.85,
+        standId: 'example-stand-1',
+        catalogStem: '03_fresnel',
+        photometricData: PhotometricData(
+          lumens: 22000,
+          beamAngle: 35,
+          fieldAngle: 63,
+          colorTemperature: 3200,
+          cri: 96,
+        ),
       ),
       Fixture(
         id: 'example-fixture-2',
-        model: 'Прибор (пример)',
-        position: Point3D(4.2, 0.8, 2.2),
-        rotation: 135,
-        photometricData: photometric,
+        model: 'LED Panel 600x400',
+        position: Point3D(4.1, 2.7, 2.4),
+        rotation: 160,
+        power: 0.7,
+        standId: 'example-stand-2',
+        catalogStem: '04_led_panel_600x400',
+        photometricData: PhotometricData(
+          lumens: 8000,
+          beamAngle: 60,
+          fieldAngle: 108,
+          colorTemperature: 4200,
+          cri: 95,
+        ),
       ),
     ],
   );

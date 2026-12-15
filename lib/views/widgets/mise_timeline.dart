@@ -135,11 +135,16 @@ class MiseTimelineWidget extends ConsumerStatefulWidget {
   /// Реплики редактируются только в «Мизансцене» (R5); в раскадровке — чтение.
   final bool replicasEditable;
 
+  /// Только мизансцена: дорожки камеры, маркеров и света скрыты —
+  /// остаются актёры и реплики (камера/свет редактируются в раскадровке).
+  final bool miseOnly;
+
   const MiseTimelineWidget(
       {super.key,
       this.showShotBlocks = true,
       this.shotWindow,
-      this.replicasEditable = true});
+      this.replicasEditable = true,
+      this.miseOnly = false});
 
   @override
   ConsumerState<MiseTimelineWidget> createState() => _MiseTimelineWidgetState();
@@ -487,7 +492,48 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                       const BoxConstraints(minWidth: 30, minHeight: 30),
                   padding: EdgeInsets.zero,
                 ),
-              if (widget.shotWindow == null && currentShot != null)
+                      if (widget.shotWindow == null && currentShot != null) ...[
+                        Builder(builder: (context) {
+                          final sorted = [...allShots]
+                            ..sort((a, b) => a.miseStart.compareTo(b.miseStart));
+                          final idx = sorted.indexWhere(
+                              (s) => s.id == currentShot.id);
+                          void enter(Shot s) {
+                            ref
+                                .read(shotControllerProvider.notifier)
+                                .switchToShot(s.id);
+                            ref
+                                .read(misePlaybackProvider.notifier)
+                                .seek(s.miseStart);
+                            setState(() => _shotModeOverride = true);
+                          }
+
+                          return Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Предыдущий кадр',
+                                icon: const Icon(Icons.skip_previous, size: 16),
+                                constraints: const BoxConstraints(
+                                    minWidth: 28, minHeight: 28),
+                                padding: EdgeInsets.zero,
+                                onPressed: idx > 0
+                                    ? () => enter(sorted[idx - 1])
+                                    : null,
+                              ),
+                              IconButton(
+                                tooltip: 'Следующий кадр',
+                                icon: const Icon(Icons.skip_next, size: 16),
+                                constraints: const BoxConstraints(
+                                    minWidth: 28, minHeight: 28),
+                                padding: EdgeInsets.zero,
+                                onPressed: idx >= 0 && idx < sorted.length - 1
+                                    ? () => enter(sorted[idx + 1])
+                                    : null,
+                              ),
+                            ],
+                          );
+                        }),
                 OutlinedButton.icon(
                   onPressed: () {
                     final turningOn = effectiveShot == null;
@@ -514,6 +560,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                     minimumSize: const Size(0, 26),
                   ),
                 ),
+                      ],
               const SizedBox(width: 8),
               if (widget.replicasEditable)
                 IconButton(
@@ -971,7 +1018,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                             trackWidth,
                             fps: sceneFps.toDouble()),
                       // Дорожка камеры текущего кадра: точки тянутся по времени (Шаг 5)
-                      if (currentShot != null &&
+                      if (!widget.miseOnly &&
+                          currentShot != null &&
                           currentShot.cameraPoints.isNotEmpty) ...[
                         Positioned(
                           left: 8,
@@ -1060,7 +1108,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                       ],
                       // Дорожка маркеров сцены (R3): флажки, тянутся по времени.
                       // В режиме окна кадра скрыта (R4).
-                      if (widget.shotWindow == null)
+                      if (widget.shotWindow == null && !widget.miseOnly)
                       Positioned(
                         left: 8,
                         top: 44 + actorRows * 26 + 28,
@@ -1069,7 +1117,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                             style: TextStyle(
                                 fontSize: 12, color: Color(0xFF9E9E9E))),
                       ),
-                      if (widget.shotWindow == null)
+                      if (widget.shotWindow == null && !widget.miseOnly)
                       for (final m in scene.timelineMarkers)
                         Positioned(
                           left: xForTime(_dragMarkerId == m.id &&
@@ -1329,7 +1377,8 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                 ),
                         ),
                       // Дорожка света текущего кадра: ключи диммера/CCT по приборам.
-                      if (currentShot != null &&
+                      if (!widget.miseOnly &&
+                          currentShot != null &&
                           currentShot.lightKeys.isNotEmpty) ...[
                         Positioned(
                           left: 8,
