@@ -238,9 +238,23 @@ async function swapCatalogModel(group, inner, url, mode, headH, rig){
   }catch(e){ /* остаётся процедурная модель */ }
 }
 // Риг каталога (Фаза C): кости манифеста вращают узлы GLB по именам частей.
-function applyRigValues(group, params, bones){
+function applyRigValues(group, params, bones, defaults){
   for(const bone of bones||[]){
     const v = params[bone.prop]; if(typeof v!=='number') continue;
+    // Телескопическая высота стойки: prismatic-секции едут по Y от дефолта.
+    if(bone.prop==='height_mm'){
+      const def = (defaults && typeof defaults.height_mm==='number') ? defaults.height_mm : v;
+      const dy = ((v-def)/1000) * (bone.sign||1);
+      for(const partName of bone.parts||[]){
+        let obj = null;
+        group.traverse(o=>{ if(!obj && o.name===partName) obj=o; });
+        if(!obj) continue;
+        if(!obj.userData.rigBasePos) obj.userData.rigBasePos = obj.position.clone();
+        obj.position.copy(obj.userData.rigBasePos);
+        obj.position.y += dy;
+      }
+      continue;
+    }
     const ang = v * (bone.sign||1) * Math.PI / 180;
     const axis = String(bone.axis||'X').toLowerCase();
     for(const partName of bone.parts||[]){
@@ -259,12 +273,12 @@ function applyRigValues(group, params, bones){
 function applyRig(group, rig){
   if(!rig) return;
   group.userData.rigDef = rig;
-  applyRigValues(group, rig.params||{}, rig.bones||[]);
+  applyRigValues(group, rig.params||{}, rig.bones||[], rig.defaults||{});
 }
 function setRigParams(fixtureId, params){
   let target = null;
   dyn.traverse(o=>{ if(!target && o.userData && o.userData.dragId===fixtureId) target=o; });
-  if(target && target.userData.rigDef) applyRigValues(target, params, target.userData.rigDef.bones);
+  if(target && target.userData.rigDef) applyRigValues(target, params, target.userData.rigDef.bones, target.userData.rigDef.defaults||{});
 }
 function buildStand(s){
   const g = new THREE.Group();
@@ -276,7 +290,7 @@ function buildStand(s){
   g.add(inner);
   g.position.set(s.x||0,0,s.y||0);
   const tagged = tagGroup(g, s.id, 'stand', false);
-  if(s.model3d) swapCatalogModel(tagged, inner, './'+s.model3d, 'stand', 0);
+  if(s.model3d) swapCatalogModel(tagged, inner, './'+s.model3d, 'stand', 0, s.rig||null);
   return tagged;
 }
 function buildFixture(f,selected,castShadow=true){
