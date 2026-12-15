@@ -38,6 +38,10 @@ class Fixture {
   /// ID этажа, к которому принадлежит объект (null = виден на всех этажах)
   final String? floorId;
 
+  /// Stem модели каталога пака (assets/catalog/<stem>.json), если прибор
+  /// поставлен из каталога; null — обычный прибор библиотеки.
+  final String? catalogStem;
+
   /// Является ли прибор движущимся.
   bool get isMovingLight =>
       pan != null || headTilt != null || zoomAngle != null;
@@ -61,6 +65,7 @@ class Fixture {
     this.zoomAngle,
     this.activeGobo,
     this.floorId,
+    this.catalogStem,
   });
 
   Fixture copyWith({
@@ -82,6 +87,7 @@ class Fixture {
     double? zoomAngle,
     String? activeGobo,
     String? floorId,
+    String? catalogStem,
     bool clearFloorId = false,
     bool clearStandId = false,
     bool clearGelId = false,
@@ -109,6 +115,7 @@ class Fixture {
         zoomAngle: clearZoomAngle ? null : zoomAngle ?? this.zoomAngle,
         activeGobo: clearGobo ? null : activeGobo ?? this.activeGobo,
         floorId: clearFloorId ? null : floorId ?? this.floorId,
+        catalogStem: catalogStem ?? this.catalogStem,
       );
 
   factory Fixture.fromJson(Map<String, dynamic> json) => Fixture(
@@ -131,6 +138,7 @@ class Fixture {
         zoomAngle: (json['zoomAngle'] as num?)?.toDouble(),
         activeGobo: json['activeGobo'] as String?,
         floorId: json['floorId'] as String?,
+        catalogStem: json['catalogStem'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -152,6 +160,7 @@ class Fixture {
         if (zoomAngle != null) 'zoomAngle': zoomAngle,
         if (activeGobo != null) 'activeGobo': activeGobo,
         if (floorId != null) 'floorId': floorId,
+        if (catalogStem != null) 'catalogStem': catalogStem,
       };
 
   @override

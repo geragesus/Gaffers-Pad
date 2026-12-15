@@ -6,6 +6,7 @@ import '../../models/geometry/point3d.dart';
 import '../../services/library_manager.dart';
 import '../../services/scene_controller.dart';
 import '../../services/undo_manager.dart';
+import 'catalog_pack_section.dart';
 
 /// Панель библиотеки осветительных приборов с поддержкой импорта IES.
 ///
@@ -231,6 +232,8 @@ class _FixtureLibraryPanelState extends ConsumerState<FixtureLibraryPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        const CatalogPackSection(),
+        const SizedBox(height: 6),
         // ── Заголовок + кнопка импорта IES ───────────────────────────────
         Row(
           children: [

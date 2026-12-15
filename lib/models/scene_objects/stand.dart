@@ -14,6 +14,8 @@ class Stand {
   final Dimensions footprint; // размер основания
   /// ID этажа, к которому принадлежит объект (null = виден на всех этажах)
   final String? floorId;
+  /// Stem модели каталога пака, если стойка поставлена из каталога.
+  final String? catalogStem;
 
   const Stand({
     required this.id,
@@ -24,6 +26,7 @@ class Stand {
     required this.minHeight,
     required this.footprint,
     this.floorId,
+    this.catalogStem,
   });
 
   Stand copyWith({
@@ -35,6 +38,7 @@ class Stand {
     double? minHeight,
     Dimensions? footprint,
     String? floorId,
+    String? catalogStem,
     bool clearFloorId = false,
   }) =>
       Stand(
@@ -46,6 +50,7 @@ class Stand {
         minHeight: minHeight ?? this.minHeight,
         footprint: footprint ?? this.footprint,
         floorId: clearFloorId ? null : floorId ?? this.floorId,
+        catalogStem: catalogStem ?? this.catalogStem,
       );
 
   factory Stand.fromJson(Map<String, dynamic> json) => Stand(
@@ -58,6 +63,7 @@ class Stand {
         footprint:
             Dimensions.fromJson(json['footprint'] as Map<String, dynamic>),
         floorId: json['floorId'] as String?,
+        catalogStem: json['catalogStem'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -69,6 +75,7 @@ class Stand {
         'minHeight': minHeight,
         'footprint': footprint.toJson(),
         if (floorId != null) 'floorId': floorId,
+        if (catalogStem != null) 'catalogStem': catalogStem,
       };
 
   @override

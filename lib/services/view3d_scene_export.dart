@@ -91,6 +91,20 @@ Map<String, dynamic> exportSceneFor3D(
           'cct': f.photometricData.colorTemperature,
           'lumens': f.photometricData.lumens,
           'castShadow': f.castShadow,
+          if (f.catalogStem != null)
+            'model3d': 'models/catalog/${f.catalogStem}.glb',
+        },
+    ],
+    'stands': [
+      for (final s in scene.stands)
+        {
+          'id': s.id,
+          'x': s.position.x,
+          'y': s.position.y,
+          'height': s.currentHeight,
+          'type': s.type,
+          if (s.catalogStem != null)
+            'model3d': 'models/catalog/${s.catalogStem}.glb',
         },
     ],
     'actors': [

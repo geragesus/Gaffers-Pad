@@ -70,6 +70,7 @@ import '../services/fly_state.dart'
     show storyboardInsideShotProvider, selectedBodyBlockProvider;
 import 'view3d/view3d_widget.dart';
 import 'widgets/mise_timeline.dart';
+import 'widgets/cards_sections.dart';
 import 'widgets/shot_filmstrip.dart';
 import 'properties/note_properties_panel.dart';
 import 'widgets/onboarding_overlay.dart';
@@ -2891,6 +2892,20 @@ class _LocationLeftPanel extends ConsumerWidget {
                   : 'Калибровать по двум точкам…'),
             ),
           ],
+          const SizedBox(height: 14),
+          Material(
+            color: Colors.transparent,
+            child: ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('Карточки локаций и реквизита',
+                  style:
+                      TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              children: const [
+                LocationCardsSection(),
+                PropCardsSection(),
+              ],
+            ),
+          ),
         ],
       ),
     );
