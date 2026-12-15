@@ -60,11 +60,15 @@ class KeyDiamond extends StatelessWidget {
   final Color fill;
   final bool selected;
 
+  /// Сущность ключа: 'actor' | 'camera' | 'light' (для тестов и семантики).
+  final String kind;
+
   const KeyDiamond({
     super.key,
     required this.size,
     required this.fill,
     this.selected = false,
+    this.kind = '',
   });
 
   @override
@@ -1047,7 +1051,9 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                 message:
                                     'Точка камеры ${_fmt(point.time)} — тянуть по времени',
                                 child: const KeyDiamond(
-                                    size: 17, fill: Color(0xFFFFB300)),
+                                    size: 17,
+                                    kind: 'camera',
+                                    fill: Color(0xFFFFB300)),
                               ),
                             ),
                           ),
@@ -1356,7 +1362,9 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                   }
                                 },
                                 child: const KeyDiamond(
-                                    size: 16, fill: AppTheme.primaryBright),
+                                    size: 16,
+                                    kind: 'light',
+                                    fill: AppTheme.primaryBright),
                               ),
                             ),
                           ),
@@ -1583,6 +1591,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                     'Точка маршрута ${_fmt(path.points[pi].time)} — клик: переход и выделение',
                 child: KeyDiamond(
                   size: 17,
+                  kind: 'actor',
                   fill: path.points[pi].pauseAfter > 0 ? Colors.orange : color,
                 ),
               ),

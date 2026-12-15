@@ -167,13 +167,9 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
-    final pointContainers = find.byWidgetPredicate((w) =>
-        w is Container &&
-        w.constraints?.minWidth == 8 &&
-        w.constraints?.maxWidth == 8 &&
-        w.constraints?.minHeight == 14 &&
-        w.constraints?.maxHeight == 14);
-    // Пример «Кухня»: маршруты 3 + 2 точки.
+    final pointContainers = find.byWidgetPredicate(
+        (w) => w is KeyDiamond && w.kind == 'actor');
+    // Пример «Кухня»: маршруты 3 + 2 точки (ромбы-ключи AE-стиля).
     expect(pointContainers, findsNWidgets(5));
   });
 }
