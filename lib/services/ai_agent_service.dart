@@ -8,17 +8,31 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:uuid/uuid.dart';
 
+import '../models/geometry/point.dart';
+import '../models/project/camera_point.dart';
+import '../models/project/light_key.dart';
 import '../models/project/shot.dart';
+import '../models/scene_objects/actor_path.dart';
+import '../models/scene_objects/actor_pose.dart';
+import '../models/scene_objects/body_block.dart';
+import '../models/scene_objects/replica.dart';
+import 'actor_animation.dart';
 import 'animatic_service.dart'
     show AnimaticScope, selectAnimaticShots, buildAnimaticFramePlan;
+import 'catalog_service.dart';
+import 'mise_playback.dart';
 import 'prompt_generator_service.dart';
 import 'project_serializer.dart';
 import 'scene_controller.dart';
 import 'script_assembly_service.dart';
 import 'shot_controller.dart';
+import 'undo_manager.dart';
 
 /// Транспорт HTTP (инжектится в тесты): возвращает тело ответа.
 typedef AiTransport = Future<String> Function({
@@ -133,6 +147,15 @@ class AiChatMessage {
       {this.toolCallId, this.name, this.toolCalls});
   const AiChatMessage.user(String text) : this('user', text);
   const AiChatMessage.assistant(String text) : this('assistant', text);
+
+  factory AiChatMessage.fromJson(Map<String, dynamic> json) =>
+      AiChatMessage(
+        json['role']?.toString() ?? 'user',
+        json['content']?.toString() ?? '',
+        toolCallId: json['tool_call_id']?.toString(),
+        name: json['name']?.toString(),
+        toolCalls: json['tool_calls'] as List<dynamic>?,
+      );
 
   Map<String, dynamic> toJson() => {
         'role': role,
@@ -278,6 +301,184 @@ class AiAgentService {
             },
           },
         ),
+        AiToolDef(
+          name: 'list_catalog',
+          description:
+              'Найти модели каталога пака (stem, название, характеристики). '
+              'Только чтение. category: fixtures|stands|truss|modifiers|'
+              'cameras|actors|wardrobe|fabrics|furniture|city|decor.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'category': {'type': 'string'},
+              'query': {'type': 'string'},
+            },
+          },
+        ),
+        AiToolDef(
+          name: 'place_catalog_item',
+          description:
+              'Поставить модель каталога на сцену (stem из list_catalog; '
+              'стойки — стойкой, приборы — прибором с фотометрией, фермы и '
+              'мебель — объектом, актёры — актёром, камеры — камерой). Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'stem': {'type': 'string'},
+              'x': {'type': 'number'},
+              'y': {'type': 'number'},
+            },
+            'required': ['stem'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'set_actor_pose',
+          description:
+              'Поставить позу актёра: preset (sit|lie|point|hold) или поля '
+              'shoulderL/R, elbowL/R, wristL/R, hipL/R, kneeL/R, headPitch, '
+              'headYaw, torsoPitch (градусы). Блоки тела на [start, start+duration]. Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'actorId': {'type': 'string'},
+              'preset': {'type': 'string', 'enum': ['sit', 'lie', 'point', 'hold']},
+              'start': {'type': 'number'},
+              'duration': {'type': 'number'},
+              'shoulderL': {'type': 'number'},
+              'shoulderR': {'type': 'number'},
+              'elbowL': {'type': 'number'},
+              'elbowR': {'type': 'number'},
+              'wristL': {'type': 'number'},
+              'wristR': {'type': 'number'},
+              'hipL': {'type': 'number'},
+              'hipR': {'type': 'number'},
+              'kneeL': {'type': 'number'},
+              'kneeR': {'type': 'number'},
+              'headPitch': {'type': 'number'},
+              'headYaw': {'type': 'number'},
+              'torsoPitch': {'type': 'number'},
+            },
+            'required': ['actorId'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'get_actor_pose',
+          description:
+              'Эффективная поза актёра на момент time (или текущее время): '
+              'значения суставов для справки. Только чтение.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'actorId': {'type': 'string'},
+              'time': {'type': 'number'},
+            },
+            'required': ['actorId'],
+          },
+        ),
+        AiToolDef(
+          name: 'set_camera_key',
+          description:
+              'Поставить/обновить ключ камеры кадра на время time: '
+              'x, y, height, yaw, tilt, focal (мм). Мутация, один undo.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'shotId': {'type': 'string'},
+              'time': {'type': 'number'},
+              'x': {'type': 'number'},
+              'y': {'type': 'number'},
+              'height': {'type': 'number'},
+              'yaw': {'type': 'number'},
+              'tilt': {'type': 'number'},
+              'focal': {'type': 'number'},
+            },
+            'required': ['time'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'set_light_key',
+          description:
+              'Ключ диммера/CCT прибора в кадре: fixtureId, time, power (0..1), '
+              'cct (K). Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'shotId': {'type': 'string'},
+              'fixtureId': {'type': 'string'},
+              'time': {'type': 'number'},
+              'power': {'type': 'number'},
+              'cct': {'type': 'number'},
+            },
+            'required': ['fixtureId', 'time'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'set_fixture_params',
+          description:
+              'Параметры прибора сцены: power (0..1), colorTemperature (K), '
+              'pan, tilt (градусы). Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'fixtureId': {'type': 'string'},
+              'power': {'type': 'number'},
+              'colorTemperature': {'type': 'number'},
+              'pan': {'type': 'number'},
+              'tilt': {'type': 'number'},
+            },
+            'required': ['fixtureId'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'add_replica',
+          description:
+              'Добавить реплику на таймлайн сцены (персонаж, текст, старт; '
+              'длительность по скорости речи сцены). Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'characterName': {'type': 'string'},
+              'text': {'type': 'string'},
+              'start': {'type': 'number'},
+            },
+            'required': ['characterName', 'text'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'move_actor',
+          description:
+              'Переместить актёра в точку (x, y) плана: позиция актёра и '
+              'первая точка маршрута, если есть. Мутация.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'actorId': {'type': 'string'},
+              'x': {'type': 'number'},
+              'y': {'type': 'number'},
+            },
+            'required': ['actorId', 'x', 'y'],
+          },
+          mutating: true,
+        ),
+        AiToolDef(
+          name: 'suggest_lighting',
+          description:
+              'Предложить схему света по текущей сцене: геометрия камеры, '
+              'актёров и готовых приборов, координаты ключевого/заполняющего/'
+              'контрового света. Только чтение.',
+          parameters: {
+            'type': 'object',
+            'properties': {
+              'goal': {'type': 'string'},
+            },
+          },
+        ),
       ];
 
   Map<String, String> _headers() => {
@@ -310,9 +511,9 @@ class AiAgentService {
   }
 
   /// Выполнить инструмент. Мутирующие при [apply]=false ничего не меняют
-  /// и возвращают превью текстом.
-  AiToolResult executeTool(String name,
-      {Map<String, dynamic> args = const {}, required bool apply}) {
+  /// и возвращают превью текстом. Асинхронна из-за каталога (ассеты).
+  Future<AiToolResult> executeTool(String name,
+      {Map<String, dynamic> args = const {}, required bool apply}) async {
     final structure = _ref.read(shotControllerProvider);
     final scene = _ref.read(sceneControllerProvider);
     switch (name) {
@@ -438,8 +639,415 @@ class AiAgentService {
             'Аниматик ($scopeName): кадров видео ${frames.length}, '
             'длительность ${(frames.length / 24).toStringAsFixed(1)} с. '
             'Сам экспорт — кнопкой «Аниматик» в раскадровке или на вкладке «Экспорт».');
+      case 'list_catalog':
+        final entries =
+            await _ref.read(catalogEntriesProvider.future);
+        final category = args['category']?.toString();
+        final query = (args['query']?.toString() ?? '').toLowerCase();
+        final found = [
+          for (final e in entries)
+            if ((category == null || category.isEmpty || e.category == category) &&
+                (query.isEmpty ||
+                    e.stem.toLowerCase().contains(query) ||
+                    e.displayName.toLowerCase().contains(query)))
+              e,
+        ];
+        if (found.isEmpty) {
+          return const AiToolResult('В каталоге ничего не найдено.');
+        }
+        return AiToolResult([
+          for (final e in found.take(30))
+            '${e.stem} — ${e.displayName} [${e.category}]'
+                '${e.powerW != null ? ' ${e.powerW!.toStringAsFixed(0)} Вт' : ''}'
+                '${e.lumens != null ? ' ${e.lumens!.toStringAsFixed(0)} лм' : ''}',
+          if (found.length > 30) '…и ещё ${found.length - 30} (уточните запрос)',
+        ].join('\n'));
+      case 'place_catalog_item':
+        final stem = args['stem']?.toString() ?? '';
+        final entries =
+            await _ref.read(catalogEntriesProvider.future);
+        final entry = entries.where((e) => e.stem == stem).firstOrNull;
+        if (entry == null) {
+          throw AiException('Модель каталога не найдена: $stem');
+        }
+        final at = (args['x'] is num && args['y'] is num)
+            ? Point((args['x'] as num).toDouble(), (args['y'] as num).toDouble())
+            : null;
+        if (!apply) {
+          return AiToolResult(
+              'Будет поставлено: ${entry.displayName} ($stem)'
+              '${at != null ? ' в точку (${at.x}, ${at.y})' : ' на свободное место'} — '
+              'один шаг undo.');
+        }
+        final placedId = placeCatalogEntry(_ref, entry, at: at);
+        return AiToolResult(
+            'Поставлено: ${entry.displayName} (id $placedId).',
+            applied: true);
+      case 'set_actor_pose':
+        final actorId = args['actorId']?.toString() ?? '';
+        final actor = scene.actors.where((a) => a.id == actorId).firstOrNull;
+        if (actor == null) {
+          throw AiException('Актёр не найден: $actorId');
+        }
+        double field(String k) => (args[k] as num?)?.toDouble() ?? 0;
+        final presetName = args['preset']?.toString();
+        final pose = (presetName != null && presetName.isNotEmpty
+                ? ActorPose.preset(presetName)
+                : ActorPose(
+                    shoulderL: field('shoulderL'),
+                    shoulderR: field('shoulderR'),
+                    elbowL: field('elbowL'),
+                    elbowR: field('elbowR'),
+                    wristL: field('wristL'),
+                    wristR: field('wristR'),
+                    hipL: field('hipL'),
+                    hipR: field('hipR'),
+                    kneeL: field('kneeL'),
+                    kneeR: field('kneeR'),
+                    headPitch: field('headPitch'),
+                    headYaw: field('headYaw'),
+                    torsoPitch: field('torsoPitch'),
+                  ))
+            .clamped();
+        final start = (args['start'] as num?)?.toDouble() ?? 0;
+        var sceneEnd = structure.currentScene?.durationSeconds ?? 20.0;
+        for (final p in scene.actorPaths) {
+          if (p.duration > sceneEnd) sceneEnd = p.duration;
+        }
+        final duration =
+            ((args['duration'] as num?)?.toDouble() ?? (sceneEnd - start))
+                .clamp(0.5, 3600)
+                .toDouble();
+        final groups = [
+          for (final g in const ['arms', 'legs', 'head'])
+            if (!pose.onlyGroup(g).isNeutral) g,
+        ];
+        if (groups.isEmpty) {
+          return const AiToolResult('Поза нейтральна — блоки не нужны.');
+        }
+        if (!apply) {
+          return AiToolResult(
+              'Будет поставлена поза «${actor.name}» (группы: ${groups.join(', ')}) '
+              'на [$start, +${duration.toStringAsFixed(1)} с].');
+        }
+        final before = scene;
+        _ref.read(undoManagerProvider.notifier).recordAction(before);
+        var next = scene;
+        for (final g in groups) {
+          final existing = next.bodyBlocks.where((b) =>
+              b.actorId == actorId && b.group == g && (b.start - start).abs() < 0.01).firstOrNull;
+          final block = BodyBlock(
+            id: existing?.id ?? const Uuid().v4(),
+            actorId: actorId,
+            group: g,
+            start: start,
+            duration: duration,
+            fadeSeconds: 0.3,
+            keys: [BodyPoseKey(time: 0, pose: pose.onlyGroup(g))],
+          );
+          next = next.upsertBodyBlock(block);
+        }
+        _ref.read(sceneControllerProvider.notifier).setState(next);
+        return AiToolResult(
+            'Поза актёра «${actor.name}» поставлена (${groups.join(', ')}).',
+            applied: true);
+      case 'get_actor_pose':
+        final actorId = args['actorId']?.toString() ?? '';
+        final t = (args['time'] as num?)?.toDouble() ??
+            _ref.read(misePlaybackProvider).time;
+        final pose = effectiveActorPose(scene, actorId, t);
+        final parts = <String>[
+          if (pose.shoulderL != 0) 'shoulderL=${pose.shoulderL.round()}°',
+          if (pose.shoulderR != 0) 'shoulderR=${pose.shoulderR.round()}°',
+          if (pose.elbowL != 0) 'elbowL=${pose.elbowL.round()}°',
+          if (pose.elbowR != 0) 'elbowR=${pose.elbowR.round()}°',
+          if (pose.hipL != 0) 'hipL=${pose.hipL.round()}°',
+          if (pose.hipR != 0) 'hipR=${pose.hipR.round()}°',
+          if (pose.kneeL != 0) 'kneeL=${pose.kneeL.round()}°',
+          if (pose.kneeR != 0) 'kneeR=${pose.kneeR.round()}°',
+          if (pose.headPitch != 0) 'headPitch=${pose.headPitch.round()}°',
+          if (pose.headYaw != 0) 'headYaw=${pose.headYaw.round()}°',
+          if (pose.torsoPitch != 0) 'torsoPitch=${pose.torsoPitch.round()}°',
+        ];
+        return AiToolResult(parts.isEmpty
+            ? 'Поза нейтральна на t=$t.'
+            : 'Поза на t=$t: ${parts.join(', ')}.');
+      case 'set_camera_key':
+        final shotIdArg = args['shotId']?.toString();
+        Shot? targetShot;
+        for (final s in structure.scenes) {
+          for (final sh in s.shots) {
+            if (sh.id == shotIdArg) targetShot = sh;
+          }
+        }
+        targetShot ??= structure.currentShot;
+        if (targetShot == null) {
+          throw const AiException('Кадр не найден: в проекте нет кадров.');
+        }
+        final time = (args['time'] as num).toDouble();
+        double? af(String k) => (args[k] as num?)?.toDouble();
+        final existing = targetShot.cameraPoints
+            .where((p) => (p.time - time).abs() < 0.01)
+            .firstOrNull;
+        final base = existing ??
+            targetShot.cameraPoints.firstOrNull ??
+            CameraPoint(
+              id: 'base',
+              time: time,
+              x: targetShot.sceneState.cameras.firstOrNull?.position.x ?? 0,
+              y: targetShot.sceneState.cameras.firstOrNull?.position.y ?? 0,
+              height:
+                  targetShot.sceneState.cameras.firstOrNull?.position.z ?? 1.55,
+              yaw: targetShot.sceneState.cameras.firstOrNull?.rotation ?? 0,
+              tilt: targetShot.sceneState.cameras.firstOrNull?.tilt ?? 0,
+              focalLength:
+                  targetShot.sceneState.cameras.firstOrNull?.effectiveFocalLength ??
+                      35,
+            );
+        final point = CameraPoint(
+          id: existing?.id ?? const Uuid().v4(),
+          time: time,
+          x: af('x') ?? base.x,
+          y: af('y') ?? base.y,
+          height: af('height') ?? base.height,
+          yaw: af('yaw') ?? base.yaw,
+          tilt: af('tilt') ?? base.tilt,
+          focalLength: af('focal') ?? base.focalLength,
+        );
+        if (!apply) {
+          return AiToolResult(
+              'Будет ${existing == null ? 'добавлен' : 'обновлён'} ключ камеры '
+              'кадра ${targetShot.number} на t=$time: '
+              '(${point.x.toStringAsFixed(1)}, ${point.y.toStringAsFixed(1)}, '
+              'h=${point.height.toStringAsFixed(1)}), yaw=${point.yaw.round()}°, '
+              'focal=${point.focalLength.round()}мм.');
+        }
+        _ref.read(shotControllerProvider.notifier).updateShot(
+              targetShot.id,
+              (s) => s.copyWith(cameraPoints: [
+                for (final p in s.cameraPoints)
+                  if (p.id != point.id) p,
+                point,
+              ]..sort((a, b) => a.time.compareTo(b.time))),
+            );
+        return AiToolResult('Ключ камеры поставлен.', applied: true);
+      case 'set_light_key':
+        final shotIdArg = args['shotId']?.toString();
+        Shot? targetShot;
+        for (final s in structure.scenes) {
+          for (final sh in s.shots) {
+            if (sh.id == shotIdArg) targetShot = sh;
+          }
+        }
+        targetShot ??= structure.currentShot;
+        if (targetShot == null) {
+          throw const AiException('Кадр не найден: в проекте нет кадров.');
+        }
+        final fixtureId = args['fixtureId']?.toString() ?? '';
+        final fixture =
+            scene.fixtures.where((f) => f.id == fixtureId).firstOrNull;
+        if (fixture == null) {
+          throw AiException('Прибор не найден: $fixtureId');
+        }
+        final time = (args['time'] as num).toDouble();
+        final power = (args['power'] as num?)?.toDouble() ?? fixture.power;
+        final cct = (args['cct'] as num?)?.toInt() ??
+            (args['colorTemperature'] as num?)?.toInt() ??
+            fixture.photometricData.colorTemperature;
+        final key = LightKey(
+            fixtureId: fixtureId,
+            time: time,
+            power: power.clamp(0, 1),
+            colorTemperature: cct);
+        if (!apply) {
+          return AiToolResult(
+              'Будет ключ света кадра ${targetShot.number}: ${fixture.model} '
+              'на t=$time — ${(power * 100).round()}%, ${cct}K.');
+        }
+        _ref.read(shotControllerProvider.notifier).updateShot(
+              targetShot.id,
+              (s) {
+                final replaced = [
+                  for (final k in s.lightKeys)
+                    if (!(k.fixtureId == fixtureId &&
+                        (k.time - time).abs() < 0.01))
+                      k,
+                  key,
+                ]..sort((a, b) => a.time.compareTo(b.time));
+                return s.copyWith(lightKeys: replaced);
+              },
+            );
+        return AiToolResult('Ключ света поставлен.', applied: true);
+      case 'set_fixture_params':
+        final fixtureId = args['fixtureId']?.toString() ?? '';
+        final idx = scene.fixtures.indexWhere((f) => f.id == fixtureId);
+        if (idx < 0) throw AiException('Прибор не найден: $fixtureId');
+        final f = scene.fixtures[idx];
+        final power = (args['power'] as num?)?.toDouble();
+        final cct = (args['colorTemperature'] as num?)?.toInt() ??
+            (args['cct'] as num?)?.toInt();
+        final pan = (args['pan'] as num?)?.toDouble();
+        final tilt = (args['tilt'] as num?)?.toDouble();
+        if (!apply) {
+          return AiToolResult(
+              'Будут изменены параметры прибора ${f.model}: '
+              '${[if (power != null) 'мощность ${(power * 100).round()}%', if (cct != null) '${cct}K', if (pan != null) 'pan ${pan.round()}°', if (tilt != null) 'tilt ${tilt.round()}°'].join(', ')}.');
+        }
+        _ref.read(undoManagerProvider.notifier).recordAction(scene);
+        _ref.read(sceneControllerProvider.notifier).update(
+              (s) => s.updateFixtureAt(
+                idx,
+                f.copyWith(
+                  power: power,
+                  pan: pan,
+                  tilt: tilt,
+                  photometricData: cct == null
+                      ? f.photometricData
+                      : f.photometricData.copyWith(colorTemperature: cct),
+                ),
+              ),
+            );
+        return AiToolResult('Параметры прибора обновлены.', applied: true);
+      case 'add_replica':
+        final characterName = args['characterName']?.toString() ?? '';
+        final text = args['text']?.toString() ?? '';
+        if (text.isEmpty) throw const AiException('Пустой текст реплики.');
+        var start = (args['start'] as num?)?.toDouble();
+        start ??= scene.replicas.fold<double>(
+            0.0, (m, r) => r.end > m ? r.end : m);
+        final duration = estimateReplicaDuration(text,
+            wordsPerSecond: scene.replicaWordsPerSecond);
+        if (!apply) {
+          return AiToolResult(
+              'Будет реплика «$characterName: $text» на [$start, +${duration.toStringAsFixed(1)} с].');
+        }
+        _ref.read(undoManagerProvider.notifier).recordAction(scene);
+        _ref.read(sceneControllerProvider.notifier).update(
+              (s) => s.upsertReplica(Replica(
+                id: const Uuid().v4(),
+                text: text,
+                characterName: characterName,
+                start: start!,
+                duration: duration,
+              )),
+            );
+        return AiToolResult('Реплика добавлена.', applied: true);
+      case 'move_actor':
+        final actorId = args['actorId']?.toString() ?? '';
+        final ai = scene.actors.indexWhere((a) => a.id == actorId);
+        if (ai < 0) throw AiException('Актёр не найден: $actorId');
+        final x = (args['x'] as num).toDouble();
+        final y = (args['y'] as num).toDouble();
+        if (!apply) {
+          return AiToolResult(
+              'Актёр «${scene.actors[ai].name}» переместится в ($x, $y).');
+        }
+        _ref.read(undoManagerProvider.notifier).recordAction(scene);
+        _ref.read(sceneControllerProvider.notifier).update((s) {
+          var next = s.updateActorAt(
+              ai, s.actors[ai].copyWith(position: Point(x, y)));
+          final path = next.pathForActor(actorId);
+          if (path != null && path.points.isNotEmpty) {
+            final first = path.points.first;
+            next = next.upsertActorPath(ActorPath(
+              actorId: actorId,
+              points: [
+                first.copyWith(x: x, y: y),
+                ...path.points.skip(1),
+              ],
+            ));
+          }
+          return next;
+        });
+        return AiToolResult('Актёр перемещён.', applied: true);
+      case 'suggest_lighting':
+        return AiToolResult(_suggestLightingText(args['goal']?.toString()));
       default:
         throw AiException('Неизвестный инструмент: $name');
+    }
+  }
+
+  /// Схема света по текущей геометрии: камера → актёр, ключ 45°,
+  /// заполнение напротив ×0.35, контровой сзади-сверху. Детерминированно,
+  /// без выдуманных характеристик: координаты — из фактических позиций.
+  String _suggestLightingText(String? goalRaw) {
+    final structure = _ref.read(shotControllerProvider);
+    final scene = _ref.read(sceneControllerProvider);
+    final actor = scene.actors.firstOrNull;
+    if (actor == null) {
+      return 'В сцене нет актёров — сначала расставьте их или переместите '
+          'инструментом move_actor, потом запросите схему света.';
+    }
+    final shot = structure.currentShot;
+    final camPoint = shot?.cameraPoints.firstOrNull;
+    final sceneCam = scene.cameras.firstOrNull;
+    final camX = camPoint?.x ?? sceneCam?.position.x ?? 0.6;
+    final camY = camPoint?.y ?? sceneCam?.position.y ?? 3.7;
+    final yawDeg = camPoint?.yaw ?? sceneCam?.rotation ?? 45;
+    final yawRad = yawDeg * math.pi / 180;
+    final fx = math.cos(yawRad), fy = -math.sin(yawRad);
+    final rx = fy, ry = -fx;
+    final ax = actor.position.x, ay = actor.position.y;
+    String pt(double along, double side) =>
+        '(${(ax + fx * along + rx * side).toStringAsFixed(1)}, '
+        '${(ay + fy * along + ry * side).toStringAsFixed(1)})';
+    final goal = (goalRaw ?? '').toLowerCase();
+    if (goal.contains('силуэт') || goal.contains('контр')) {
+      return 'Схема «силуэт/контровой» для кадра ${shot?.number ?? '—'} '
+          '(камера ${camX.toStringAsFixed(1)},${camY.toStringAsFixed(1)}):\n'
+          'Контровой (главный): ${pt(2.2, 0)}, высота 2.6 м, 2700–3200K, 100% — '
+          'ореол по плечам и волосам; ключевой почти выключен, заполнение 10–15% '
+          'слева от камеры ${pt(-1.2, -1.6)}, высота 1.6 м.';
+    }
+    final portrait = goal.contains('портрет');
+    final scheme = portrait
+        ? 'Рембрандт (ключ 45°/90° к оси камеры, контраст ~4:1)'
+        : 'Трёхточечная (ключ 45°, заполнение напротив ×0.35, контровой сзади-сверху)';
+    final keySide = portrait ? -2.0 : -1.6;
+    return 'Схема «$scheme» для кадра ${shot?.number ?? '—'} '
+        '(камера ${camX.toStringAsFixed(1)},${camY.toStringAsFixed(1)}, '
+        'актёр ${actor.name} в (${ax.toStringAsFixed(1)}, ${ay.toStringAsFixed(1)})):\n'
+        'Ключевой: ${pt(-1.4, keySide)}, высота ${portrait ? 2.4 : 2.2} м, 100%, 5600K (день) или 3200K (интерьер);\n'
+        'Заполняющий: ${pt(-1.0, -keySide * 1.1)}, высота 1.8 м, 30–40%, тот же CCT;\n'
+        'Контровой: ${pt(2.0, 0.4)}, высота 2.6 м, 3200–4500K — кромка по плечам и волосам.\n'
+        'Поставьте приборы place_catalog_item в эти точки на стойки, '
+        'затем докрутите set_fixture_params/set_light_key.';
+  }
+
+  /// Сохранить историю чата (последние 60 сообщений) в app-support:
+  /// агент продолжает длинные задачи между запусками, контекст не теряется.
+  Future<void> persistHistory(List<AiChatMessage> history) async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final file =
+          File('${dir.path}${Platform.pathSeparator}ai_chat_history.json');
+      await file.parent.create(recursive: true);
+      final trimmed =
+          history.length > 60 ? history.sublist(history.length - 60) : history;
+      final tmp = File('${file.path}.tmp');
+      await tmp.writeAsString(
+          jsonEncode([for (final m in trimmed) m.toJson()]),
+          flush: true);
+      await tmp.rename(file.path);
+    } catch (_) {
+      // История — best effort: не удалось сохранить — диалог работает и так.
+    }
+  }
+
+  /// Загрузить сохранённую историю чата (пусто при отсутствии/битом файле).
+  static Future<List<AiChatMessage>> loadPersistedHistory() async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final file =
+          File('${dir.path}${Platform.pathSeparator}ai_chat_history.json');
+      if (!await file.exists()) return const [];
+      final decoded = jsonDecode(await file.readAsString()) as List;
+      return [
+        for (final e in decoded)
+          if (e is Map) AiChatMessage.fromJson(e.cast<String, dynamic>()),
+      ];
+    } catch (_) {
+      return const [];
     }
   }
 
@@ -451,7 +1059,7 @@ class AiAgentService {
   }) async {
     final model = await _resolveModel();
     final defs = {for (final t in tools) t.name: t};
-    for (var round = 0; round < 5; round++) {
+    for (var round = 0; round < 12; round++) {
       final body = jsonEncode({
         'model': model,
         'messages': [
@@ -462,7 +1070,12 @@ class AiAgentService {
                 'Отвечай по-русски, кратко и по делу. Характеристики оборудования '
                 'не выдумывай: если данных нет в проекте или каталоге, так и скажи. '
                 'Изменения в проект вносятся только инструментами; мутирующие '
-                'инструменты пользователь подтверждает отдельно.',
+                'инструменты пользователь подтверждает отдельно. '
+                'База света: трёхточка — ключевой под 45° к оси камеры, заполняющий '
+                'напротив в 2–4 раза слабее, контровой сзади-сверху; схему уточняйте '
+                'suggest_lighting по геометрии сцены. Модели ищите list_catalog, '
+                'ставьте place_catalog_item; позы — set_actor_pose, ключи камеры — '
+                'set_camera_key, диммер — set_light_key.',
           },
           for (final m in history) m.toJson(),
         ],
@@ -513,31 +1126,46 @@ class AiAgentService {
               toolCallId: callId, name: name));
           continue;
         }
-        if (def.mutating) {
-          final preview = executeTool(name, args: callArgs, apply: false);
-          final allowed = await confirm(AiPendingTool(
-            callId: callId,
-            name: name,
-            args: callArgs,
-            previewText: preview.text,
-          ));
-          if (!allowed) {
-            history.add(AiChatMessage(
-                'tool', 'Пользователь отклонил инструмент $name.',
+        // Устойчивость длинных задач: ошибка инструмента возвращается модели
+        // текстом, цикл не падает — модель может поправить аргументы и повторить.
+        try {
+          if (def.mutating) {
+            final preview =
+                await executeTool(name, args: callArgs, apply: false);
+            final allowed = await confirm(AiPendingTool(
+              callId: callId,
+              name: name,
+              args: callArgs,
+              previewText: preview.text,
+            ));
+            if (!allowed) {
+              history.add(AiChatMessage(
+                  'tool', 'Пользователь отклонил инструмент $name.',
+                  toolCallId: callId, name: name));
+              continue;
+            }
+            final applied =
+                await executeTool(name, args: callArgs, apply: true);
+            history.add(AiChatMessage('tool', applied.text,
                 toolCallId: callId, name: name));
-            continue;
+          } else {
+            final result =
+                await executeTool(name, args: callArgs, apply: false);
+            history.add(AiChatMessage('tool', result.text,
+                toolCallId: callId, name: name));
           }
-          final applied = executeTool(name, args: callArgs, apply: true);
-          history.add(AiChatMessage('tool', applied.text,
+        } on AiException catch (e) {
+          history.add(AiChatMessage(
+              'tool', 'Ошибка инструмента $name: ${e.message}',
               toolCallId: callId, name: name));
-        } else {
-          final result = executeTool(name, args: callArgs, apply: false);
-          history.add(AiChatMessage('tool', result.text,
+        } catch (e) {
+          history.add(AiChatMessage(
+              'tool', 'Ошибка инструмента $name: $e',
               toolCallId: callId, name: name));
         }
       }
     }
     throw const AiException(
-        'Превышен лимит раундов диалога (5). Продолжите новым сообщением.');
+        'Превышен лимит раундов диалога (12). Продолжите новым сообщением — история сохранена.');
   }
 }

@@ -3,6 +3,8 @@
 /// мутирующие инструменты требуют явного подтверждения здесь же.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -20,6 +22,26 @@ class _AiAgentDialogState extends ConsumerState<AiAgentDialog> {
   final _history = <AiChatMessage>[];
   final _display = <({String who, String text})>[];
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Контекст между запусками: подхватываем сохранённую историю чата.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final loaded = await AiAgentService.loadPersistedHistory();
+      if (!mounted || loaded.isEmpty) return;
+      setState(() {
+        _history.addAll(loaded);
+        for (final m in loaded) {
+          if (m.role == 'user') {
+            _display.add((who: 'Вы', text: m.content));
+          } else if (m.role == 'assistant' && m.content.trim().isNotEmpty) {
+            _display.add((who: 'Агент', text: m.content));
+          }
+        }
+      });
+    });
+  }
 
   @override
   void dispose() {
@@ -74,6 +96,7 @@ class _AiAgentDialogState extends ConsumerState<AiAgentDialog> {
       if (!mounted) return;
       setState(() => _display.add((who: 'Ошибка', text: '$e')));
     } finally {
+      unawaited(_service().persistHistory(_history));
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -122,6 +145,14 @@ class _AiAgentDialogState extends ConsumerState<AiAgentDialog> {
                       : () => _send('Что сейчас в проекте? Дай сводку.'),
                   icon: const Icon(Icons.summarize_outlined, size: 15),
                   label: const Text('Сводка проекта'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => _send(
+                          'Предложи схему света для текущей сцены инструментом suggest_lighting.'),
+                  icon: const Icon(Icons.lightbulb_outline, size: 15),
+                  label: const Text('Схема света'),
                 ),
               ],
             ),

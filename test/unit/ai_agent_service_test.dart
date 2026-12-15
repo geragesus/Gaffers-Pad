@@ -6,7 +6,13 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gaffers_pad/models/geometry/point.dart';
+import 'package:gaffers_pad/models/geometry/point3d.dart';
 import 'package:gaffers_pad/models/project/script_scene.dart';
+import 'package:gaffers_pad/models/scene_objects/actor.dart';
+import 'package:gaffers_pad/models/scene_objects/fixture.dart';
+import 'package:gaffers_pad/models/scene_objects/photometric_data.dart';
+import 'package:gaffers_pad/services/scene_controller.dart';
 import 'package:gaffers_pad/services/ai_agent_service.dart';
 import 'package:gaffers_pad/services/shot_controller.dart';
 
@@ -127,14 +133,97 @@ void main() {
     expect(c.read(shotControllerProvider).characterCards, hasLength(1));
   });
 
-  test('read-only инструменты выполняются напрямую', () {
+  test('read-only инструменты выполняются напрямую', () async {
     final svc = service(_FakeTransport(const []));
-    final summary = svc.executeTool('get_project_summary', apply: false);
+    final summary =
+        await svc.executeTool('get_project_summary', apply: false);
     expect(summary.text, contains('Сцен: 1'));
     expect(summary.applied, isFalse);
 
-    expect(() => svc.executeTool('нет_такого', apply: false),
+    expect(() async => await svc.executeTool('нет_такого', apply: false),
         throwsA(isA<AiException>()));
+  });
+
+  test('новые инструменты: поза актёра, ключ света, схема света', () async {
+    final svc = service(_FakeTransport(const []));
+    final sceneNotifier = c.read(sceneControllerProvider.notifier);
+    // Актёр и прибор в живой сцене.
+    sceneNotifier.update((s) => s.copyWith(
+          actors: [
+            ...s.actors,
+            const Actor(
+                id: 'ax1',
+                name: 'Тест',
+                position: Point(1, 1),
+                height: 1.75),
+          ],
+          fixtures: [
+            ...s.fixtures,
+            const Fixture(
+              id: 'fx1',
+              model: 'LED',
+              position: Point3D(0, 0, 2),
+              photometricData: PhotometricData(
+                  lumens: 1000,
+                  beamAngle: 45,
+                  fieldAngle: 80,
+                  colorTemperature: 3200),
+            ),
+          ],
+        ));
+    ctrl.addShotAtTime(0);
+    final shotId = c.read(shotControllerProvider).currentShot!.id;
+
+    // Поза по пресету: dry-run ничего не меняет, apply создаёт блоки рук.
+    final posePreview = await svc.executeTool('set_actor_pose', args: {
+      'actorId': 'ax1',
+      'preset': 'point',
+    }, apply: false);
+    expect(posePreview.text, contains('поза'));
+    expect(c.read(sceneControllerProvider).bodyBlocks, isEmpty);
+
+    final poseApplied = await svc.executeTool('set_actor_pose', args: {
+      'actorId': 'ax1',
+      'preset': 'point',
+    }, apply: true);
+    expect(poseApplied.applied, isTrue);
+    expect(
+        c
+            .read(sceneControllerProvider)
+            .bodyBlocks
+            .where((b) => b.actorId == 'ax1')
+            .length,
+        greaterThanOrEqualTo(1));
+
+    // Ключ света: dry-run, затем apply — ключ в кадре.
+    final keyPreview = await svc.executeTool('set_light_key', args: {
+      'fixtureId': 'fx1',
+      'time': 1.5,
+      'power': 0.6,
+      'cct': 4500,
+    }, apply: false);
+    expect(keyPreview.text, contains('60%'));
+    final keyApplied = await svc.executeTool('set_light_key', args: {
+      'fixtureId': 'fx1',
+      'time': 1.5,
+      'power': 0.6,
+      'cct': 4500,
+    }, apply: true);
+    expect(keyApplied.applied, isTrue);
+    final keys = c
+        .read(shotControllerProvider)
+        .scenes
+        .expand((s) => s.shots)
+        .where((s) => s.id == shotId)
+        .first
+        .lightKeys;
+    expect(keys.single.power, 0.6);
+    expect(keys.single.colorTemperature, 4500);
+
+    // Схема света: координаты вычислены по геометрии.
+    final suggest = await svc.executeTool('suggest_lighting', apply: false);
+    expect(suggest.text, contains('Ключевой'));
+    expect(suggest.text, contains('Заполняющий'));
   });
 
   test('resolve: OPENROUTER_API_KEY даёт пресет Muse Spark 1.1', () {
