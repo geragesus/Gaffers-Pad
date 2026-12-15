@@ -1,0 +1,26 @@
+{
+ "stem": "14_baby_stand",
+ "name": "Baby-стойка стальная (3 секции)",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  773.8,
+  674.4,
+  2590.0
+ ],
+ "weightKg": 7.5,
+ "minHeightMm": 1050,
+ "maxHeightMm": 2590,
+ "loadKg": 12,
+ "mount": "baby receiver 5/8\"",
+ "glb": "models/catalog/14_baby_stand.glb",
+ "preview": "previews/14_baby_stand.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

@@ -1,0 +1,26 @@
+{
+ "stem": "22_aputure_300d",
+ "name": "Aputure 300d II (COB-монолайт)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 350,
+ "lumens": 30000,
+ "cctK": 5600,
+ "cri": "≥96",
+ "beamAngleDeg": 55,
+ "sizeMm": [
+  384.0,
+  573.0,
+  864.0
+ ],
+ "weightKg": 9.5,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke), Bowens, выносной блок управления на вилке",
+ "glb": "models/catalog/22_aputure_300d.glb",
+ "preview": "previews/22_aputure_300d.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

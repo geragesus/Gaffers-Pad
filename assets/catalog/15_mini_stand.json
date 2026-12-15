@@ -1,0 +1,26 @@
+{
+ "stem": "15_mini_stand",
+ "name": "Настольная мини-стойка (table stand)",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  402.0,
+  350.0,
+  380.0
+ ],
+ "weightKg": 0.6,
+ "minHeightMm": 180,
+ "maxHeightMm": 380,
+ "loadKg": 2,
+ "mount": "stud 5/8\" (12 mm)",
+ "glb": "models/catalog/15_mini_stand.glb",
+ "preview": "previews/15_mini_stand.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

@@ -1,0 +1,26 @@
+{
+ "stem": "06_reflector_bowl",
+ "name": "Чашка-рефлектор (reflector bowl) Ø384 мм",
+ "category": "fixtures",
+ "type": "modifier",
+ "manufacturer": null,
+ "model": null,
+ "powerW": "для открытых приборов 650–1000 Вт",
+ "lumens": null,
+ "cctK": "3200 (галоген)",
+ "cri": 100,
+ "beamAngleDeg": 60,
+ "sizeMm": [
+  384.0,
+  459.0,
+  387.0
+ ],
+ "weightKg": 1.1,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "кронштейн + шпилька 5/8\", вороток",
+ "glb": "models/catalog/06_reflector_bowl.glb",
+ "preview": "previews/06_reflector_bowl.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

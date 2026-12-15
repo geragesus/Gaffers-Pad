@@ -1,0 +1,26 @@
+{
+ "stem": "42_par_can",
+ "name": "PAR-can 64 (театральный прожектор-банка)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 1000,
+ "lumens": 20000,
+ "cctK": 3200,
+ "cri": "≥90",
+ "beamAngleDeg": 50,
+ "sizeMm": [
+  336.0,
+  390.0,
+  528.0
+ ],
+ "weightKg": 4.5,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка + струбцина на трубу",
+ "glb": "models/catalog/42_par_can.glb",
+ "preview": "previews/42_par_can.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

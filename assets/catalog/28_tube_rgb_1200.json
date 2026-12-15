@@ -1,0 +1,26 @@
+{
+ "stem": "28_tube_rgb_1200",
+ "name": "RGB-трубка 1200 мм (PavoTube / INFINIBAR class)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 56,
+ "lumens": 4500,
+ "cctK": "2700–6500 + RGB",
+ "cri": "≥96",
+ "beamAngleDeg": 180,
+ "sizeMm": [
+  1346.0,
+  72.0,
+  99.0
+ ],
+ "weightKg": 1.2,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "торцевые колпачки, ремни-стяжки",
+ "glb": "models/catalog/28_tube_rgb_1200.glb",
+ "preview": "previews/28_tube_rgb_1200.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

@@ -1,0 +1,26 @@
+{
+ "stem": "24_arriskypanel_s60",
+ "name": "ARRI SkyPanel S60-C (LED-панель)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 220,
+ "lumens": 14000,
+ "cctK": "2700–6500 + RGB",
+ "cri": "≥95 / TLCI ≥90",
+ "beamAngleDeg": 110,
+ "sizeMm": [
+  838.0,
+  121.0,
+  641.0
+ ],
+ "weightKg": 13,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke), junior stud 28 мм",
+ "glb": "models/catalog/24_arriskypanel_s60.glb",
+ "preview": "previews/24_arriskypanel_s60.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

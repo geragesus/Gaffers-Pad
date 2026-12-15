@@ -1,0 +1,26 @@
+{
+ "stem": "27_amaran_f22c_mat",
+ "name": "Amaran F22c (гибкий LED-мат)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 200,
+ "lumens": 18000,
+ "cctK": "2700–6500 + RGB",
+ "cri": "≥95",
+ "beamAngleDeg": 120,
+ "sizeMm": [
+  1200.0,
+  54.0,
+  680.5
+ ],
+ "weightKg": 3.5,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "люверсы по углам, петли подвеса сверху",
+ "glb": "models/catalog/27_amaran_f22c_mat.glb",
+ "preview": "previews/27_amaran_f22c_mat.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

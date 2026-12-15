@@ -1,0 +1,26 @@
+{
+ "stem": "43_octa_softbox",
+ "name": "Окта-софтбокс Ø1240 (круглая)",
+ "category": "fixtures",
+ "type": "modifier",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": 70,
+ "sizeMm": [
+  1264.0,
+  595.0,
+  1264.0
+ ],
+ "weightKg": 3.2,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "Bowens (speedring Ø185)",
+ "glb": "models/catalog/43_octa_softbox.glb",
+ "preview": "previews/43_octa_softbox.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

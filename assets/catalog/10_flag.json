@@ -1,0 +1,26 @@
+{
+ "stem": "10_flag",
+ "name": "Флаг (flag / cutter) 600×450 мм на руке",
+ "category": "modifiers",
+ "type": "grip",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1182.0,
+  64.0,
+  450.0
+ ],
+ "weightKg": 1.8,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "grip-рука Ø13 мм с knuckle-головой и воротком",
+ "glb": "models/catalog/10_flag.glb",
+ "preview": "previews/10_flag.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

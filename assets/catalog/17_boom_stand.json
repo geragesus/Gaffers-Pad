@@ -1,0 +1,26 @@
+{
+ "stem": "17_boom_stand",
+ "name": "Стойка-журавль (boom stand) с противовесами",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1062.6,
+  2560.0,
+  3220.0
+ ],
+ "weightKg": 34,
+ "minHeightMm": 1400,
+ "maxHeightMm": 3218,
+ "loadKg": 25,
+ "mount": "baby pin 5/8\" на конце стрелы",
+ "glb": "models/catalog/17_boom_stand.glb",
+ "preview": "previews/17_boom_stand.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

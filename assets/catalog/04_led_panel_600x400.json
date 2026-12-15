@@ -1,0 +1,26 @@
+{
+ "stem": "04_led_panel_600x400",
+ "name": "LED-панель 600×400 мм на вилке",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 100,
+ "lumens": 8000,
+ "cctK": "3200–5600 (bi-color)",
+ "cri": "≥95",
+ "beamAngleDeg": 60,
+ "sizeMm": [
+  734.0,
+  104.0,
+  594.0
+ ],
+ "weightKg": 4.8,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke), крепление 5/8\"/28 мм",
+ "glb": "models/catalog/04_led_panel_600x400.glb",
+ "preview": "previews/04_led_panel_600x400.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

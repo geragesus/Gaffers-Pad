@@ -1,0 +1,26 @@
+{
+ "stem": "21_amaran_cob60",
+ "name": "Amaran COB 60d (компактный COB-монолайт)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 65,
+ "lumens": 8000,
+ "cctK": 5600,
+ "cri": "≥96",
+ "beamAngleDeg": 45,
+ "sizeMm": [
+  304.0,
+  403.0,
+  442.0
+ ],
+ "weightKg": 1.4,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke) + stud 5/8\"",
+ "glb": "models/catalog/21_amaran_cob60.glb",
+ "preview": "previews/21_amaran_cob60.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

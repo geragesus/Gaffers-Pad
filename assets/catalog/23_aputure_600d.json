@@ -1,0 +1,26 @@
+{
+ "stem": "23_aputure_600d",
+ "name": "Aputure 600d Pro (COB-монолайт)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 720,
+ "lumens": 65000,
+ "cctK": 5600,
+ "cri": "≥96",
+ "beamAngleDeg": 55,
+ "sizeMm": [
+  452.0,
+  688.0,
+  1025.0
+ ],
+ "weightKg": 15,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke), Bowens, блок управления на колёсах",
+ "glb": "models/catalog/23_aputure_600d.glb",
+ "preview": "previews/23_aputure_600d.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

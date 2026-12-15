@@ -1,0 +1,26 @@
+{
+ "stem": "31_strobe_b10",
+ "name": "Студийная вспышка-моноблок (B10 class)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": "250 Дж (вспышка) + LED 20 Вт",
+ "lumens": null,
+ "cctK": 5600,
+ "cri": "≥96 (LED)",
+ "beamAngleDeg": 70,
+ "sizeMm": [
+  231.0,
+  470.0,
+  268.0
+ ],
+ "weightKg": 4.5,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "кронштейн + stud 5/8\"",
+ "glb": "models/catalog/31_strobe_b10.glb",
+ "preview": "previews/31_strobe_b10.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

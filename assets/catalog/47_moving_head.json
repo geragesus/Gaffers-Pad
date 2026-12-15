@@ -1,0 +1,26 @@
+{
+ "stem": "47_moving_head",
+ "name": "Вращающаяся голова (moving head spot)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 600,
+ "lumens": 30000,
+ "cctK": 7500,
+ "cri": "≥90",
+ "beamAngleDeg": 18,
+ "sizeMm": [
+  398.0,
+  469.0,
+  665.0
+ ],
+ "weightKg": 22,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "напольное основание / подвес, pan ±270°, tilt ±135°",
+ "glb": "models/catalog/47_moving_head.glb",
+ "preview": "previews/47_moving_head.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

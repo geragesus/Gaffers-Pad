@@ -1,0 +1,26 @@
+{
+ "stem": "18_rolling_stand",
+ "name": "Стойка на колёсах (rolling / caster stand)",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1082.2,
+  949.5,
+  3030.0
+ ],
+ "weightKg": 28,
+ "minHeightMm": 1600,
+ "maxHeightMm": 3030,
+ "loadKg": 60,
+ "mount": "junior receiver 1-1/8\"",
+ "glb": "models/catalog/18_rolling_stand.glb",
+ "preview": "previews/18_rolling_stand.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

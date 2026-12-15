@@ -1,0 +1,26 @@
+{
+ "stem": "02_cstand",
+ "name": "C-стойка (century stand) с grip-головой и рукой",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  861.3,
+  1493.0,
+  3415.0
+ ],
+ "weightKg": 13,
+ "minHeightMm": 1900,
+ "maxHeightMm": 3300,
+ "loadKg": 10,
+ "mount": "baby pin 5/8\" (16 mm) на конце руки; grip head 2-1/2\" knuckle",
+ "glb": "models/catalog/02_cstand.glb",
+ "preview": "previews/02_cstand.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

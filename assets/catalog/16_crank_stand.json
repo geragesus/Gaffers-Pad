@@ -1,0 +1,26 @@
+{
+ "stem": "16_crank_stand",
+ "name": "Стойка с лебёдкой (crank-up / winch stand)",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1099.2,
+  960.0,
+  3080.0
+ ],
+ "weightKg": 38,
+ "minHeightMm": 1500,
+ "maxHeightMm": 3080,
+ "loadKg": 150,
+ "mount": "junior receiver 1-1/8\" на верхней пластине",
+ "glb": "models/catalog/16_crank_stand.glb",
+ "preview": "previews/16_crank_stand.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

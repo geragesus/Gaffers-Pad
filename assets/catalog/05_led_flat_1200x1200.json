@@ -1,0 +1,26 @@
+{
+ "stem": "05_led_flat_1200x1200",
+ "name": "Плоский LED-свет 1200×1200 мм («плоскота»)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 240,
+ "lumens": 27000,
+ "cctK": "3200–5600 (bi-color)",
+ "cri": "≥95",
+ "beamAngleDeg": 90,
+ "sizeMm": [
+  1392.0,
+  82.0,
+  1259.0
+ ],
+ "weightKg": 16,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke), крепление 28 мм",
+ "glb": "models/catalog/05_led_flat_1200x1200.glb",
+ "preview": "previews/05_led_flat_1200x1200.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

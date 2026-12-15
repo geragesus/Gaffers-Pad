@@ -1,0 +1,26 @@
+{
+ "stem": "45_lantern",
+ "name": "Сферический фонарь (lantern ball) Ø620",
+ "category": "fixtures",
+ "type": "modifier",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": 360,
+ "sizeMm": [
+  620.0,
+  620.0,
+  942.0
+ ],
+ "weightKg": 1.8,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "подвес за проушину сверху",
+ "glb": "models/catalog/45_lantern.glb",
+ "preview": "previews/45_lantern.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

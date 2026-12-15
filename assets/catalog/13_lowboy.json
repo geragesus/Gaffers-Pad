@@ -1,0 +1,26 @@
+{
+ "stem": "13_lowboy",
+ "name": "Низкая стойка Lowboy (Hollywood lowboy)",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1127.9,
+  984.0,
+  1010.0
+ ],
+ "weightKg": 19,
+ "minHeightMm": 620,
+ "maxHeightMm": 1010,
+ "loadKg": 45,
+ "mount": "junior receiver 1-1/8\"",
+ "glb": "models/catalog/13_lowboy.glb",
+ "preview": "previews/13_lowboy.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

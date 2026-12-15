@@ -1,0 +1,26 @@
+{
+ "stem": "25_arri_m18",
+ "name": "ARRI M18 (HMI Fresnel)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 1800,
+ "lumens": 92000,
+ "cctK": 5600,
+ "cri": "≥90",
+ "beamAngleDeg": "19–59 (фокус)",
+ "sizeMm": [
+  735.0,
+  797.9,
+  867.5
+ ],
+ "weightKg": 28,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke), junior 1-1/8\"",
+ "glb": "models/catalog/25_arri_m18.glb",
+ "preview": "previews/25_arri_m18.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

@@ -1,0 +1,26 @@
+{
+ "stem": "30_aputure_mc_mini",
+ "name": "Aputure MC (мини RGB-свет)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 12,
+ "lumens": 700,
+ "cctK": "3200–6500 + RGB",
+ "cri": "≥96",
+ "beamAngleDeg": 90,
+ "sizeMm": [
+  112.0,
+  64.5,
+  66.0
+ ],
+ "weightKg": 0.25,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "магнитная задняя пластина, настольный",
+ "glb": "models/catalog/30_aputure_mc_mini.glb",
+ "preview": "previews/30_aputure_mc_mini.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

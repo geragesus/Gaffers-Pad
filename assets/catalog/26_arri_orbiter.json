@@ -1,0 +1,26 @@
+{
+ "stem": "26_arri_orbiter",
+ "name": "ARRI Orbiter (LED с сменной оптикой)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 400,
+ "lumens": 25000,
+ "cctK": "2700–6500",
+ "cri": "≥95",
+ "beamAngleDeg": 35,
+ "sizeMm": [
+  508.0,
+  497.0,
+  781.0
+ ],
+ "weightKg": 16,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke), junior stud 28 мм",
+ "glb": "models/catalog/26_arri_orbiter.glb",
+ "preview": "previews/26_arri_orbiter.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

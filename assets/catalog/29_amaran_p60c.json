@@ -1,0 +1,26 @@
+{
+ "stem": "29_amaran_p60c",
+ "name": "Amaran P60c (RGB LED-панель)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 78,
+ "lumens": 6000,
+ "cctK": "2700–6500 + RGB",
+ "cri": "≥95",
+ "beamAngleDeg": 100,
+ "sizeMm": [
+  730.0,
+  248.9,
+  662.0
+ ],
+ "weightKg": 4.2,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke), шторки",
+ "glb": "models/catalog/29_amaran_p60c.glb",
+ "preview": "previews/29_amaran_p60c.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

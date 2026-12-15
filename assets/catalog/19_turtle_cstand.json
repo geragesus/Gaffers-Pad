@@ -1,0 +1,26 @@
+{
+ "stem": "19_turtle_cstand",
+ "name": "C-стойка с turtle-базой (низкие плоские ноги)",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  915.4,
+  1280.0,
+  2896.0
+ ],
+ "weightKg": 12,
+ "minHeightMm": 1500,
+ "maxHeightMm": 2896,
+ "loadKg": 10,
+ "mount": "baby pin 5/8\"; grip head 2-1/2\"",
+ "glb": "models/catalog/19_turtle_cstand.glb",
+ "preview": "previews/19_turtle_cstand.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

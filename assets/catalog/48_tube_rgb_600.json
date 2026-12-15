@@ -1,0 +1,26 @@
+{
+ "stem": "48_tube_rgb_600",
+ "name": "RGB-трубка 600 мм (короткая)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 30,
+ "lumens": 2500,
+ "cctK": "2700–6500 + RGB",
+ "cri": "≥96",
+ "beamAngleDeg": 180,
+ "sizeMm": [
+  730.0,
+  66.0,
+  90.0
+ ],
+ "weightKg": 0.7,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "торцевые колпачки, ремни",
+ "glb": "models/catalog/48_tube_rgb_600.glb",
+ "preview": "previews/48_tube_rgb_600.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

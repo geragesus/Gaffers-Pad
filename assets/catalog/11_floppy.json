@@ -1,0 +1,26 @@
+{
+ "stem": "11_floppy",
+ "name": "Флопарь (floppy) 600×450 + откидной лоскут 600×300 мм",
+ "category": "modifiers",
+ "type": "grip",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1042.0,
+  224.2,
+  697.1
+ ],
+ "weightKg": 2.3,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "grip-рука с knuckle-головой; лоскут на петлях, угол floppy_deg",
+ "glb": "models/catalog/11_floppy.glb",
+ "preview": "previews/11_floppy.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -45,9 +46,34 @@ class View3dServer {
       await file.writeAsBytes(data.buffer.asUint8List(), flush: true);
     }
 
+    // Модели каталога пака (Фаза 3): список — из assets/catalog/index.json;
+    // отсутствие индекса/файлов сервер не роняет (каталог опционален).
+    try {
+      final indexJson =
+          await rootBundle.loadString('assets/catalog/index.json');
+      final stems =
+          ((jsonDecode(indexJson) as Map<String, dynamic>)['stems'] as List? ??
+                  [])
+              .cast<String>();
+      for (final stem in stems) {
+        final rel = 'models/catalog/$stem.glb';
+        final data = await rootBundle.load('assets/web3d/$rel');
+        final file = File('${dir.path}\\$rel');
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(data.buffer.asUint8List(), flush: true);
+      }
+    } catch (_) {
+      // Каталог необязателен: без него 3D работает на процедурных моделях.
+    }
+
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((req) async {
       try {
+        if (req.uri.pathSegments.contains('..')) {
+          req.response.statusCode = HttpStatus.notFound;
+          await req.response.close();
+          return;
+        }
         final rel = req.uri.pathSegments.isEmpty
             ? 'index.html'
             : req.uri.pathSegments.join('/');

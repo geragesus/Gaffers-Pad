@@ -1,0 +1,26 @@
+{
+ "stem": "12_combo_stand",
+ "name": "Combo-стойка (junior combo stand) стальная",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1021.8,
+  891.2,
+  3690.0
+ ],
+ "weightKg": 21,
+ "minHeightMm": 1750,
+ "maxHeightMm": 3690,
+ "loadKg": 35,
+ "mount": "junior receiver 1-1/8\" (28 mm)",
+ "glb": "models/catalog/12_combo_stand.glb",
+ "preview": "previews/12_combo_stand.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

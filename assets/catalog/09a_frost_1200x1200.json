@@ -1,0 +1,26 @@
+{
+ "stem": "09a_frost_1200x1200",
+ "name": "Фрострам (frost frame) — рама с рассеивающей тканью",
+ "category": "modifiers",
+ "type": "grip",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  1200.0,
+  56.0,
+  1268.0
+ ],
+ "weightKg": "~3–5 (по размеру)",
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "угловые карманы (corner pockets) под стойку/руку, ручка сверху",
+ "glb": "models/catalog/09a_frost_1200x1200.glb",
+ "preview": "previews/09a_frost_1200x1200.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

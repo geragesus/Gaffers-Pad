@@ -1,0 +1,26 @@
+{
+ "stem": "01_tripod_stand",
+ "name": "Стойка тренога телескопическая (light stand)",
+ "category": "stands",
+ "type": "stand",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": null,
+ "sizeMm": [
+  840.7,
+  731.7,
+  2958.0
+ ],
+ "weightKg": 4.2,
+ "minHeightMm": 1100,
+ "maxHeightMm": 2958,
+ "loadKg": 8,
+ "mount": "5/8\" (16 mm) stud",
+ "glb": "models/catalog/01_tripod_stand.glb",
+ "preview": "previews/01_tripod_stand.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

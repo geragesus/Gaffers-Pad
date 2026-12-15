@@ -1,0 +1,26 @@
+{
+ "stem": "03_fresnel",
+ "name": "Прожектор Fresnel 2K с шторками (barn doors)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 2000,
+ "lumens": 22000,
+ "cctK": 3200,
+ "cri": 100,
+ "beamAngleDeg": "18–55 (фокус)",
+ "sizeMm": [
+  554.5,
+  589.5,
+  592.2
+ ],
+ "weightKg": 14.5,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "junior 1-1/8\" (28 mm) + вилка (yoke), наклон ±90°",
+ "glb": "models/catalog/03_fresnel.glb",
+ "preview": "previews/03_fresnel.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

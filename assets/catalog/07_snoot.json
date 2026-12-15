@@ -1,0 +1,26 @@
+{
+ "stem": "07_snoot",
+ "name": "Тубус (snoot) конический",
+ "category": "fixtures",
+ "type": "modifier",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": 25,
+ "sizeMm": [
+  274.5,
+  312.0,
+  215.0
+ ],
+ "weightKg": 0.6,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "кольцо Ø215 мм на прибор, винт-фиксатор",
+ "glb": "models/catalog/07_snoot.glb",
+ "preview": "previews/07_snoot.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

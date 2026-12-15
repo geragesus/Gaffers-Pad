@@ -1,0 +1,26 @@
+{
+ "stem": "41_profile_spot",
+ "name": "Профильный прожектор (ellipsoidal spot)",
+ "category": "fixtures",
+ "type": "fixture",
+ "manufacturer": null,
+ "model": null,
+ "powerW": 750,
+ "lumens": 16000,
+ "cctK": 3200,
+ "cri": "≥90",
+ "beamAngleDeg": "25–50 (зум)",
+ "sizeMm": [
+  364.0,
+  584.0,
+  556.0
+ ],
+ "weightKg": 10,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "вилка (yoke)",
+ "glb": "models/catalog/41_profile_spot.glb",
+ "preview": "previews/41_profile_spot.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}

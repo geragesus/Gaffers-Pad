@@ -1,0 +1,26 @@
+{
+ "stem": "08_softbox_800x600",
+ "name": "Софтбокс 800×600 мм (softbox)",
+ "category": "fixtures",
+ "type": "modifier",
+ "manufacturer": null,
+ "model": null,
+ "powerW": null,
+ "lumens": null,
+ "cctK": null,
+ "cri": null,
+ "beamAngleDeg": 70,
+ "sizeMm": [
+  800.0,
+  516.0,
+  679.0
+ ],
+ "weightKg": 2.4,
+ "minHeightMm": null,
+ "maxHeightMm": null,
+ "loadKg": null,
+ "mount": "Bowens (speedring Ø185 мм), наклонный кронштейн с воротком",
+ "glb": "models/catalog/08_softbox_800x600.glb",
+ "preview": "previews/08_softbox_800x600.png",
+ "sourceNote": "STL fallback (Blender 4.2); rigged path needs Blender 5.x"
+}
