@@ -64,7 +64,11 @@ def main() -> int:
         category, target = category_for(spec.get("type"))
         glb = os.path.join(GLB_OUT, f"{stem}.glb")
         blend = os.path.join(PACK, "rigged", f"{stem}.blend")
-        if True:  # всегда пересоздаём: первая версия децимации ломала рендер
+        # Возобновляемость: уже сконвертированные в этом прогоне пропускаем
+        # (manifest.sourceNote помечается в конце обработки каждой модели).
+        _mpath = os.path.join(CATALOG_OUT, f"{stem}.json")
+        _done = os.path.exists(glb) and os.path.exists(_mpath) and "rigged blend" in open(_mpath, encoding="utf-8").read()
+        if not _done:
             r = subprocess.run(
                 [BLENDER, "--background", "--python", CONVERTER, "--", blend, glb, str(target)],
                 capture_output=True,
