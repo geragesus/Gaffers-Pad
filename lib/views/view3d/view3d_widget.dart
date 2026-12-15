@@ -363,16 +363,14 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   /// Старт/стоп призрачного размещения в JS (R7).
   void _sendBeginPlace(PlaceFurnitureRequest req) {
     if (!_ready) return;
-    _controller
-        .executeScript(
+    _exec(
             'window.__gaffer3d && window.__gaffer3d.beginPlaceFurniture(${jsonEncode(req.toJson())});')
         .catchError((_) {});
   }
 
   void _sendCancelPlace() {
     if (!_ready) return;
-    _controller
-        .executeScript(
+    _exec(
             'window.__gaffer3d && window.__gaffer3d.cancelPlaceFurniture();')
         .catchError((_) {});
   }
@@ -548,8 +546,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       };
     }
     if (poses.isEmpty) return;
-    _controller
-        .executeScript(
+    _exec(
             'window.__gaffer3d && window.__gaffer3d.setActorPoses(${jsonEncode(poses)});')
         .catchError((_) {});
   }
@@ -770,10 +767,23 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   /// тяжёлая GLB-модель) не должен ронять изолят необработанной ошибкой
   /// канала — иначе приложение умирает целиком (диагностика 2026-12-15).
   Future<dynamic> _exec(String js) {
-    return _controller
-        .executeScript(js)
+    return _controller.executeScript(js)
         .timeout(const Duration(seconds: 8))
         .catchError((_) => null);
+  }
+
+  Timer? _sendSceneTimer;
+  bool _sendSceneScheduled = false;
+
+  /// Коалесценция отправок сцены: бурст правок (драг ползунка, ввод) шлёт
+  /// один setScene за 40 мс вместо десятков полных пересборок в JS.
+  void _scheduleSendScene() {
+    if (_sendSceneScheduled) return;
+    _sendSceneScheduled = true;
+    _sendSceneTimer = Timer(const Duration(milliseconds: 40), () {
+      _sendSceneScheduled = false;
+      _sendScene();
+    });
   }
 
   Future<void> _sendScene() async {
@@ -812,8 +822,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     final payload = jsonEncode([
       for (final e in levels) {'id': e.id, 'power': e.power, 'cct': e.cct},
     ]);
-    _controller
-        .executeScript(
+    _exec(
             'window.__gaffer3d && window.__gaffer3d.setLightLevels($payload);')
         .catchError((_) {});
   }
@@ -835,14 +844,15 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     final completer = Completer<Uint8List?>();
     _pendingAnimaticFrame = completer;
     try {
+      // Досылаем сцену прямо перед захватом: гонка готовности страницы
+      // (ready-post раньше setScene) давала пустые кадры с одними осями.
+      await _sendScene();
       await _sendCameraView(
           shotOverride: shot, forceActive: true, timeOverride: time);
-      _controller
-          .executeScript(
+      _exec(
               'window.__gaffer3d.setFixturesVisible(${fixturesVisible ? 'true' : 'false'});')
           .catchError((_) {});
-      _controller
-          .executeScript('window.__gaffer3d.setPlaybackTime($time);')
+      _exec('window.__gaffer3d.setPlaybackTime($time);')
           .catchError((_) {});
       _sendActorPoses(time);
       _sendLightLevels(time);
@@ -919,6 +929,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
 
   @override
   void dispose() {
+    _sendSceneTimer?.cancel();
     _thumbTimer?.cancel();
     final pendingFrame = _pendingAnimaticFrame;
     if (pendingFrame != null && !pendingFrame.isCompleted) {
@@ -938,8 +949,8 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   @override
   Widget build(BuildContext context) {
     // Синхронизация Dart→JS при любом изменении сцены/выделения.
-    ref.listen(sceneControllerProvider, (_, __) => _sendScene());
-    ref.listen(selectionControllerProvider, (_, __) => _sendScene());
+    ref.listen(sceneControllerProvider, (_, __) => _scheduleSendScene());
+    ref.listen(selectionControllerProvider, (_, __) => _scheduleSendScene());
     // Призрачное размещение мебели (R7): запрос панели → JS и обратно.
     ref.listen(placeFurniture3DProvider, (_, next) {
       if (next != null) {
@@ -953,8 +964,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       if (!_ready || next.time == prev?.time) return;
       _sendActorPoses(next.time);
       _sendLightLevels(next.time);
-      _controller
-          .executeScript(
+      _exec(
               'window.__gaffer3d && window.__gaffer3d.setPlaybackTime(${next.time});')
           .catchError((_) {});
       // Монитор: вид через камеру кадра под ползунком (R4).
@@ -987,14 +997,12 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     // Запросы из Dart-клавиатуры (фокус не в WebView): выход и клавиши полёта.
     ref.listen(flyEnterRequestProvider, (prev, next) {
       if (prev == next) return;
-      _controller
-          .executeScript('window.__gaffer3d && window.__gaffer3d.enterFly();')
+      _exec('window.__gaffer3d && window.__gaffer3d.enterFly();')
           .catchError((_) {});
     });
     ref.listen(flyExitRequestProvider, (prev, next) {
       if (prev == next) return;
-      _controller
-          .executeScript('window.__gaffer3d && window.__gaffer3d.exitFly("dart");')
+      _exec('window.__gaffer3d && window.__gaffer3d.exitFly("dart");')
           .catchError((_) {});
     });
     ref.listen(flyKeyRequestProvider, (prev, next) {
@@ -1011,8 +1019,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       };
       if (!threeDSections.contains(next) &&
           ref.read(flyRuntimeProvider).active) {
-        _controller
-            .executeScript(
+        _exec(
                 'window.__gaffer3d && window.__gaffer3d.exitFly("section");')
             .catchError((_) {});
       }

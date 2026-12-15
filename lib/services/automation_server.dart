@@ -30,7 +30,11 @@ import 'scene_controller.dart';
 import 'script_assembly_service.dart';
 import 'script_import_service.dart';
 import 'shot_controller.dart';
+import 'package:uuid/uuid.dart';
+
+import 'setup_templates.dart' show buildTruss;
 import 'shot_thumbnail_store.dart';
+import 'undo_manager.dart';
 
 /// Граница для скриншотов автоматизации (вешается в MaterialApp.builder).
 final automationBoundaryKey = GlobalKey();
@@ -249,7 +253,9 @@ class AutomationServer {
             shot: shot,
             width: w,
             height: h,
-            fixturesVisible: true,
+            fixturesVisible: args['fixturesVisible'] != false,
+            overlayLabel: args['overlayLabel']?.toString(),
+            overlaySubtitle: args['overlaySubtitle']?.toString(),
           );
           if (bytes == null) {
             await Future<void>.delayed(const Duration(milliseconds: 700));
@@ -279,6 +285,30 @@ class AutomationServer {
             : null;
         final placedId = placeCatalogEntry(_ref, entry, at: at);
         return {'placed': entry.id, 'objectId': placedId, 'category': entry.category};
+      case 'buildTruss':
+        final scene0 = _ref.read(sceneControllerProvider);
+        _ref.read(undoManagerProvider.notifier).recordAction(scene0);
+        final result = buildTruss(
+          scene: scene0,
+          totalLengthM: (args['length'] as num?)?.toDouble() ?? 6,
+          heightM: (args['height'] as num?)?.toDouble() ?? 3,
+          x: (args['x'] as num?)?.toDouble() ?? 0,
+          y: (args['y'] as num?)?.toDouble() ?? 0,
+          newId: const Uuid().v4,
+          towerCatalogStem: '16_crank_stand',
+          clampCatalogStem: '57_truss_clamp_coupler',
+          beamStemsByMm: const {
+            2000: '50_truss_quad_2000',
+            1000: '49_truss_quad_1000',
+          },
+        );
+        _ref.read(sceneControllerProvider.notifier).setState(result.scene);
+        return {
+          'towers': result.towerCount,
+          'warnings': result.warnings,
+          'stands': result.scene.stands.length,
+          'furniture': result.scene.furniture.length,
+        };
       case 'aiChat':
         final text = args['text']?.toString() ?? '';
         final allowMutating = args['allowMutating'] == true;

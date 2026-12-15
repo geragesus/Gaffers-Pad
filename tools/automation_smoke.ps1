@@ -95,6 +95,7 @@ try {
         $ready3d = $st.ready3dCapture -eq $true
     }
     Check '3d capture ready' $ready3d
+    Start-Sleep -Seconds 3
     Call 'screenshot' @{ path = "$outDir\board3d.png" } | Out-Null
     if ($ready3d) {
         $frame = Call 'captureFrame' @{ shotId = $opened.currentShotId; time = 0.0; width = 320; height = 180; path = "$outDir\frame3d.png" }
@@ -114,6 +115,15 @@ try {
 
     $assembled = Call 'assembleCurrent' @{}
     Check 'assembleCurrent' ($assembled.ok -eq $true -and $assembled.newShots -ge 1) "newShots=$($assembled.newShots) error=$($assembled.error)"
+
+    # Ферма руками через автоматизацию: башни+балки+клампы на плане
+    Call 'setViewMode' @{ mode = 'plan' } | Out-Null
+    $truss = Call 'buildTruss' @{ x = 0.5; y = -1.2; height = 3.0; length = 6.0 }
+    Check 'buildTruss' ($truss.ok -eq $true -and $truss.towers -eq 4) "towers=$($truss.towers) stands=$($truss.stands) furniture=$($truss.furniture) error=$($truss.error)"
+    Call 'setSection' @{ section = 'board' } | Out-Null
+    Start-Sleep -Milliseconds 1200
+    Call 'screenshot' @{ path = "$outDir\truss-plan.png" } | Out-Null
+    Check 'screenshot truss plan' ((Test-Path "$outDir\truss-plan.png") -and (Get-Item "$outDir\truss-plan.png").Length -gt 10000)
 
     $pdf = Call 'exportDirectorPdf' @{ path = "$outDir\director-smoke.pdf" }
     Check 'exportDirectorPdf' ((Test-Path "$outDir\director-smoke.pdf") -and (Get-Item "$outDir\director-smoke.pdf").Length -gt 5000) "$($pdf.bytes) bytes, rows=$($pdf.rows) error=$($pdf.error)"
