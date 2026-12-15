@@ -22,6 +22,8 @@ import '../services/light_statement_service.dart';
 import '../services/animatic_service.dart';
 import 'dialogs/animatic_export_dialog.dart';
 import 'dialogs/shot_prompt_dialog.dart';
+import 'dialogs/ai_agent_dialog.dart';
+import 'dialogs/help_dialog.dart';
 import '../services/gel_service.dart';
 import '../services/calendar_exporter.dart';
 import '../services/dmx_patch_exporter.dart';
@@ -218,6 +220,9 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                       _openAnimaticDialog(context),
                                   onExportShotPrompt: () =>
                                       _openShotPromptDialog(context),
+                                  onOpenAiAgent: () =>
+                                      _openAiAgentDialog(context),
+                                  onOpenHelp: () => _openHelpDialog(context),
                                   onExportPlan: () => _printPlan(context),
                                   onExportTiled: () =>
                                       _printTiledPlan(context),
@@ -868,6 +873,20 @@ class _HomeViewState extends ConsumerState<HomeView> {
     await showDialog<void>(
       context: context,
       builder: (_) => ShotPromptDialog(initialShotId: shotId),
+    );
+  }
+
+  Future<void> _openAiAgentDialog(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => const AiAgentDialog(),
+    );
+  }
+
+  Future<void> _openHelpDialog(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => const HelpDialog(),
     );
   }
 
@@ -4535,12 +4554,16 @@ class _ExportSectionView extends StatelessWidget {
   final VoidCallback onExportLightStatement;
   final VoidCallback onExportAnimatic;
   final VoidCallback onExportShotPrompt;
+  final VoidCallback onOpenAiAgent;
+  final VoidCallback onOpenHelp;
 
   const _ExportSectionView({
     required this.onExportDirectorPdf,
     required this.onExportLightStatement,
     required this.onExportAnimatic,
     required this.onExportShotPrompt,
+    required this.onOpenAiAgent,
+    required this.onOpenHelp,
     required this.onExportPlan,
     required this.onExportTiled,
     required this.onExportDmx,
@@ -4597,6 +4620,8 @@ class _ExportSectionView extends StatelessWidget {
         row('Расписание съёмок (.ics)', 'Календарный файл.', onExportCalendar),
         row('Аниматик из камеры (MP4)', 'Клипы кадров из 3D: камера, движение актёров, свет по ключам. Нужен открытый 3D-вид в раскадровке.', onExportAnimatic),
         row('Промпт для нейросети (кадр)', 'Шаблонная сборка EN/RU из данных кадра + пакет референсов. Без ИИ.', onExportShotPrompt),
+        row('ИИ-агент', 'Чат с инструментами проекта (сводка, промпт, сборка сцены, карточки). Мутации — только с вашего подтверждения. Нужны ключи GP_LLM_* или локальный Strata.', onOpenAiAgent),
+        row('Справка и горячие клавиши', 'Клавиши, файлы проекта и честные ограничения приложения.', onOpenHelp),
         row('Анимация плана (MP4)', 'План сверху по маршрутам актёров (прежний экспортёр).', onExportAnimation),
         const SizedBox(height: 8),
         const Text(
