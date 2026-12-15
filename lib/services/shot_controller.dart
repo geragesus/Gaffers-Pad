@@ -10,6 +10,7 @@ import '../models/scene_objects/camera.dart';
 import '../models/scene_state.dart';
 import 'animation_engine.dart';
 import 'scene_controller.dart';
+import 'script_assembly_service.dart';
 import 'undo_manager.dart';
 
 /// Состояние структуры проекта (сцены и шоты).
@@ -389,6 +390,22 @@ class ShotController extends StateNotifier<ProjectStructure> {
     }
     state = state.copyWith(scenes: newScenes, scriptScenes: newScript);
     if (firstImportedId != null) switchToScene(firstImportedId);
+  }
+
+  /// Применение плана сборки сцены из сценария (Фаза 2, шаг 2.6):
+  /// сцена заменяется собранной, кадры дописываются в парную SceneItem —
+  /// всё одним шагом общей undo-истории. План строится
+  /// [planScriptAssembly] и показывается в предпросмотре до применения.
+  void applyScriptAssembly(String scriptSceneId, ScriptAssemblyPlan plan) {
+    if (plan.isEmpty) return;
+    final idx = state.scenes.indexWhere((s) => s.id == scriptSceneId);
+    if (idx < 0) return;
+    _recordBefore();
+    _ref.read(sceneControllerProvider.notifier).setState(plan.assembledScene);
+    final list = [...state.scenes];
+    list[idx] = list[idx]
+        .copyWith(shots: [...list[idx].shots, ...plan.newShots]);
+    state = state.copyWith(scenes: list);
   }
 
   // ── Шоты ──────────────────────────────────────────────────────────────────

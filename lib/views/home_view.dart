@@ -14,6 +14,7 @@ import '../models/scene_objects/wall.dart';
 import '../models/scene_objects/fixture.dart';
 import '../models/project/script_scene.dart';
 import '../services/script_import_service.dart';
+import '../services/script_assembly_service.dart';
 import '../services/calendar_exporter.dart';
 import '../services/dmx_patch_exporter.dart';
 import '../services/keyboard_shortcuts.dart';
@@ -3936,6 +3937,70 @@ class _ScriptSectionViewState extends ConsumerState<_ScriptSectionView> {
     }
   }
 
+  /// Сборка сцены из сценария с предпросмотром (Фаза 2, шаг 2.6):
+  /// план считается чистой функцией, проект меняется после подтверждения.
+  Future<void> _assembleFromScript() async {
+    final structure = ref.read(shotControllerProvider);
+    final script = structure.currentScriptScene;
+    if (script == null) return;
+    final paired =
+        structure.scenes.where((s) => s.id == script.id).firstOrNull;
+    if (paired == null) return;
+    final plan = planScriptAssembly(
+      script: script,
+      scene: ref.read(sceneControllerProvider),
+      pairedScene: paired,
+    );
+    if (!mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Собрать сцену из сценария'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (plan.isEmpty)
+              Text(script.blocks.isEmpty
+                  ? 'В сцене нет блоков для сборки.'
+                  : 'Новых блоков для сборки нет — всё уже собрано '
+                      '(пропущено: ${plan.skippedDuplicates}).')
+            else ...[
+              Text('Персонажей: +${plan.newCharacters.length}'),
+              Text('Актёров: +${plan.newActors.length}'),
+              Text('Реплик: +${plan.newReplicas.length}'),
+              Text('Маркеров: +${plan.newMarkers.length}'),
+              Text('Кадров: +${plan.newShots.length}'),
+              if (plan.skippedDuplicates > 0)
+                Text('Пропущено уже собранных блоков: '
+                    '${plan.skippedDuplicates}'),
+              const SizedBox(height: 10),
+              const Text(
+                  'Новые кадры появятся в этой сцене раскадровки. '
+                  'Отмена — одним Ctrl+Z.',
+                  style:
+                      TextStyle(fontSize: 12.5, color: Color(0xFF9E9E9E))),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('Отмена')),
+          ElevatedButton(
+              onPressed:
+                  plan.isEmpty ? null : () => Navigator.of(ctx).pop(true),
+              child: const Text('Собрать')),
+        ],
+      ),
+    );
+    if (confirmed == true && mounted) {
+      ref
+          .read(shotControllerProvider.notifier)
+          .applyScriptAssembly(script.id, plan);
+    }
+  }
+
   void _showImportError(String message) {
     showDialog<void>(
       context: context,
@@ -4079,6 +4144,13 @@ class _ScriptSectionViewState extends ConsumerState<_ScriptSectionView> {
           const SizedBox(height: 10),
           Row(
             children: [
+              OutlinedButton.icon(
+                onPressed: _assembleFromScript,
+                icon: const Icon(Icons.movie_outlined, size: 15),
+                label: const Text('Собрать сцену из сценария',
+                    style: TextStyle(fontSize: 12.5)),
+              ),
+              const SizedBox(width: 8),
               OutlinedButton.icon(
                 onPressed: _importScript,
                 icon: const Icon(Icons.file_upload_outlined, size: 15),
