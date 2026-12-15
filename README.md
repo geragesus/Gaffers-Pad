@@ -1,117 +1,73 @@
-# Gaffer's Pad - Professional Lighting Design Application
+# Gaffer's Pad — редактор схем освещения для препродакшна кино
 
-A professional desktop application for film and television lighting design, built with Flutter for Windows.
+Windows-приложение на Flutter: план локации, актёры и мизансцены, раскадровка
+с камерами, свет с фотометрией по кадрам, сценарий, экспорты для съёмочной группы
+и для видеонейросетей. Проект хранится в файле `.gpd` (JSON, версия формата 2.0;
+файлы 1.1 открываются с автоматической миграцией и бэкапом `.v1.1.bak.*`).
 
-## Features
+## Разделы приложения
 
-- **Sims-like Wall Editor**: Build accurate location plans with precise measurements
-- **Lighting Design**: Place fixtures from a comprehensive library with photometric accuracy
-- **AI Assistant**: Generate professional lighting schemes automatically
-- **Production Tools**: Export lighting reports, shot lists, and DMX patches
-- **Animation**: Plan camera and actor movements with timeline
-- **Production Schedule**: Manage equipment rentals and shooting days
+1. **Сценарий** — сцены и блоки (действие/реплика/ремарка) с ручной правкой;
+   импорт TXT/FDX/DOCX с предпросмотром; сборка сцены из сценария одним нажатием
+   (актёры, реплики на таймлайн, действия в кадры, карточки-черновики).
+2. **Локация** — план с сеткой, стенами и проёмами, мебель, шаблоны помещений,
+   конструктор локации Sims-like; фоновая картинка плана с калибровкой.
+3. **Персонажи** — карточки персонажей (записи сцены), внешность и цвета,
+   карточка для нейросети: описание, манера речи, референс-картинки.
+4. **Мизансцена** — маршруты актёров с паузами и позами, реплики с облачками,
+   ходьба/бег процедурные, таймлайн сцены.
+5. **Раскадровка** — кадры со снимками сцены, траектории камеры (точки, способы
+   съёмки), вход в кадр, миниатюры из 3D-камеры, покадровый таймлайн.
+6. **Сетапы** — шаблоны световых сборок и генератор ферм (сегменты 3+2+1 м,
+   башни, балки и клампы).
+7. **Свет** — приборы и стойки из каталога, фотометрия и IES, гели, DMX-адресация;
+   свет по кадрам: базовая схема + дельта кадра (сравнение, копирование между
+   кадрами, сброс, ключи анимации света по времени в проигрывании).
+8. **Экспорт** — режиссёрский PDF (миниатюры, планы, камера, реплики),
+   shot list (Excel/PDF), световая ведомость по кадрам, DMX patch, аниматик
+   из камеры (MP4 через ffmpeg или PNG-последовательность), анимация плана,
+   промпты для видеонейросетей и пакеты генерации.
 
-## Project Structure
+3D-вид — WebView2 + three.js: полёт камеры (Tab/WASD/QE/K/Enter), вид из камеры
+кадра, тени от первых четырёх приборов, манекены актёров.
 
-```
-lib/
-├── models/          # Immutable data models
-├── views/           # UI widgets and screens
-├── controllers/     # Riverpod state management
-├── services/        # Business logic and engines
-└── utils/           # Helper functions and constants
+## Сборка и тесты
 
-test/
-├── unit/            # Unit tests
-├── property/        # Property-based tests
-├── integration/     # Integration tests
-└── golden/          # Visual regression tests
-```
+Нужны Windows 10/11, Visual Studio 2022 с рабочей нагрузкой C++ для десктопа
+и Flutter SDK (в этом репозитории SDK вендоренный — `flutter/`):
 
-## Getting Started
-
-### Prerequisites
-
-- Flutter SDK 3.0.0 or higher
-- Windows 10/11 for desktop development
-- Visual Studio 2022 with C++ desktop development workload
-
-### Installation
-
-1. Clone the repository
-2. Install dependencies:
-   ```bash
-   flutter pub get
-   ```
-
-3. Run the application:
-   ```bash
-   flutter run -d windows
-   ```
-
-### Running Tests
-
-```bash
-# Run all tests
-flutter test
-
-# Run with coverage
-flutter test --coverage
-
-# Run specific test suite
-flutter test test/unit
-flutter test test/property
+```powershell
+$env:PATH = "F:\GaffersPad\flutter\bin;$env:PATH"   # или путь к вашему SDK
+flutter pub get
+flutter run -d windows        # разработка
+flutter test                  # тесты (560+)
+dart analyze lib test         # анализ (info-шум по docs — норма проекта)
+flutter build windows --release
 ```
 
-## Development Roadmap
+Для аниматика и анимации плана нужен ffmpeg в PATH (иначе экспортируется
+PNG-последовательность кадров). Для 3D нужен установленный Microsoft Edge
+WebView2 Runtime (обычно уже есть в Windows 11).
 
-See `.kiro/specs/gaffers-pad-lighting-editor/tasks.md` for detailed implementation plan.
+## Правила разработки (кратко)
 
-### Month 1: Core Editor
-- Canvas with grid, zoom, pan
-- Wall editor with precise measurements
-- Opening placement (windows/doors)
-- Basic fixture placement
+- Immutable state; изменения сцены — только через `sceneControllerProvider`
+  и `shotControllerProvider`; всё отменяется через общую undo-историю.
+- Формат `.gpd` не ломать: новые поля только аддитивно, со старыми файлами.
+- Интерфейс — на русском. После каждого этапа: тесты, analyze, release-сборка,
+  ручная проверка, коммит.
 
-### Month 2: Lighting Tools
-- Photometric engine
-- Light ray visualization
-- Fixture library (100+ fixtures)
-- Actor and camera placement
+Подробности по архитектуре и этапам: `DESIGN.md`. Журналы работ: `TIMELINE_LOG.md`,
+`ANIMATIC_LOG.md`, очередь задач: `QUEUE.md`.
 
-### Month 3: Production Features
-- Animation system with timeline
-- Scene/shot organization
-- Production schedule
-- Export system (PDF, Excel, DMX)
+## Честные ограничения
 
-### Month 4: Advanced Features & Polish
-- AI lighting assistant
-- Cloud synchronization
-- Advanced rendering
-- Performance optimization
+- Синхронизация в облако и Google Calendar — заглушки (работает экспорт .ics).
+- Каталог 3D-моделей сборок (риги): конвертация пака в процессе; сейчас
+  приборы ставятся из фотометрического каталога, стойки рассчитываются по высоте.
+- Импорт .kitsp не реализован (ждёт образец файла).
+- ИИ-агент не реализован (нужны ключи провайдера).
 
-## Architecture
+## Лицензия
 
-The application follows a clean architecture with:
-
-- **Immutable State**: All models are immutable with `copyWith()` methods
-- **Riverpod**: Reactive state management
-- **Modular Tools**: Each editing tool is a separate class
-- **Property-Based Testing**: 44 correctness properties verified
-
-## Requirements
-
-See `.kiro/specs/gaffers-pad-lighting-editor/requirements.md` for complete requirements specification.
-
-## Design
-
-See `.kiro/specs/gaffers-pad-lighting-editor/design.md` for detailed design document.
-
-## License
-
-Proprietary - All rights reserved
-
-## Contact
-
-For questions and support, please contact the development team.
+Проприетарная. Шрифт Roboto — Apache-2.0 (см. `assets/fonts/`).
