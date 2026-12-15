@@ -117,6 +117,10 @@ class Shot {
   /// Пустая карта — кадр использует базу как есть. Старые файлы — пусто.
   final Map<String, dynamic> lightingOverride;
 
+  /// Карточки, нужные кадру (Фаза B аниматика): персонажи/локации/реквизит
+  /// по id из ProjectStructure.*Cards. Старые файлы — пусто.
+  final List<String> cardIds;
+
   const Shot({
     required this.id,
     required this.number,
@@ -134,6 +138,7 @@ class Shot {
     this.lightKeys = const [],
     this.linkedBlockIds = const [],
     this.lightingOverride = const {},
+    this.cardIds = const [],
   });
 
   Shot copyWith({
@@ -153,6 +158,7 @@ class Shot {
     List<LightKey>? lightKeys,
     List<String>? linkedBlockIds,
     Map<String, dynamic>? lightingOverride,
+    List<String>? cardIds,
   }) =>
       Shot(
         id: id ?? this.id,
@@ -171,6 +177,7 @@ class Shot {
         lightKeys: lightKeys ?? this.lightKeys,
         linkedBlockIds: linkedBlockIds ?? this.linkedBlockIds,
         lightingOverride: lightingOverride ?? this.lightingOverride,
+        cardIds: cardIds ?? this.cardIds,
       );
 
   factory Shot.fromJson(Map<String, dynamic> json) => Shot(
@@ -211,6 +218,9 @@ class Shot {
         lightingOverride: (json['lightingOverride'] as Map?)
                 ?.cast<String, dynamic>() ??
             const {},
+        cardIds: ((json['cardIds'] as List?) ?? [])
+            .map((e) => e.toString())
+            .toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -232,6 +242,7 @@ class Shot {
           'lightKeys': lightKeys.map((e) => e.toJson()).toList(),
         if (linkedBlockIds.isNotEmpty) 'linkedBlockIds': linkedBlockIds,
         if (lightingOverride.isNotEmpty) 'lightingOverride': lightingOverride,
+        if (cardIds.isNotEmpty) 'cardIds': cardIds,
       };
 
   @override

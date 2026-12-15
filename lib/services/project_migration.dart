@@ -15,6 +15,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import '../models/project/cards.dart';
 import '../models/project/script_scene.dart';
 import '../models/scene_state.dart';
 
@@ -64,6 +65,43 @@ const _geometryListKeys = [
   'characters',
   'bodyBlocks',
 ];
+
+/// Нормализовать блок карточек (Фаза B): `{characters,locations,props}` —
+/// битые элементы пропускаются, отсутствующий блок — пустые списки.
+Map<String, dynamic> _normalizeCards(dynamic raw) {
+  final out = <String, dynamic>{
+    'characters': <dynamic>[],
+    'locations': <dynamic>[],
+    'props': <dynamic>[],
+  };
+  if (raw is! Map) return out;
+  final map = raw.cast<String, dynamic>();
+  final chars = out['characters'] as List;
+  for (final e in (map['characters'] as List? ?? const [])) {
+    if (e is Map) {
+      try {
+        chars.add(CharacterCard.fromJson(e.cast<String, dynamic>()).toJson());
+      } catch (_) {}
+    }
+  }
+  final locs = out['locations'] as List;
+  for (final e in (map['locations'] as List? ?? const [])) {
+    if (e is Map) {
+      try {
+        locs.add(LocationCard.fromJson(e.cast<String, dynamic>()).toJson());
+      } catch (_) {}
+    }
+  }
+  final props = out['props'] as List;
+  for (final e in (map['props'] as List? ?? const [])) {
+    if (e is Map) {
+      try {
+        props.add(PropCard.fromJson(e.cast<String, dynamic>()).toJson());
+      } catch (_) {}
+    }
+  }
+  return out;
+}
 
 List<Map<String, dynamic>> _asMapList(dynamic value) =>
     (value as List<dynamic>? ?? [])
@@ -328,6 +366,7 @@ Map<String, dynamic> buildV2({
     'scriptScenes': scriptScenes,
     'miseScenes': miseScenes,
     'shots': shots,
+    'cards': _normalizeCards(structureJson?['cards']),
     if (schedule != null) 'schedule': schedule,
     if (bundles != null) 'bundles': bundles,
     if (versions != null) 'versions': versions,
@@ -462,6 +501,7 @@ Map<String, dynamic> structureFromV2(Map<String, dynamic> v2) {
     'scriptScenes': normalizedScript,
     'baseLighting': loc['baseLighting'] ??
         {'fixtures': <dynamic>[], 'stands': <dynamic>[]},
+    'cards': _normalizeCards(v2['cards']),
   };
 }
 

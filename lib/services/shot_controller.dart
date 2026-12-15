@@ -4,6 +4,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/geometry/point3d.dart';
 import '../models/project/camera_point.dart';
+import '../models/project/cards.dart';
 import '../models/project/script_scene.dart';
 import '../models/project/shot.dart';
 import '../models/scene_objects/camera.dart';
@@ -33,6 +34,11 @@ class ProjectStructure {
   final List<Fixture> baseLightingFixtures;
   final List<Stand> baseLightingStands;
 
+  /// Карточки персонажей/локаций/реквизита (Фаза B аниматика).
+  final List<CharacterCard> characterCards;
+  final List<LocationCard> locationCards;
+  final List<PropCard> propCards;
+
   const ProjectStructure({
     this.scenes = const [],
     this.currentSceneId,
@@ -40,6 +46,9 @@ class ProjectStructure {
     this.scriptScenes = const [],
     this.baseLightingFixtures = const [],
     this.baseLightingStands = const [],
+    this.characterCards = const [],
+    this.locationCards = const [],
+    this.propCards = const [],
   });
 
   ProjectStructure copyWith({
@@ -50,6 +59,9 @@ class ProjectStructure {
     List<ScriptScene>? scriptScenes,
     List<Fixture>? baseLightingFixtures,
     List<Stand>? baseLightingStands,
+    List<CharacterCard>? characterCards,
+    List<LocationCard>? locationCards,
+    List<PropCard>? propCards,
   }) =>
       ProjectStructure(
         scenes: scenes ?? this.scenes,
@@ -60,7 +72,15 @@ class ProjectStructure {
         baseLightingFixtures:
             baseLightingFixtures ?? this.baseLightingFixtures,
         baseLightingStands: baseLightingStands ?? this.baseLightingStands,
+        characterCards: characterCards ?? this.characterCards,
+        locationCards: locationCards ?? this.locationCards,
+        propCards: propCards ?? this.propCards,
       );
+
+  bool hasCard(String cardId) =>
+      characterCards.any((c) => c.id == cardId) ||
+      locationCards.any((c) => c.id == cardId) ||
+      propCards.any((c) => c.id == cardId);
 
   ScriptScene? scriptSceneById(String? id) =>
       scriptScenes.where((s) => s.id == id).firstOrNull;
@@ -419,12 +439,40 @@ class ShotController extends StateNotifier<ProjectStructure> {
     if (plan.isEmpty) return;
     final idx = state.scenes.indexWhere((s) => s.id == scriptSceneId);
     if (idx < 0) return;
+    // Фаза C аниматика: сборка заодно создаёт карточки-черновики персонажей
+    // реплик (без дублей по имени), тем же шагом undo.
+    final script = state.scriptSceneById(scriptSceneId);
+    final existingCardNames = {
+      for (final c in state.characterCards) c.name.trim().toUpperCase(),
+    };
+    final newCards = <CharacterCard>[];
+    if (script != null) {
+      for (final block in script.sortedBlocks) {
+        if (block.kind != kScriptBlockDialogue) continue;
+        final name = block.character.trim();
+        if (name.isEmpty || !existingCardNames.add(name.toUpperCase())) {
+          continue;
+        }
+        newCards.add(CharacterCard(
+          id: _uuid.v4(),
+          characterRecordId: plan.assembledScene.characters
+              .where((ch) =>
+                  ch.name.trim().toUpperCase() == name.toUpperCase())
+              .firstOrNull
+              ?.id,
+          name: name,
+        ));
+      }
+    }
     _recordBefore();
     _ref.read(sceneControllerProvider.notifier).setState(plan.assembledScene);
     final list = [...state.scenes];
     list[idx] = list[idx]
         .copyWith(shots: [...list[idx].shots, ...plan.newShots]);
-    state = state.copyWith(scenes: list);
+    state = state.copyWith(
+      scenes: list,
+      characterCards: [...state.characterCards, ...newCards],
+    );
   }
 
   // ── Свет кадра: база + дельта (Фаза 4, шаг 12) ───────────────────────────
@@ -523,6 +571,172 @@ class ShotController extends StateNotifier<ProjectStructure> {
               ),
           ]),
       ],
+    );
+  }
+
+  // ── Карточки (Фаза B аниматика) ──────────────────────────────────────────
+
+  /// Карточка персонажа из записи персонажа сцены; существующая возвращается как есть.
+  String createCharacterCardFromRecord(String characterRecordId) {
+    final existing = state.characterCards
+        .where((c) => c.characterRecordId == characterRecordId)
+        .firstOrNull;
+    if (existing != null) return existing.id;
+    final record = _ref
+        .read(sceneControllerProvider)
+        .characters
+        .where((ch) => ch.id == characterRecordId)
+        .firstOrNull;
+    _recordBefore();
+    final card = CharacterCard(
+      id: _uuid.v4(),
+      characterRecordId: characterRecordId,
+      name: record?.name ?? '',
+      age: record?.ageGroup ?? '',
+      gender: record?.gender ?? '',
+      build: record?.build ?? '',
+    );
+    state = state.copyWith(characterCards: [...state.characterCards, card]);
+    return card.id;
+  }
+
+  /// Карточки-черновики по персонажам реплик сцены сценария (без дублей по имени).
+  /// Возвращает число созданных; вся операция — один шаг undo.
+  int createCharacterCardsFromScriptScene(String scriptSceneId) {
+    final script = state.scriptSceneById(scriptSceneId);
+    if (script == null) return 0;
+    final scene = _ref.read(sceneControllerProvider);
+    final existingNames = {
+      for (final c in state.characterCards) c.name.trim().toUpperCase(),
+    };
+    final names = <String>[];
+    for (final block in script.sortedBlocks) {
+      if (block.kind != kScriptBlockDialogue) continue;
+      final name = block.character.trim();
+      if (name.isEmpty) continue;
+      if (existingNames.contains(name.toUpperCase()) ||
+          names.any((n) => n.toUpperCase() == name.toUpperCase())) {
+        continue;
+      }
+      names.add(name);
+    }
+    if (names.isEmpty) return 0;
+    _recordBefore();
+    state = state.copyWith(characterCards: [
+      ...state.characterCards,
+      for (final name in names)
+        CharacterCard(
+          id: _uuid.v4(),
+          characterRecordId: scene.characters
+              .where((ch) =>
+                  ch.name.trim().toUpperCase() == name.toUpperCase())
+              .firstOrNull
+              ?.id,
+          name: name,
+        ),
+    ]);
+    return names.length;
+  }
+
+  void updateCharacterCard(
+      String id, CharacterCard Function(CharacterCard) transform) {
+    final idx = state.characterCards.indexWhere((c) => c.id == id);
+    if (idx < 0) return;
+    _recordBefore();
+    final list = [...state.characterCards]
+      ..[idx] = transform(state.characterCards[idx]);
+    state = state.copyWith(characterCards: list);
+  }
+
+  void deleteCharacterCard(String id) {
+    if (!state.characterCards.any((c) => c.id == id)) return;
+    _recordBefore();
+    state = state.copyWith(
+      characterCards: state.characterCards.where((c) => c.id != id).toList(),
+      scenes: _stripCardFromShots(id),
+    );
+  }
+
+  String createLocationCard({String name = ''}) {
+    _recordBefore();
+    final card = LocationCard(id: _uuid.v4(), name: name);
+    state = state.copyWith(locationCards: [...state.locationCards, card]);
+    return card.id;
+  }
+
+  void updateLocationCard(
+      String id, LocationCard Function(LocationCard) transform) {
+    final idx = state.locationCards.indexWhere((c) => c.id == id);
+    if (idx < 0) return;
+    _recordBefore();
+    final list = [...state.locationCards]
+      ..[idx] = transform(state.locationCards[idx]);
+    state = state.copyWith(locationCards: list);
+  }
+
+  void deleteLocationCard(String id) {
+    if (!state.locationCards.any((c) => c.id == id)) return;
+    _recordBefore();
+    state = state.copyWith(
+      locationCards: state.locationCards.where((c) => c.id != id).toList(),
+      scenes: _stripCardFromShots(id),
+    );
+  }
+
+  String createPropCard({String name = ''}) {
+    _recordBefore();
+    final card = PropCard(id: _uuid.v4(), name: name);
+    state = state.copyWith(propCards: [...state.propCards, card]);
+    return card.id;
+  }
+
+  void updatePropCard(String id, PropCard Function(PropCard) transform) {
+    final idx = state.propCards.indexWhere((c) => c.id == id);
+    if (idx < 0) return;
+    _recordBefore();
+    final list = [...state.propCards]
+      ..[idx] = transform(state.propCards[idx]);
+    state = state.copyWith(propCards: list);
+  }
+
+  void deletePropCard(String id) {
+    if (!state.propCards.any((c) => c.id == id)) return;
+    _recordBefore();
+    state = state.copyWith(
+      propCards: state.propCards.where((c) => c.id != id).toList(),
+      scenes: _stripCardFromShots(id),
+    );
+  }
+
+  List<SceneItem> _stripCardFromShots(String cardId) => [
+        for (final scene in state.scenes)
+          scene.copyWith(shots: [
+            for (final shot in scene.shots)
+              shot.cardIds.contains(cardId)
+                  ? shot.copyWith(
+                      cardIds: shot.cardIds.where((c) => c != cardId).toList())
+                  : shot,
+          ]),
+      ];
+
+  /// Привязать карточку к кадру (без дублей).
+  void attachCardToShot(String shotId, String cardId) {
+    if (!state.hasCard(cardId)) return;
+    final loc = _locateShot(shotId);
+    if (loc == null || loc.shot.cardIds.contains(cardId)) return;
+    _recordBefore();
+    _replaceShot(
+        loc, loc.shot.copyWith(cardIds: [...loc.shot.cardIds, cardId]));
+  }
+
+  void detachCardFromShot(String shotId, String cardId) {
+    final loc = _locateShot(shotId);
+    if (loc == null || !loc.shot.cardIds.contains(cardId)) return;
+    _recordBefore();
+    _replaceShot(
+      loc,
+      loc.shot.copyWith(
+          cardIds: loc.shot.cardIds.where((c) => c != cardId).toList()),
     );
   }
 
@@ -932,6 +1146,36 @@ class ShotController extends StateNotifier<ProjectStructure> {
         baseStands = live.stands;
       }
 
+      // Карточки (Фаза B): терпимый разбор, битые элементы пропускаются.
+      var charCards = <CharacterCard>[];
+      var locCards = <LocationCard>[];
+      var propCards = <PropCard>[];
+      final rawCards = json['cards'];
+      if (rawCards is Map) {
+        final cardsMap = rawCards.cast<String, dynamic>();
+        for (final e in (cardsMap['characters'] as List? ?? const [])) {
+          if (e is Map) {
+            try {
+              charCards.add(CharacterCard.fromJson(e.cast<String, dynamic>()));
+            } catch (_) {}
+          }
+        }
+        for (final e in (cardsMap['locations'] as List? ?? const [])) {
+          if (e is Map) {
+            try {
+              locCards.add(LocationCard.fromJson(e.cast<String, dynamic>()));
+            } catch (_) {}
+          }
+        }
+        for (final e in (cardsMap['props'] as List? ?? const [])) {
+          if (e is Map) {
+            try {
+              propCards.add(PropCard.fromJson(e.cast<String, dynamic>()));
+            } catch (_) {}
+          }
+        }
+      }
+
       state = ProjectStructure(
         scenes: scenes,
         currentSceneId:
@@ -940,6 +1184,9 @@ class ShotController extends StateNotifier<ProjectStructure> {
         scriptScenes: scriptScenes,
         baseLightingFixtures: baseFixtures,
         baseLightingStands: baseStands,
+        characterCards: charCards,
+        locationCards: locCards,
+        propCards: propCards,
       );
       _syncGeometryToShots(_ref.read(sceneControllerProvider));
     } catch (_) {

@@ -304,6 +304,16 @@ class ProjectService {
         'currentSceneId': structure.currentSceneId,
         'currentShotId': structure.currentShotId,
         'scriptScenes': structure.scriptScenes.map((s) => s.toJson()).toList(),
+        if (structure.characterCards.isNotEmpty ||
+            structure.locationCards.isNotEmpty ||
+            structure.propCards.isNotEmpty)
+          'cards': {
+            'characters':
+                structure.characterCards.map((c) => c.toJson()).toList(),
+            'locations':
+                structure.locationCards.map((c) => c.toJson()).toList(),
+            'props': structure.propCards.map((c) => c.toJson()).toList(),
+          },
         if (structure.baseLightingFixtures.isNotEmpty ||
             structure.baseLightingStands.isNotEmpty)
           'baseLighting': {
