@@ -18,6 +18,7 @@ import 'dart:typed_data';
 import 'package:uuid/uuid.dart';
 
 import '../models/project/script_scene.dart';
+import 'sqlite_reader.dart';
 
 /// Результат разбора файла сценария — то, что показывает предпросмотр.
 class ScriptImportPreview {
@@ -413,6 +414,150 @@ class ScriptImportService {
     return ScriptImportPreview(sourceName: sourceName, scenes: scenes);
   }
 
+  /// Проект KIT Scenarist (.kitsp): SQLite, сценарий — XML в таблице
+  /// scenario (текст, черновик is_draft=0 предпочтителен), титульные данные —
+  /// scenario_data. Блоки: scene_heading/character/dialog/parenthetical/
+  /// action/transition/note/scene_description; папки и титульные блоки
+  /// пропускаем (титул идёт из scenario_data в описание первой сцены).
+  static ScriptImportPreview parseKitspBytes(
+      List<int> bytes, String sourceName) {
+    const magic = 'SQLite format 3\u0000';
+    final header = bytes.length >= 16
+        ? utf8.decode(bytes.sublist(0, 16), allowMalformed: true)
+        : '';
+    if (header != magic) {
+      throw const FormatException(
+          'Файл не является проектом KIT Scenarist (.kitsp): '
+          'отсутствует сигнатура SQLite.');
+    }
+    final tmp = File(
+        '${Directory.systemTemp.path}${Platform.pathSeparator}gaffer_kitsp_'
+        '${DateTime.now().microsecondsSinceEpoch}.kitsp');
+    tmp.writeAsBytesSync(bytes, flush: true);
+    try {
+      List<Map<String, Object?>> query(String sql) {
+        try {
+          return MiniSqlite.queryAll(tmp.path, sql);
+        } on FormatException {
+          return const [];
+        }
+      }
+
+      var rows = query('SELECT text FROM scenario WHERE is_draft = 0');
+      if (rows.isEmpty) rows = query('SELECT text FROM scenario');
+      String? xml;
+      for (final r in rows) {
+        final t = r['text']?.toString();
+        if (t != null && t.trim().isNotEmpty) {
+          xml = t;
+          break;
+        }
+      }
+      if (xml == null) {
+        throw const FormatException(
+            'В проекте .kitsp не найден текст сценария (таблица scenario пуста).');
+      }
+
+      final titleLines = <String>[];
+      const titleKeys = {
+        'name': 'Название',
+        'genre': 'Жанр',
+        'author': 'Автор',
+        'additional_info': 'Доп. информация',
+        'year': 'Год',
+        'contacts': 'Контакты',
+        'logline': 'Логлайн',
+        'synopsis': 'Синопсис',
+      };
+      final dataRows =
+          query('SELECT data_name, data_value FROM scenario_data');
+      final values = {
+        for (final r in dataRows)
+          r['data_name']?.toString(): r['data_value']?.toString(),
+      };
+      for (final e in titleKeys.entries) {
+        final v = values[e.key]?.trim() ?? '';
+        if (v.isNotEmpty) titleLines.add('${e.value}: $v');
+      }
+
+      final builder = _ScriptBuilder();
+      // Только известные имена блоков: иначе внешняя обёртка <scenario>
+      // съедается одним матчем с содержимым.
+      final blockRe = RegExp(
+          r'<(scene_heading|time_and_place|scene_characters|action|character|parenthetical|dialog|transition|note|title_header|title|noprintable_text|folder_header|folder_footer|scene_description|lyrics|undefined)(\s[^>]*)?>(.*?)</\1>',
+          dotAll: true);
+      var dialogBuffer = <String>[];
+      void flushDialog() {
+        if (dialogBuffer.isNotEmpty) {
+          builder.feedTyped('Dialogue', dialogBuffer.join(' '));
+          dialogBuffer = [];
+        }
+      }
+
+      for (final m in blockRe.allMatches(xml)) {
+        final name = m.group(1)!;
+        final text = _kitTextOf(m.group(3) ?? '');
+        switch (name) {
+          case 'scene_heading' || 'time_and_place':
+            flushDialog();
+            builder.feedTyped('Scene Heading', text);
+          case 'character':
+            flushDialog();
+            builder.feedTyped('Character', text);
+          case 'dialog':
+            if (text.isNotEmpty) dialogBuffer.add(text);
+          case 'parenthetical' || 'note' || 'lyrics':
+            flushDialog();
+            builder.feedTyped('Parenthetical', text);
+          case 'action' || 'scene_characters' || 'undefined':
+            flushDialog();
+            builder.feedTyped('Action', text);
+          case 'transition':
+            flushDialog();
+            builder.feedTyped('Transition', text);
+          case 'scene_description':
+            flushDialog();
+            builder.feedTyped('Parenthetical', text);
+          default:
+            break; // folder_*, title*, splitter_*, noprintable_text
+        }
+      }
+      flushDialog();
+
+      var scenes = builder.finish();
+      if (scenes.isEmpty) {
+        throw const FormatException(
+            'В проекте .kitsp не найдено сцен и блоков сценария.');
+      }
+      if (titleLines.isNotEmpty) {
+        final first = scenes.first;
+        scenes = [
+          first.copyWith(
+            description: [
+              ...titleLines,
+              if (first.description.isNotEmpty) first.description,
+            ].join('\n'),
+          ),
+          ...scenes.skip(1),
+        ];
+      }
+      return ScriptImportPreview(sourceName: sourceName, scenes: scenes);
+    } finally {
+      try {
+        tmp.deleteSync();
+      } catch (_) {}
+    }
+  }
+
+  static String _kitTextOf(String inner) {
+    final parts = RegExp(r'<v>(.*?)</v>', dotAll: true)
+        .allMatches(inner)
+        .map((m) => m.group(1)!)
+        .toList();
+    final joined = parts.isEmpty ? _stripTags(inner) : parts.join('');
+    return _unescapeXml(joined).replaceAll('\u2029', '\n').trim();
+  }
+
   static Future<ScriptImportPreview> parseFile(File file) async {
     final name = file.uri.pathSegments.last;
     final ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
@@ -424,6 +569,8 @@ class ScriptImportService {
         return parseFdx(decodeScriptText(bytes), name);
       case 'docx':
         return parseDocxBytes(bytes, name);
+      case 'kitsp':
+        return parseKitspBytes(bytes, name);
       default:
         throw FormatException(
             'Неподдерживаемый формат файла сценария: .$ext (нужны txt, fdx или docx).');

@@ -28,6 +28,9 @@ dependencies:
   printing: ^5.13.1
   excel: ^4.0.0
   
+  # SQLite (чтение .kitsp через системный winsqlite3.dll)
+  ffi: ^2.1.0
+
   # Math & Geometry
   webview_flutter_windows: 1.3.2
 

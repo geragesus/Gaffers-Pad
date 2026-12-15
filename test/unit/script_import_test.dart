@@ -101,6 +101,38 @@ void main() {
     });
   });
 
+  group('KITSP', () {
+    test('SQLite-проект: сцены, реплики склеены, титул в описании', () async {
+      final bytes =
+          await File('test/fixtures/script-sample.kitsp').readAsBytes();
+      final preview =
+          ScriptImportService.parseKitspBytes(bytes, 'script-sample.kitsp');
+      expect(preview.scenes, hasLength(2));
+      expect(preview.scenes[0].heading, 'ИНТ. КУХНЯ — ДЕНЬ');
+      expect(preview.scenes[0].description, contains('Автор: Автор Тест'));
+      final blocks = preview.scenes[0].blocks;
+      expect(blocks.map((b) => b.kind), [
+        kScriptBlockAction,
+        kScriptBlockRemark,
+        kScriptBlockDialogue,
+        kScriptBlockDialogue,
+      ]);
+      expect(blocks[2].character, 'МАША');
+      expect(blocks[3].character, 'ПЕТЯ');
+      expect(blocks[3].text, 'Я не спал всю ночь, думал о тебе.');
+      expect(preview.scenes[1].heading, 'ЭКСТ. УЛИЦА — НОЧЬ');
+    });
+
+    test('не-SQLite файл отклоняется с понятной ошибкой', () {
+      expect(
+        () => ScriptImportService.parseKitspBytes(
+            [1, 2, 3, 4], 'bad.kitsp'),
+        throwsA(isA<FormatException>()
+            .having((e) => e.message, 'message', contains('KIT Scenarist'))),
+      );
+    });
+  });
+
   test('пустой текст не считается сценарием', () {
     expect(() => ScriptImportService.parseText('  \n\n ', 'empty.txt'),
         throwsA(isA<FormatException>()));

@@ -125,6 +125,9 @@ try {
     Call 'screenshot' @{ path = "$outDir\truss-plan.png" } | Out-Null
     Check 'screenshot truss plan' ((Test-Path "$outDir\truss-plan.png") -and (Get-Item "$outDir\truss-plan.png").Length -gt 10000)
 
+    $kitsp = Call 'importScript' @{ path = 'F:\GaffersPad-windows\test\fixtures\script-sample.kitsp' }
+    Check 'importScript kitsp' ($kitsp.ok -eq $true -and $kitsp.scenesImported -eq 2) "scenes=$($kitsp.scenesImported) error=$($kitsp.error)"
+
     $pdf = Call 'exportDirectorPdf' @{ path = "$outDir\director-smoke.pdf" }
     Check 'exportDirectorPdf' ((Test-Path "$outDir\director-smoke.pdf") -and (Get-Item "$outDir\director-smoke.pdf").Length -gt 5000) "$($pdf.bytes) bytes, rows=$($pdf.rows) error=$($pdf.error)"
 
