@@ -128,8 +128,8 @@ class _CharacterPropertiesPanelState
                     shape: BoxShape.circle,
                     border: Border.all(
                         color: current == argb
-                            ? Colors.white
-                            : Colors.white24,
+                            ? const Color(0xFFFFB454)
+                            : const Color(0xFF38332A),
                         width: current == argb ? 2.4 : 1),
                   ),
                 ),

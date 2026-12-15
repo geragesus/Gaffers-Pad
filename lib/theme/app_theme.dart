@@ -196,6 +196,10 @@ class AppTheme {
         onSecondary: Color(0xFF0C2420),
         onSurface: textPrimary,
         onError: Colors.white,
+        // Тёплые волосяные линии вместо дефолтного светло-серого outline:
+        // никаких белых рамок у кнопок/полей/чипов (стиль FloraSpark).
+        outline: Color(0xFF4A4438),
+        outlineVariant: Color(0xFF38332A),
         // Тёплые контейнеры вместо дефолтных холодных синих (выделения списков).
         primaryContainer: Color(0xFF3A3122),
         secondaryContainer: Color(0xFF2C3830),
@@ -293,10 +297,34 @@ class AppTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: primary,
           foregroundColor: Color(0xFF1C1204),
+          // Мягкое золотое свечение под главной кнопкой (стиль FloraSpark).
+          shadowColor: primary.withValues(alpha: 0.35),
+          elevation: 3,
           shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(6)),
+            borderRadius: BorderRadius.all(Radius.circular(8)),
           ),
         ),
+      ),
+      // Вторичные кнопки: стекло без белых рамок — полупрозрачная заливка
+      // и тонкая тёплая волосяная линия; hover — золотистый оттенок.
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: textPrimary,
+          backgroundColor: const Color(0x0FFFFFFF),
+          side: const BorderSide(color: Color(0xFF3A352B)),
+          overlayColor: primary.withValues(alpha: 0.10),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: surfaceVariant,
+        side: const BorderSide(color: Color(0xFF3A352B)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+        labelStyle: const TextStyle(color: textPrimary, fontSize: 12),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(foregroundColor: primary),

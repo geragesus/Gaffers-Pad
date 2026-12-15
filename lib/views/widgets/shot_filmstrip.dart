@@ -230,7 +230,7 @@ class ShotFilmstrip extends ConsumerWidget {
                             border: Border.all(
                                 color: selected
                                     ? AppTheme.primary
-                                    : Colors.white10),
+                                    : const Color(0xFF38332A)),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Column(

@@ -3124,7 +3124,7 @@ class _SetupsPanelState extends ConsumerState<_SetupsPanel> {
                 margin: const EdgeInsets.only(bottom: 4),
                 decoration: BoxDecoration(
                   color: i == _templateIndex
-                      ? const Color(0xFF2B7BBB).withValues(alpha: 0.35)
+                      ? AppTheme.primary.withValues(alpha: 0.18)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(6),
                 ),
@@ -3366,7 +3366,7 @@ class _CharactersPanelState extends ConsumerState<_CharactersPanel> {
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
                 decoration: BoxDecoration(
                   color: selectedId == ch.id
-                      ? const Color(0xFF2B7BBB).withValues(alpha: 0.35)
+                      ? AppTheme.primary.withValues(alpha: 0.18)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(6),
                 ),
@@ -3564,7 +3564,7 @@ class _BodyBlocksPanel extends ConsumerWidget {
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
                   color: selectedBlockId == b.id
-                      ? const Color(0xFF2B7BBB).withValues(alpha: 0.35)
+                      ? AppTheme.primary.withValues(alpha: 0.18)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(6),
                 ),
@@ -4121,7 +4121,7 @@ class _ShotsPanel extends ConsumerWidget {
                     const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 decoration: BoxDecoration(
                   color: shot.id == project.currentShotId
-                      ? const Color(0xFF2B7BBB).withValues(alpha: 0.35)
+                      ? AppTheme.primary.withValues(alpha: 0.18)
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(6),
                 ),
