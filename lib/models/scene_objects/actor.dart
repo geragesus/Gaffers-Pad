@@ -17,6 +17,8 @@ class Actor {
   final String? floorId;
   /// Stem модели каталога пака (актёр из каталога; 3D — GLB вместо манекена).
   final String? catalogStem;
+  /// Гардероб из каталога (stems): вещи надеваются на модель в 3D (Фаза F).
+  final List<String> wardrobeStems;
 
   const Actor({
     required this.id,
@@ -28,6 +30,7 @@ class Actor {
     this.characterId,
     this.floorId,
     this.catalogStem,
+    this.wardrobeStems = const [],
   });
 
   Actor copyWith({
@@ -41,6 +44,7 @@ class Actor {
     bool clearCharacterId = false,
     String? floorId,
     String? catalogStem,
+    List<String>? wardrobeStems,
     bool clearFloorId = false,
   }) =>
       Actor(
@@ -54,6 +58,7 @@ class Actor {
             clearCharacterId ? null : characterId ?? this.characterId,
         floorId: clearFloorId ? null : floorId ?? this.floorId,
         catalogStem: catalogStem ?? this.catalogStem,
+        wardrobeStems: wardrobeStems ?? this.wardrobeStems,
       );
 
   factory Actor.fromJson(Map<String, dynamic> json) => Actor(
@@ -66,6 +71,9 @@ class Actor {
         characterId: json['characterId'] as String?,
         floorId: json['floorId'] as String?,
         catalogStem: json['catalogStem'] as String?,
+        wardrobeStems: ((json['wardrobeStems'] as List?) ?? const [])
+            .whereType<String>()
+            .toList(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -78,6 +86,7 @@ class Actor {
         if (characterId != null) 'characterId': characterId,
         if (floorId != null) 'floorId': floorId,
         if (catalogStem != null) 'catalogStem': catalogStem,
+        if (wardrobeStems.isNotEmpty) 'wardrobeStems': wardrobeStems,
       };
 
   @override

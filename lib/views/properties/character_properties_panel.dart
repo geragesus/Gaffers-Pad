@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/project/cards.dart';
 import '../../models/scene_objects/character_record.dart';
+import '../../services/catalog_service.dart';
 import '../../services/project_serializer.dart';
 import '../../services/scene_controller.dart';
 import '../../services/selection_controller.dart';
@@ -268,6 +269,7 @@ class _CharacterPropertiesPanelState
           },
         ),
         _CharacterCardSection(characterId: character.id),
+        _WardrobeSection(characterId: character.id),
         const SizedBox(height: 12),
         SizedBox(
           width: double.infinity,
@@ -458,6 +460,89 @@ class _CharacterCardSectionState extends ConsumerState<_CharacterCardSection> {
             icon: const Icon(Icons.delete_outline, size: 15),
             label: const Text('Удалить карточку'),
             style: TextButton.styleFrom(foregroundColor: Colors.redAccent),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Гардероб актёра из каталога пака (Фаза F): вещи надеваются на модель
+/// в 3D (экспорт actors[].wardrobe). Правки — через общую undo-историю.
+class _WardrobeSection extends ConsumerWidget {
+  final String characterId;
+
+  const _WardrobeSection({required this.characterId});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scene = ref.watch(sceneControllerProvider);
+    final record =
+        scene.characters.where((c) => c.id == characterId).firstOrNull;
+    final actorId = record?.actorId;
+    if (actorId == null) return const SizedBox.shrink();
+    final ai = scene.actors.indexWhere((a) => a.id == actorId);
+    if (ai < 0) return const SizedBox.shrink();
+    final actor = scene.actors[ai];
+    final entries = ref.watch(catalogEntriesProvider).valueOrNull ?? const [];
+    final wardrobeEntries =
+        entries.where((e) => e.category == 'wardrobe').toList();
+    final nameOf = {
+      for (final e in entries) e.stem: e.displayName,
+    };
+
+    void commit(List<String> stems) {
+      final before = ref.read(sceneControllerProvider);
+      ref.read(undoManagerProvider.notifier).recordAction(before);
+      ref.read(sceneControllerProvider.notifier).update(
+            (s) => s.updateActorAt(
+                ai, actor.copyWith(wardrobeStems: stems)),
+          );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 16),
+        const Text('ГАРДЕРОБ',
+            style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.1,
+                color: AppTheme.textSecondary)),
+        const SizedBox(height: 6),
+        if (actor.wardrobeStems.isEmpty)
+          const Text('Вещей нет — актёр в базовой модели.',
+              style: TextStyle(fontSize: 12, color: AppTheme.textDisabled))
+        else
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final stem in actor.wardrobeStems)
+                InputChip(
+                  label: Text(nameOf[stem] ?? stem,
+                      style: const TextStyle(fontSize: 11)),
+                  onDeleted: () => commit(
+                      actor.wardrobeStems.where((s) => s != stem).toList()),
+                ),
+            ],
+          ),
+        if (wardrobeEntries.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          PopupMenuButton<String>(
+            tooltip: 'Добавить вещь гардероба',
+            onSelected: (stem) =>
+                commit([...actor.wardrobeStems, stem]),
+            itemBuilder: (_) => [
+              for (final e in wardrobeEntries)
+                if (!actor.wardrobeStems.contains(e.stem))
+                  PopupMenuItem(value: e.stem, child: Text(e.displayName)),
+            ],
+            child: const Chip(
+              avatar: Icon(Icons.checkroom_outlined, size: 15),
+              label: Text('Добавить вещь…'),
+            ),
           ),
         ],
       ],

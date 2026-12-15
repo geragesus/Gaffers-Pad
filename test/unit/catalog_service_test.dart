@@ -6,7 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gaffers_pad/models/geometry/dimensions.dart';
 import 'package:gaffers_pad/models/geometry/point.dart';
 import 'package:gaffers_pad/models/geometry/point3d.dart';
+import 'package:gaffers_pad/models/scene_objects/actor.dart';
 import 'package:gaffers_pad/models/scene_objects/fixture.dart';
+import 'package:gaffers_pad/models/scene_state.dart';
+import 'package:gaffers_pad/services/view3d_scene_export.dart';
 import 'package:gaffers_pad/models/scene_objects/photometric_data.dart';
 import 'package:gaffers_pad/models/scene_objects/stand.dart';
 import 'package:gaffers_pad/services/catalog_service.dart';
@@ -14,6 +17,39 @@ import 'package:gaffers_pad/services/scene_controller.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 void main() {
+  test('гардероб актёра: JSON round-trip и payload экспорта', () {
+    final actor = Actor.fromJson(const Actor(
+      id: 'a1',
+      name: 'Анна',
+      position: Point(1, 1),
+      catalogStem: '96_actor_female_standing',
+      wardrobeStems: ['171_top_tshirt_white', '111_bottom_jeans_slim'],
+    ).toJson());
+    expect(actor.wardrobeStems, ['171_top_tshirt_white', '111_bottom_jeans_slim']);
+
+    final scene = SceneState.empty().addActor(actor);
+    final payload = exportSceneFor3D(scene, const {}, catalogByStem: {
+      '171_top_tshirt_white': const CatalogEntry(
+        stem: '171_top_tshirt_white',
+        name: 'T-shirt',
+        category: 'wardrobe',
+        glb: 'models/catalog/171_top_tshirt_white.glb',
+      ),
+      '111_bottom_jeans_slim': const CatalogEntry(
+        stem: '111_bottom_jeans_slim',
+        name: 'Jeans',
+        category: 'wardrobe',
+        glb: 'models/catalog/111_bottom_jeans_slim.glb',
+      ),
+    });
+    final actors = payload['actors'] as List;
+    final wardrobe = (actors.single as Map)['wardrobe'] as List;
+    expect(wardrobe, [
+      'models/catalog/171_top_tshirt_white.glb',
+      'models/catalog/111_bottom_jeans_slim.glb',
+    ]);
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('каталог из ассетов: записи пака с манифестами', () async {

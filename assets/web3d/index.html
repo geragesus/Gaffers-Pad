@@ -378,6 +378,19 @@ async function buildActor(a,selected){
     const g = new THREE.Group();
     const inner = new THREE.Group();
     inner.add(root);
+    // Гардероб каталога (Фаза F): вещи пака смоделированы на теле в той же
+    // системе координат, что и actor_base, — добавляем в тот же inner
+    // (масштаб inner применится ко всему вместе).
+    if(Array.isArray(a.wardrobe)){
+      for(const wurl of a.wardrobe){
+        try{
+          const wbuf = await loadCatalogBuffer('./'+wurl);
+          const wg = await new GLTFLoader().parseAsync(wbuf.slice(0), '');
+          wg.scene.traverse(o=>{ if(o.isMesh){ o.castShadow=true; o.receiveShadow=true; }});
+          inner.add(wg.scene);
+        }catch(e){ /* вещь не загрузилась — актёр без неё */ }
+      }
+    }
     inner.scale.setScalar(s);
     inner.position.y = -bbox.min.y*s;
     g.add(inner);

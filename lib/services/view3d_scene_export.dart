@@ -164,6 +164,11 @@ Map<String, dynamic> exportSceneFor3D(
           if (a.catalogStem != null &&
               catalogByStem[a.catalogStem] != null)
             'model3d': catalogByStem[a.catalogStem]!.glb,
+          if (a.wardrobeStems.isNotEmpty)
+            'wardrobe': [
+              for (final stem in a.wardrobeStems)
+                if (catalogByStem[stem] != null) catalogByStem[stem]!.glb,
+            ],
           'tint': a.characterId == null
               ? null
               : css(scene.characters
