@@ -117,6 +117,9 @@ class _HomeViewState extends ConsumerState<HomeView> {
     ref.watch(_timelineExpandedProvider);
     final panelSizes = ref.watch(panelSizeControllerProvider);
     final section = ref.watch(appSectionProvider);
+    final showLeftPanel = ref.watch(showLeftPanelProvider);
+    final showRightPanelToggle = ref.watch(showRightPanelProvider);
+    final showBottomPanel = ref.watch(showBottomPanelProvider);
     final viewMode = ref.watch(viewModeProvider);
     final storyboardBottomMode = ref.watch(storyboardBottomModeProvider);
     final insideShot = ref.watch(storyboardInsideShotProvider);
@@ -151,7 +154,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
         ref.read(sketchToolActiveProvider.notifier).state = !active;
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF1A1A1A),
+        backgroundColor: AppTheme.canvasBackground,
         body: _ConflictSnackbarListener(
           child: Column(
             children: [
@@ -182,7 +185,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     // Left panel — содержимое зависит от раздела
-                    if (section != AppSection.export) ...[
+                    if (section != AppSection.export && showLeftPanel) ...[
                       SizedBox(
                         width: panelSizes.leftPanelWidth,
                         child: _SectionLeftPanel(
@@ -372,7 +375,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                     ),
                                     const _StatusBar(),
                                     // Timeline виден только в «Мизансцене»
-                                    if (section == AppSection.mise) ...[
+                                    if (section == AppSection.mise &&
+                                        showBottomPanel) ...[
                                       VerticalResizeHandle(
                                         onResize: (delta) {
                                           ref
@@ -390,7 +394,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                       ),
                                     ],
                                     // Лента кадров видна только в «Раскадровке» (Шаг 2)
-                                    if (section == AppSection.board)
+                                    if (section == AppSection.board &&
+                                        showBottomPanel)
                                       SizedBox(
                                         height:
                                             insideShot ||
@@ -404,7 +409,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                 ),
                     ),
                     // Right panel: inspector (только в разделах с холстом)
-                    if (showRightPanel) ...[
+                    if (showRightPanel && showRightPanelToggle) ...[
                       HorizontalResizeHandle(
                         onResize: (delta) {
                           ref
@@ -2506,6 +2511,14 @@ class _SectionTabs extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(10, 6, 10, 0),
       child: Row(
         children: [
+          // Вкладки прокручиваются по горизонтали при узком окне;
+          // тумблеры панелей справа всегда на виду (канон монтажных программ).
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
           for (final s in AppSection.values) ...[
             InkWell(
               onTap: () => selectSection(s),
@@ -2564,8 +2577,58 @@ class _SectionTabs extends ConsumerWidget {
             ),
             const SizedBox(width: 2),
           ],
+                ],
+              ),
+            ),
+          ),
+          _PanelToggleButton(
+            icon: const Icon(Icons.view_sidebar_outlined, size: 17),
+            tooltip: 'Левая панель',
+            provider: showLeftPanelProvider,
+          ),
+          _PanelToggleButton(
+            icon: Transform.scale(
+              scaleX: -1,
+              child: const Icon(Icons.view_sidebar_outlined, size: 17),
+            ),
+            tooltip: 'Панель свойств',
+            provider: showRightPanelProvider,
+          ),
+          _PanelToggleButton(
+            icon: const Icon(Icons.table_rows_outlined, size: 17),
+            tooltip: 'Нижняя панель',
+            provider: showBottomPanelProvider,
+          ),
+          const SizedBox(width: 4),
         ],
       ),
+    );
+  }
+}
+
+/// Кнопка-переключатель панели в ряду вкладок (как тулбар панелей в монтажных
+/// программах): золото — панель видна, приглушённый — скрыта.
+class _PanelToggleButton extends ConsumerWidget {
+  final Widget icon;
+  final String tooltip;
+  final StateProvider<bool> provider;
+
+  const _PanelToggleButton({
+    required this.icon,
+    required this.tooltip,
+    required this.provider,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final on = ref.watch(provider);
+    return IconButton(
+      icon: icon,
+      tooltip: tooltip,
+      color: on ? AppTheme.primary : AppTheme.textDisabled,
+      onPressed: () => ref.read(provider.notifier).state = !on,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
     );
   }
 }

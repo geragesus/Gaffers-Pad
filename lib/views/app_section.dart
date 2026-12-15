@@ -61,3 +61,10 @@ extension AppSectionX on AppSection {
 final appSectionProvider = StateProvider<AppSection>(
   (ref) => AppSection.location,
 );
+
+/// Видимость панелей (тумблеры в ряду вкладок, как в монтажных программах):
+/// левая контекстная панель, правая панель свойств, нижняя область
+/// (таймлайн мизансцены / лента кадров). Только сессионное состояние.
+final showLeftPanelProvider = StateProvider<bool>((ref) => true);
+final showRightPanelProvider = StateProvider<bool>((ref) => true);
+final showBottomPanelProvider = StateProvider<bool>((ref) => true);
