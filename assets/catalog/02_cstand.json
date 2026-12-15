@@ -1,6 +1,5 @@
 {
  "stem": "02_cstand",
- "pack": "film",
  "name": "C-стойка (century stand) с grip-головой и рукой",
  "category": "stands",
  "type": "stand",
@@ -23,6 +22,7 @@
  "mount": "baby pin 5/8\" (16 mm) на конце руки; grip head 2-1/2\" knuckle",
  "glb": "models/catalog/02_cstand.glb",
  "preview": "previews/02_cstand.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 3415,
@@ -102,7 +102,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

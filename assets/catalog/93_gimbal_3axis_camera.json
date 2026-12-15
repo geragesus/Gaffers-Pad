@@ -1,8 +1,7 @@
 {
  "stem": "93_gimbal_3axis_camera",
- "pack": "film",
  "name": "3-осевой электронный гимбал с камерой (класс DJI RS)",
- "category": "rig_parts",
+ "category": "cameras",
  "type": "stabilizer",
  "manufacturer": null,
  "model": null,
@@ -23,6 +22,7 @@
  "mount": "рукоятка, моторы yaw/roll/pitch, быстросъёмная площадка камеры",
  "glb": "models/catalog/93_gimbal_3axis_camera.glb",
  "preview": "previews/93_gimbal_3axis_camera.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "pan_deg": {
    "default": 0,
@@ -61,7 +61,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

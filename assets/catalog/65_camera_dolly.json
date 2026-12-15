@@ -1,8 +1,7 @@
 {
  "stem": "65_camera_dolly",
- "pack": "film",
  "name": "Студийная камерная доля на рельсах (studio dolly)",
- "category": "rig_parts",
+ "category": "cameras",
  "type": "camera_support",
  "manufacturer": null,
  "model": null,
@@ -23,6 +22,7 @@
  "mount": "колонна с подъёмом column_mm 0..500, чаша головы, сиденье оператора, толкающие ручки; ход travel_mm ±1200",
  "glb": "models/catalog/65_camera_dolly.glb",
  "preview": "previews/65_camera_dolly.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "travel_mm": {
    "default": 0,
@@ -85,7 +85,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

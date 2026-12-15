@@ -1,6 +1,5 @@
 {
  "stem": "26_arri_orbiter",
- "pack": "film",
  "name": "ARRI Orbiter (LED с сменной оптикой)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "вилка (yoke), junior stud 28 мм",
  "glb": "models/catalog/26_arri_orbiter.glb",
  "preview": "previews/26_arri_orbiter.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -56,7 +56,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

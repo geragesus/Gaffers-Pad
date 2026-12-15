@@ -1,6 +1,5 @@
 {
  "stem": "60_wall_spreader",
- "pack": "film",
  "name": "Распорка между стенами (wall spreader)",
  "category": "modifiers",
  "type": "grip",
@@ -23,6 +22,7 @@
  "mount": "резиновые пяты по торцам, выдвижная труба",
  "glb": "models/catalog/60_wall_spreader.glb",
  "preview": "previews/60_wall_spreader.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "extend_mm": {
    "default": 0,
@@ -43,7 +43,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

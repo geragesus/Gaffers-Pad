@@ -1,6 +1,5 @@
 {
  "stem": "46_batten",
- "pack": "film",
  "name": "LED-прожекторная балка (batten strip) 1400 мм",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "проушины подвеса по торцам",
  "glb": "models/catalog/46_batten.glb",
  "preview": "previews/46_batten.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -56,7 +56,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

@@ -1,8 +1,7 @@
 {
  "stem": "70_white_muslin_6x6ft",
- "pack": "film",
  "name": "Белая ткань muslin 6×6 ft (1830×1830 мм)",
- "category": "modifiers",
+ "category": "fabrics",
  "type": "fabric",
  "manufacturer": null,
  "model": null,
@@ -23,6 +22,7 @@
  "mount": "люверсы по периметру",
  "glb": "models/catalog/70_white_muslin_6x6ft.glb",
  "preview": "previews/70_white_muslin_6x6ft.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "sway_deg": {
    "default": 0,
@@ -31,7 +31,5 @@
   }
  },
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

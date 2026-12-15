@@ -1,8 +1,7 @@
 {
  "stem": "59_hanging_point",
- "pack": "film",
  "name": "Точка подвеса: пластина, шакл и строп-петля",
- "category": "rig_parts",
+ "category": "truss",
  "type": "truss_grip",
  "manufacturer": null,
  "model": null,
@@ -23,9 +22,8 @@
  "mount": "кольцо Ø144 + палец; петля стропа Ø190",
  "glb": "models/catalog/59_hanging_point.glb",
  "preview": "previews/59_hanging_point.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

@@ -1,6 +1,5 @@
 {
  "stem": "40_monopod",
- "pack": "film",
  "name": "Монопод с наклонной головой",
  "category": "stands",
  "type": "stand",
@@ -23,6 +22,7 @@
  "mount": "винт 1/4″, наклонная голова",
  "glb": "models/catalog/40_monopod.glb",
  "preview": "previews/40_monopod.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -47,7 +47,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

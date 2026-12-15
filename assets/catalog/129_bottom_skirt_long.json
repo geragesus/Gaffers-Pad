@@ -1,6 +1,5 @@
 {
  "stem": "129_bottom_skirt_long",
- "pack": "film",
  "name": "Юбка длинная (низ (штаны/юбки))",
  "category": "wardrobe",
  "type": "wardrobe_bottom",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/129_bottom_skirt_long.glb",
  "preview": "previews/129_bottom_skirt_long.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

@@ -1,6 +1,5 @@
 {
  "stem": "119_bottom_leggings_black",
- "pack": "film",
  "name": "Леггинсы чёрные (низ (штаны/юбки))",
  "category": "wardrobe",
  "type": "wardrobe_bottom",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/119_bottom_leggings_black.glb",
  "preview": "previews/119_bottom_leggings_black.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

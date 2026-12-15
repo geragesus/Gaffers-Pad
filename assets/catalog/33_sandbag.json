@@ -1,6 +1,5 @@
 {
  "stem": "33_sandbag",
- "pack": "film",
  "name": "Сэндбэг (мешок с песком) для стоек",
  "category": "modifiers",
  "type": "grip",
@@ -23,9 +22,8 @@
  "mount": "ручка сверху на стойку/руку",
  "glb": "models/catalog/33_sandbag.glb",
  "preview": "previews/33_sandbag.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

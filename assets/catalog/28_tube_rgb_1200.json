@@ -1,6 +1,5 @@
 {
  "stem": "28_tube_rgb_1200",
- "pack": "film",
  "name": "RGB-трубка 1200 мм (PavoTube / INFINIBAR class)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "торцевые колпачки, ремни-стяжки",
  "glb": "models/catalog/28_tube_rgb_1200.glb",
  "preview": "previews/28_tube_rgb_1200.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "spin_deg": {
    "default": 0,
@@ -43,7 +43,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

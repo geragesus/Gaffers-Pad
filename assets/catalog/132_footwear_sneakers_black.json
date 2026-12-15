@@ -1,6 +1,5 @@
 {
  "stem": "132_footwear_sneakers_black",
- "pack": "film",
  "name": "Кроссовки чёрные (обувь)",
  "category": "wardrobe",
  "type": "wardrobe_footwear",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/132_footwear_sneakers_black.glb",
  "preview": "previews/132_footwear_sneakers_black.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

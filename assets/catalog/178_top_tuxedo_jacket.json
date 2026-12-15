@@ -1,6 +1,5 @@
 {
  "stem": "178_top_tuxedo_jacket",
- "pack": "film",
  "name": "Смокинг с бабочкой (верх/платье)",
  "category": "wardrobe",
  "type": "wardrobe_top",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/178_top_tuxedo_jacket.glb",
  "preview": "previews/178_top_tuxedo_jacket.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

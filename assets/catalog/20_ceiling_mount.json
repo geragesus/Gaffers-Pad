@@ -1,8 +1,7 @@
 {
  "stem": "20_ceiling_mount",
- "pack": "film",
  "name": "Потолочный подвес (ceiling mount / drop tube)",
- "category": "modifiers",
+ "category": "stands",
  "type": "mount",
  "manufacturer": null,
  "model": null,
@@ -23,6 +22,7 @@
  "mount": "junior receiver 1-1/8\" снизу; origin модели — потолочная пластина",
  "glb": "models/catalog/20_ceiling_mount.glb",
  "preview": "previews/20_ceiling_mount.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "drop_mm": {
    "default": 0,
@@ -44,7 +44,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

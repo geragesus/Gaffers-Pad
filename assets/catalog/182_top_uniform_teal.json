@@ -1,6 +1,5 @@
 {
  "stem": "182_top_uniform_teal",
- "pack": "film",
  "name": "Форма теal с бейджем (верх/платье)",
  "category": "wardrobe",
  "type": "wardrobe_top",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/182_top_uniform_teal.glb",
  "preview": "previews/182_top_uniform_teal.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

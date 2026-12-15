@@ -1,6 +1,5 @@
 {
  "stem": "105_actor_female_evening_dress",
- "pack": "film",
  "name": "Актриса в вечернем красном платье в пол, пучок, каблуки",
  "category": "actors",
  "type": "actor",
@@ -23,6 +22,7 @@
  "mount": "—",
  "glb": "models/catalog/105_actor_female_evening_dress.glb",
  "preview": "previews/105_actor_female_evening_dress.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "head_deg": {
    "default": 0,
@@ -134,7 +134,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

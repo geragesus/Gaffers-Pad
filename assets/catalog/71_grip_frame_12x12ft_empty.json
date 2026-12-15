@@ -1,8 +1,7 @@
 {
  "stem": "71_grip_frame_12x12ft_empty",
- "pack": "film",
  "name": "Грип-рама 12×12 ft пустая (3660×3660 мм)",
- "category": "modifiers",
+ "category": "fabrics",
  "type": "grip_frame",
  "manufacturer": null,
  "model": null,
@@ -23,6 +22,7 @@
  "mount": "угловые карманы под ноги стоек, ручка сверху; наклон tilt_deg",
  "glb": "models/catalog/71_grip_frame_12x12ft_empty.glb",
  "preview": "previews/71_grip_frame_12x12ft_empty.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -51,7 +51,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

@@ -1,6 +1,5 @@
 {
  "stem": "78_high_crank_stand_6m",
- "pack": "film",
  "name": "Высокая crank-стойка 6 м с лебёдкой",
  "category": "stands",
  "type": "stand",
@@ -23,6 +22,7 @@
  "mount": "junior receiver 1-1/8\" на верхней пластине",
  "glb": "models/catalog/78_high_crank_stand_6m.glb",
  "preview": "previews/78_high_crank_stand_6m.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 6030,
@@ -84,7 +84,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

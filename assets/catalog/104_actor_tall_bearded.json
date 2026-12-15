@@ -1,6 +1,5 @@
 {
  "stem": "104_actor_tall_bearded",
- "pack": "film",
  "name": "Высокий актёр 1920 мм с бородой",
  "category": "actors",
  "type": "actor",
@@ -23,6 +22,7 @@
  "mount": "—",
  "glb": "models/catalog/104_actor_tall_bearded.glb",
  "preview": "previews/104_actor_tall_bearded.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "head_deg": {
    "default": 0,
@@ -134,7 +134,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

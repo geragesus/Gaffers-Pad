@@ -1,6 +1,5 @@
 {
  "stem": "80_arri_compact_6000_hmi",
- "pack": "film",
  "name": "ARRI Daylight Compact 6000 W (HMI Fresnel)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "вилка (yoke), junior 1-1/8\" (28 мм), шторки 4 листа",
  "glb": "models/catalog/80_arri_compact_6000_hmi.glb",
  "preview": "previews/80_arri_compact_6000_hmi.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -112,7 +112,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

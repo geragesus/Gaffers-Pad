@@ -1,8 +1,7 @@
 {
  "stem": "51_truss_tri_1000",
- "pack": "film",
  "name": "Ферма треугольная 290 мм, секция 1000 мм",
- "category": "rig_parts",
+ "category": "truss",
  "type": "truss",
  "manufacturer": null,
  "model": null,
@@ -23,9 +22,8 @@
  "mount": "spigot-пины",
  "glb": "models/catalog/51_truss_tri_1000.glb",
  "preview": "previews/51_truss_tri_1000.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

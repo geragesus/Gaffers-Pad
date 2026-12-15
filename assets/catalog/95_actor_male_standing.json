@@ -1,6 +1,5 @@
 {
  "stem": "95_actor_male_standing",
- "pack": "film",
  "name": "Актёр мужчина 1800 мм, стойка, футболка и джинсы",
  "category": "actors",
  "type": "actor",
@@ -23,6 +22,7 @@
  "mount": "—",
  "glb": "models/catalog/95_actor_male_standing.glb",
  "preview": "previews/95_actor_male_standing.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "head_deg": {
    "default": 0,
@@ -133,7 +133,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

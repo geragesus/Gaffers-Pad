@@ -1,6 +1,5 @@
 {
  "stem": "110_actor_base_female_neutral",
- "pack": "film",
  "name": "Базовый актёр женщина 1680 мм нейтральная поза (манекен без одежды/волос)",
  "category": "actors",
  "type": "actor_base",
@@ -23,6 +22,7 @@
  "mount": "—",
  "glb": "models/catalog/110_actor_base_female_neutral.glb",
  "preview": "previews/110_actor_base_female_neutral.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "head_deg": {
    "default": 0,
@@ -132,7 +132,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

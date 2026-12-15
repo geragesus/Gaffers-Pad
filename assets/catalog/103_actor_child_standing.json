@@ -1,6 +1,5 @@
 {
  "stem": "103_actor_child_standing",
- "pack": "film",
  "name": "Ребёнок-актёр 1250 мм в кепке (большая голова по пропорциям)",
  "category": "actors",
  "type": "actor",
@@ -23,6 +22,7 @@
  "mount": "—",
  "glb": "models/catalog/103_actor_child_standing.glb",
  "preview": "previews/103_actor_child_standing.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "head_deg": {
    "default": 0,
@@ -134,7 +134,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

@@ -1,6 +1,5 @@
 {
  "stem": "39_photo_tripod",
- "pack": "film",
  "name": "Фотоштатив с панорамной головой",
  "category": "stands",
  "type": "stand",
@@ -23,6 +22,7 @@
  "mount": "площадка 1/4″-винт, pan/tilt голова с ручкой",
  "glb": "models/catalog/39_photo_tripod.glb",
  "preview": "previews/39_photo_tripod.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 1300,
@@ -116,7 +116,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

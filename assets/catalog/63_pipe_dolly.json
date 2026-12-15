@@ -1,8 +1,7 @@
 {
  "stem": "63_pipe_dolly",
- "pack": "film",
  "name": "Трубная доля (pipe dolly / slider) на двух трубах",
- "category": "rig_parts",
+ "category": "cameras",
  "type": "camera_support",
  "manufacturer": null,
  "model": null,
@@ -23,6 +22,7 @@
  "mount": "каретка 770×710, трубы Ø60×2400, чаша головы; ход travel_mm ±800",
  "glb": "models/catalog/63_pipe_dolly.glb",
  "preview": "previews/63_pipe_dolly.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "travel_mm": {
    "default": 0,
@@ -70,7 +70,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

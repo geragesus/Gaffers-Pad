@@ -1,6 +1,5 @@
 {
  "stem": "168_head_hard_hat_yellow",
- "pack": "film",
  "name": "Каска строительная жёлтая (голова/причёска)",
  "category": "wardrobe",
  "type": "wardrobe_headwear",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/168_head_hard_hat_yellow.glb",
  "preview": "previews/168_head_hard_hat_yellow.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

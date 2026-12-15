@@ -1,6 +1,5 @@
 {
  "stem": "03_fresnel",
- "pack": "film",
  "name": "Прожектор Fresnel 2K с шторками (barn doors)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "junior 1-1/8\" (28 mm) + вилка (yoke), наклон ±90°",
  "glb": "models/catalog/03_fresnel.glb",
  "preview": "previews/03_fresnel.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -112,7 +112,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

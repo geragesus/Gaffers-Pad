@@ -1,6 +1,5 @@
 {
  "stem": "87_kino_flo_flathead_4x8",
- "pack": "film",
  "name": "KINO FLO 4ft×8 ламп Flathead (большой люминесцентный)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "вилка (yoke), junior stud",
  "glb": "models/catalog/87_kino_flo_flathead_4x8.glb",
  "preview": "previews/87_kino_flo_flathead_4x8.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -59,7 +59,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

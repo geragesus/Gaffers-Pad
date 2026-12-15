@@ -1,6 +1,5 @@
 {
  "stem": "169_head_headphones_black",
- "pack": "film",
  "name": "Наушники чёрные (голова/причёска)",
  "category": "wardrobe",
  "type": "wardrobe_headwear",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/169_head_headphones_black.glb",
  "preview": "previews/169_head_headphones_black.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

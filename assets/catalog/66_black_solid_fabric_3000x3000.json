@@ -1,8 +1,7 @@
 {
  "stem": "66_black_solid_fabric_3000x3000",
- "pack": "film",
  "name": "Чёрная плотная ткань (solid) 3000×3000 мм",
- "category": "modifiers",
+ "category": "fabrics",
  "type": "fabric",
  "manufacturer": null,
  "model": null,
@@ -23,6 +22,7 @@
  "mount": "люверсы по периметру Ø34 через ~450 мм, подгиб по краям",
  "glb": "models/catalog/66_black_solid_fabric_3000x3000.glb",
  "preview": "previews/66_black_solid_fabric_3000x3000.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "sway_deg": {
    "default": 0,
@@ -31,7 +31,5 @@
   }
  },
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

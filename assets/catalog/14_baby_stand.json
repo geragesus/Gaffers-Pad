@@ -1,6 +1,5 @@
 {
  "stem": "14_baby_stand",
- "pack": "film",
  "name": "Baby-стойка стальная (3 секции)",
  "category": "stands",
  "type": "stand",
@@ -23,6 +22,7 @@
  "mount": "baby receiver 5/8\"",
  "glb": "models/catalog/14_baby_stand.glb",
  "preview": "previews/14_baby_stand.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 2590,
@@ -93,7 +93,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

@@ -1,6 +1,5 @@
 {
  "stem": "47_moving_head",
- "pack": "film",
  "name": "Вращающаяся голова (moving head spot)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "напольное основание / подвес, pan ±270°, tilt ±135°",
  "glb": "models/catalog/47_moving_head.glb",
  "preview": "previews/47_moving_head.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "pan_deg": {
    "default": 0,
@@ -64,7 +64,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

@@ -1,6 +1,5 @@
 {
  "stem": "167_head_helmet_bike",
- "pack": "film",
  "name": "Велосипедный шлем (голова/причёска)",
  "category": "wardrobe",
  "type": "wardrobe_headwear",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/167_head_helmet_bike.glb",
  "preview": "previews/167_head_helmet_bike.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

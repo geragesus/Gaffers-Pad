@@ -1,6 +1,5 @@
 {
  "stem": "19_turtle_cstand",
- "pack": "film",
  "name": "C-стойка с turtle-базой (низкие плоские ноги)",
  "category": "stands",
  "type": "stand",
@@ -23,6 +22,7 @@
  "mount": "baby pin 5/8\"; grip head 2-1/2\"",
  "glb": "models/catalog/19_turtle_cstand.glb",
  "preview": "previews/19_turtle_cstand.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 2896,
@@ -99,7 +99,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

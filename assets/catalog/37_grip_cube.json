@@ -1,6 +1,5 @@
 {
  "stem": "37_grip_cube",
- "pack": "film",
  "name": "Куб грипповый (20×20×20″)",
  "category": "modifiers",
  "type": "grip",
@@ -23,9 +22,8 @@
  "mount": "—",
  "glb": "models/catalog/37_grip_cube.glb",
  "preview": "previews/37_grip_cube.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

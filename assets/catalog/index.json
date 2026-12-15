@@ -1,6 +1,6 @@
 {
- "generatedFrom": "batch_convert_all_packs.py (film+furniture+city+epoch)",
- "blenderNote": "rigged blends via Blender 5.x; index grows per pack",
+ "generatedFrom": "Merged: film pack rigged blends (Blender 5.x) + city/furniture pack manifests",
+ "blenderNote": "All stems from rigged/*.blend via Blender 5.x converter",
  "stems": [
   "01_tripod_stand",
   "02_cstand",

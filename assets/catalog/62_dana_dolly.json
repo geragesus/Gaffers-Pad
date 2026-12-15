@@ -1,8 +1,7 @@
 {
  "stem": "62_dana_dolly",
- "pack": "film",
  "name": "Dana Dolly — низкая платформенная доля на трубах",
- "category": "rig_parts",
+ "category": "cameras",
  "type": "camera_support",
  "manufacturer": null,
  "model": null,
@@ -23,6 +22,7 @@
  "mount": "платформа 1120×770, чаша головы Ø185, плита 430×345; ход по трубам travel_mm ±1200",
  "glb": "models/catalog/62_dana_dolly.glb",
  "preview": "previews/62_dana_dolly.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "travel_mm": {
    "default": 0,
@@ -71,7 +71,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

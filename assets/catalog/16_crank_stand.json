@@ -1,6 +1,5 @@
 {
  "stem": "16_crank_stand",
- "pack": "film",
  "name": "Стойка с лебёдкой (crank-up / winch stand)",
  "category": "stands",
  "type": "stand",
@@ -23,6 +22,7 @@
  "mount": "junior receiver 1-1/8\" на верхней пластине",
  "glb": "models/catalog/16_crank_stand.glb",
  "preview": "previews/16_crank_stand.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 3080,
@@ -82,7 +82,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

@@ -1,8 +1,7 @@
 {
  "stem": "72_grip_frame_12x12ft_white",
- "pack": "film",
  "name": "Грип-рама 12×12 ft с белой тканью",
- "category": "modifiers",
+ "category": "fabrics",
  "type": "grip_frame",
  "manufacturer": null,
  "model": null,
@@ -23,6 +22,7 @@
  "mount": "угловые карманы, ручка сверху; наклон tilt_deg",
  "glb": "models/catalog/72_grip_frame_12x12ft_white.glb",
  "preview": "previews/72_grip_frame_12x12ft_white.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -52,7 +52,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

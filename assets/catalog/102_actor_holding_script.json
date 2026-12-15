@@ -1,6 +1,5 @@
 {
  "stem": "102_actor_holding_script",
- "pack": "film",
  "name": "Актёр в костюме читает сценарий (листы в руках)",
  "category": "actors",
  "type": "actor",
@@ -23,6 +22,7 @@
  "mount": "—",
  "glb": "models/catalog/102_actor_holding_script.glb",
  "preview": "previews/102_actor_holding_script.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "head_deg": {
    "default": 0,
@@ -133,7 +133,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

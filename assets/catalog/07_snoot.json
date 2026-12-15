@@ -1,6 +1,5 @@
 {
  "stem": "07_snoot",
- "pack": "film",
  "name": "Тубус (snoot) конический",
  "category": "modifiers",
  "type": "modifier",
@@ -23,6 +22,7 @@
  "mount": "кольцо Ø215 мм на прибор, винт-фиксатор",
  "glb": "models/catalog/07_snoot.glb",
  "preview": "previews/07_snoot.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "spin_deg": {
    "default": 0,
@@ -43,7 +43,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

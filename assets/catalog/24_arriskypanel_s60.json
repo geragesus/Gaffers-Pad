@@ -1,6 +1,5 @@
 {
  "stem": "24_arriskypanel_s60",
- "pack": "film",
  "name": "ARRI SkyPanel S60-C (LED-панель)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "вилка (yoke), junior stud 28 мм",
  "glb": "models/catalog/24_arriskypanel_s60.glb",
  "preview": "previews/24_arriskypanel_s60.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -59,7 +59,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

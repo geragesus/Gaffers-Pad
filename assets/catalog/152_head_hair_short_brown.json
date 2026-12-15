@@ -1,6 +1,5 @@
 {
  "stem": "152_head_hair_short_brown",
- "pack": "film",
  "name": "Причёска короткая коричневая (голова/причёска)",
  "category": "wardrobe",
  "type": "wardrobe_headwear",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/152_head_hair_short_brown.glb",
  "preview": "previews/152_head_hair_short_brown.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

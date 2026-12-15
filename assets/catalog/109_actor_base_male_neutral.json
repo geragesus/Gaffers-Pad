@@ -1,6 +1,5 @@
 {
  "stem": "109_actor_base_male_neutral",
- "pack": "film",
  "name": "Базовый актёр мужчина 1800 мм нейтральная поза (манекен без одежды/волос)",
  "category": "actors",
  "type": "actor_base",
@@ -23,6 +22,7 @@
  "mount": "—",
  "glb": "models/catalog/109_actor_base_male_neutral.glb",
  "preview": "previews/109_actor_base_male_neutral.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "head_deg": {
    "default": 0,
@@ -132,7 +132,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

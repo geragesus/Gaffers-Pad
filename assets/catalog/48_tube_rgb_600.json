@@ -1,6 +1,5 @@
 {
  "stem": "48_tube_rgb_600",
- "pack": "film",
  "name": "RGB-трубка 600 мм (короткая)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "торцевые колпачки, ремни",
  "glb": "models/catalog/48_tube_rgb_600.glb",
  "preview": "previews/48_tube_rgb_600.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "spin_deg": {
    "default": 0,
@@ -43,7 +43,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

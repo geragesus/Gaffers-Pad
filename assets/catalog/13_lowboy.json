@@ -1,6 +1,5 @@
 {
  "stem": "13_lowboy",
- "pack": "film",
  "name": "Низкая стойка Lowboy (Hollywood lowboy)",
  "category": "stands",
  "type": "stand",
@@ -23,6 +22,7 @@
  "mount": "junior receiver 1-1/8\"",
  "glb": "models/catalog/13_lowboy.glb",
  "preview": "previews/13_lowboy.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 1010,
@@ -82,7 +82,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

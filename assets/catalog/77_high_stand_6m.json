@@ -1,6 +1,5 @@
 {
  "stem": "77_high_stand_6m",
- "pack": "film",
  "name": "Высокая стойка 6 м (heavy-duty high stand)",
  "category": "stands",
  "type": "stand",
@@ -23,6 +22,7 @@
  "mount": "junior receiver 1-1/8\"",
  "glb": "models/catalog/77_high_stand_6m.glb",
  "preview": "previews/77_high_stand_6m.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 6120,
@@ -107,7 +107,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

@@ -1,6 +1,5 @@
 {
  "stem": "21_amaran_cob60",
- "pack": "film",
  "name": "Amaran COB 60d (компактный COB-монолайт)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "вилка (yoke) + stud 5/8\"",
  "glb": "models/catalog/21_amaran_cob60.glb",
  "preview": "previews/21_amaran_cob60.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -53,7 +53,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

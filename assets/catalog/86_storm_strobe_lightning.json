@@ -1,6 +1,5 @@
 {
  "stem": "86_storm_strobe_lightning",
- "pack": "film",
  "name": "Стробоскоп «шторм» (lightning strobe)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "вилка (yoke), junior stud",
  "glb": "models/catalog/86_storm_strobe_lightning.glb",
  "preview": "previews/86_storm_strobe_lightning.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -52,7 +52,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

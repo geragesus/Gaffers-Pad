@@ -1,8 +1,7 @@
 {
  "stem": "89_arri_alexa_mini_lf",
- "pack": "film",
  "name": "ARRI ALEXA Mini LF",
- "category": "rig_parts",
+ "category": "cameras",
  "type": "camera",
  "manufacturer": null,
  "model": null,
@@ -23,6 +22,7 @@
  "mount": "LPL/PL, плита + стержни, компендиум",
  "glb": "models/catalog/89_arri_alexa_mini_lf.glb",
  "preview": "previews/89_arri_alexa_mini_lf.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -62,7 +62,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

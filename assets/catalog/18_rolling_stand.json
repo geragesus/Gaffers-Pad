@@ -1,6 +1,5 @@
 {
  "stem": "18_rolling_stand",
- "pack": "film",
  "name": "Стойка на колёсах (rolling / caster stand)",
  "category": "stands",
  "type": "stand",
@@ -23,6 +22,7 @@
  "mount": "junior receiver 1-1/8\"",
  "glb": "models/catalog/18_rolling_stand.glb",
  "preview": "previews/18_rolling_stand.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 3030,
@@ -94,7 +94,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

@@ -1,6 +1,5 @@
 {
  "stem": "82_cosmolight_jumbo_24000",
- "pack": "film",
  "name": "Cosmolight Jumbo 24000 W (гигантский софт-свет)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "вилка (yoke), junior 1-1/8\"",
  "glb": "models/catalog/82_cosmolight_jumbo_24000.glb",
  "preview": "previews/82_cosmolight_jumbo_24000.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -53,7 +53,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

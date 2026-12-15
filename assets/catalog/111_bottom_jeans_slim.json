@@ -1,6 +1,5 @@
 {
  "stem": "111_bottom_jeans_slim",
- "pack": "film",
  "name": "Джинсы slim blue (низ (штаны/юбки))",
  "category": "wardrobe",
  "type": "wardrobe_bottom",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/111_bottom_jeans_slim.glb",
  "preview": "previews/111_bottom_jeans_slim.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

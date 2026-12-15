@@ -1,6 +1,5 @@
 {
  "stem": "118_bottom_sweatpants_grey",
- "pack": "film",
  "name": "Спортивные штаны серые (низ (штаны/юбки))",
  "category": "wardrobe",
  "type": "wardrobe_bottom",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/118_bottom_sweatpants_grey.glb",
  "preview": "previews/118_bottom_sweatpants_grey.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

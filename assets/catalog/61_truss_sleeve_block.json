@@ -1,8 +1,7 @@
 {
  "stem": "61_truss_sleeve_block",
- "pack": "film",
  "name": "Соединительный блок-вставка фермы (sleeve block)",
- "category": "rig_parts",
+ "category": "truss",
  "type": "truss_grip",
  "manufacturer": null,
  "model": null,
@@ -23,9 +22,8 @@
  "mount": "4 трубы-стакана под пояса + поперечные пальцы",
  "glb": "models/catalog/61_truss_sleeve_block.glb",
  "preview": "previews/61_truss_sleeve_block.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

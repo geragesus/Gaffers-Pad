@@ -1,6 +1,5 @@
 {
  "stem": "34_mafer_clamp",
- "pack": "film",
  "name": "Струбцина Mafer с винтом и шпилькой",
  "category": "modifiers",
  "type": "grip",
@@ -23,6 +22,7 @@
  "mount": "шпилька 16 мм сзади, винт с рукояткой снизу",
  "glb": "models/catalog/34_mafer_clamp.glb",
  "preview": "previews/34_mafer_clamp.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "clamp_mm": {
    "default": 0,
@@ -44,7 +44,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

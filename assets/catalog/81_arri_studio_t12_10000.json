@@ -1,6 +1,5 @@
 {
  "stem": "81_arri_studio_t12_10000",
- "pack": "film",
  "name": "ARRI Studio T12 — 10000/12000 W (вольфрам Fresnel)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "вилка (yoke), junior 1-1/8\", шторки 510 мм",
  "glb": "models/catalog/81_arri_studio_t12_10000.glb",
  "preview": "previews/81_arri_studio_t12_10000.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -112,7 +112,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

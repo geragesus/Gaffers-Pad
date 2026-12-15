@@ -1,6 +1,5 @@
 {
  "stem": "149_footwear_slippers",
- "pack": "film",
  "name": "Тапочки (обувь)",
  "category": "wardrobe",
  "type": "wardrobe_footwear",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/149_footwear_slippers.glb",
  "preview": "previews/149_footwear_slippers.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

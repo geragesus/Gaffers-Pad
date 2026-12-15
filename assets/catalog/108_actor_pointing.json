@@ -1,6 +1,5 @@
 {
  "stem": "108_actor_pointing",
- "pack": "film",
  "name": "Режиссёр/актёр указывает рукой вперёд",
  "category": "actors",
  "type": "actor",
@@ -23,6 +22,7 @@
  "mount": "—",
  "glb": "models/catalog/108_actor_pointing.glb",
  "preview": "previews/108_actor_pointing.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "head_deg": {
    "default": 0,
@@ -134,7 +134,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

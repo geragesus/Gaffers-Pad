@@ -1,6 +1,5 @@
 {
  "stem": "120_bottom_leather_pants",
- "pack": "film",
  "name": "Кожаные штаны (низ (штаны/юбки))",
  "category": "wardrobe",
  "type": "wardrobe_bottom",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/120_bottom_leather_pants.glb",
  "preview": "previews/120_bottom_leather_pants.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

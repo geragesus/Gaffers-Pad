@@ -1,6 +1,5 @@
 {
  "stem": "84_nanlux_evoke_5000b",
- "pack": "film",
  "name": "Nanlux Evoke 5000B (5 кВт LED)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "вилка (yoke), NL-mount, junior 28 мм; IP66",
  "glb": "models/catalog/84_nanlux_evoke_5000b.glb",
  "preview": "previews/84_nanlux_evoke_5000b.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -53,7 +53,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

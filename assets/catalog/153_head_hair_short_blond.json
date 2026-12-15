@@ -1,6 +1,5 @@
 {
  "stem": "153_head_hair_short_blond",
- "pack": "film",
  "name": "Причёска короткая блонд (голова/причёска)",
  "category": "wardrobe",
  "type": "wardrobe_headwear",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/153_head_hair_short_blond.glb",
  "preview": "previews/153_head_hair_short_blond.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

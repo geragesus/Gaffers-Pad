@@ -1,6 +1,5 @@
 {
  "stem": "31_strobe_b10",
- "pack": "film",
  "name": "Студийная вспышка-моноблок (B10 class)",
  "category": "fixtures",
  "type": "fixture",
@@ -23,6 +22,7 @@
  "mount": "кронштейн + stud 5/8\"",
  "glb": "models/catalog/31_strobe_b10.glb",
  "preview": "previews/31_strobe_b10.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "tilt_deg": {
    "default": 0,
@@ -54,7 +54,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

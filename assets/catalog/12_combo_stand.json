@@ -1,6 +1,5 @@
 {
  "stem": "12_combo_stand",
- "pack": "film",
  "name": "Combo-стойка (junior combo stand) стальная",
  "category": "stands",
  "type": "stand",
@@ -23,6 +22,7 @@
  "mount": "junior receiver 1-1/8\" (28 mm)",
  "glb": "models/catalog/12_combo_stand.glb",
  "preview": "previews/12_combo_stand.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "height_mm": {
    "default": 3690,
@@ -94,7 +94,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

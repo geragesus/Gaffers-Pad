@@ -1,8 +1,7 @@
 {
  "stem": "94_steadicam_operator",
- "pack": "film",
  "name": "Оператор со Steadicam (жилет, рука, sled с камерой)",
- "category": "rig_parts",
+ "category": "cameras",
  "type": "camera_support",
  "manufacturer": null,
  "model": null,
@@ -23,6 +22,7 @@
  "mount": "жилет на торсе, двухзвенная рука с пружинами, пост sled, монитор и батарея внизу",
  "glb": "models/catalog/94_steadicam_operator.glb",
  "preview": "previews/94_steadicam_operator.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "swing_deg": {
    "default": 0,
@@ -75,7 +75,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

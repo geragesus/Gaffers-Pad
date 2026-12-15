@@ -1,6 +1,5 @@
 {
  "stem": "117_bottom_suit_pants_black",
- "pack": "film",
  "name": "Брюки костюмные чёрные (низ (штаны/юбки))",
  "category": "wardrobe",
  "type": "wardrobe_bottom",
@@ -23,9 +22,8 @@
  "mount": "надевается на 109_actor_base_male_neutral; для других актёров — масштаб в редакторе",
  "glb": "models/catalog/117_bottom_suit_pants_black.glb",
  "preview": "previews/117_bottom_suit_pants_black.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

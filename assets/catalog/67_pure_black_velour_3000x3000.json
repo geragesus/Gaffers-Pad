@@ -1,8 +1,7 @@
 {
  "stem": "67_pure_black_velour_3000x3000",
- "pack": "film",
  "name": "Чисто чёрная ткань (velour) 3000×3000 мм",
- "category": "modifiers",
+ "category": "fabrics",
  "type": "fabric",
  "manufacturer": null,
  "model": null,
@@ -23,6 +22,7 @@
  "mount": "люверсы по периметру, подгиб по краям",
  "glb": "models/catalog/67_pure_black_velour_3000x3000.glb",
  "preview": "previews/67_pure_black_velour_3000x3000.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "sway_deg": {
    "default": 0,
@@ -31,7 +31,5 @@
   }
  },
  "rigBones": [],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }

@@ -1,8 +1,7 @@
 {
  "stem": "57_truss_clamp_coupler",
- "pack": "film",
  "name": "Струбцина-полумуфта на трубу фермы (coupler clamp)",
- "category": "rig_parts",
+ "category": "truss",
  "type": "truss_grip",
  "manufacturer": null,
  "model": null,
@@ -23,6 +22,7 @@
  "mount": "кольцо на пояс фермы Ø100, приёмник сверху Ø52",
  "glb": "models/catalog/57_truss_clamp_coupler.glb",
  "preview": "previews/57_truss_clamp_coupler.png",
+ "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {
   "clamp_mm": {
    "default": 0,
@@ -44,7 +44,5 @@
    ]
   }
  ],
- "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
- "blendObjects": null,
- "triangles": null
+ "blendObjects": []
 }
