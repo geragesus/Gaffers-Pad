@@ -281,14 +281,18 @@ String placeCatalogEntry(
       );
       notifier.update((s) => s.copyWith(actors: [...s.actors, actor]));
       return actor.id;
+    case 'cameras':
     case 'rig_parts' when entry.type == 'camera':
       final yaw = math.atan2(pos.y, pos.x) * 180 / math.pi + 180;
+      final focalMatch =
+          RegExp(r'(\d{2,3})\s*mm\b').firstMatch(entry.displayName);
       final camera = Camera(
         id: uuid.v4(),
         name: entry.displayName,
         position: Point3D(pos.x, pos.y, 1.55),
         rotation: yaw,
-        focalLength: 35,
+        focalLength: double.tryParse(focalMatch?.group(1) ?? '') ?? 35,
+        catalogStem: entry.id,
       );
       notifier.update((s) => s.copyWith(cameras: [...s.cameras, camera]));
       return camera.id;
@@ -296,12 +300,13 @@ String placeCatalogEntry(
       // Мебель/архитектура/город/декор/гардероб/конструкции ферм — мебелью
       // с габаритами из манифеста и GLB-подменой в 3D.
       final typeLabel = switch (entry.category) {
+        'truss' => 'Ферма',
+        'fabrics' => 'Ткань/рама',
+        'wardrobe' => 'Гардероб',
         'furniture' => 'Мебель',
         'architecture' => 'Архитектура',
         'city' => 'Город',
         'decor' => 'Декор',
-        'wardrobe' => 'Гардероб',
-        'rig_parts' => 'Конструкция',
         _ => 'Объект',
       };
       final furniture = Furniture(

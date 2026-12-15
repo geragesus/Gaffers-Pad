@@ -89,6 +89,9 @@ class Camera {
   /// ID этажа, к которому принадлежит объект (null = виден на всех этажах)
   final String? floorId;
 
+  /// Stem модели каталога пака, если камера поставлена из каталога.
+  final String? catalogStem;
+
   const Camera({
     required this.id,
     this.name = 'Камера',
@@ -103,6 +106,7 @@ class Camera {
     this.lensId,
     this.lens,
     this.floorId,
+    this.catalogStem,
   });
 
   /// Угол обзора (FOV) по горизонтали в градусах
@@ -154,6 +158,7 @@ class Camera {
     Lens? lens,
     bool clearLens = false,
     String? floorId,
+    String? catalogStem,
     bool clearFloorId = false,
   }) =>
       Camera(
@@ -170,6 +175,7 @@ class Camera {
         lensId: lensId ?? this.lensId,
         lens: clearLens ? null : lens ?? this.lens,
         floorId: clearFloorId ? null : floorId ?? this.floorId,
+        catalogStem: catalogStem ?? this.catalogStem,
       );
 
   factory Camera.fromJson(Map<String, dynamic> json) => Camera(
@@ -188,6 +194,7 @@ class Camera {
         ),
         lensId: json['lensId'] as String?,
         floorId: json['floorId'] as String?,
+        catalogStem: json['catalogStem'] as String?,
       );
 
   Map<String, dynamic> toJson() => {
@@ -203,6 +210,7 @@ class Camera {
         'sensorSize': sensorSize.name,
         'lensId': lensId,
         if (floorId != null) 'floorId': floorId,
+        if (catalogStem != null) 'catalogStem': catalogStem,
       };
 
   @override

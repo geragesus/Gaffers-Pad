@@ -17,6 +17,9 @@ class Stand {
   /// Stem модели каталога пака, если стойка поставлена из каталога.
   final String? catalogStem;
 
+  /// Параметры рига стойки каталога (height_mm, legs_deg...); пусто — дефолты манифеста.
+  final Map<String, double> rigParams;
+
   const Stand({
     required this.id,
     required this.type,
@@ -27,6 +30,7 @@ class Stand {
     required this.footprint,
     this.floorId,
     this.catalogStem,
+    this.rigParams = const {},
   });
 
   Stand copyWith({
@@ -39,6 +43,7 @@ class Stand {
     Dimensions? footprint,
     String? floorId,
     String? catalogStem,
+    Map<String, double>? rigParams,
     bool clearFloorId = false,
   }) =>
       Stand(
@@ -51,6 +56,7 @@ class Stand {
         footprint: footprint ?? this.footprint,
         floorId: clearFloorId ? null : floorId ?? this.floorId,
         catalogStem: catalogStem ?? this.catalogStem,
+        rigParams: rigParams ?? this.rigParams,
       );
 
   factory Stand.fromJson(Map<String, dynamic> json) => Stand(
@@ -64,6 +70,7 @@ class Stand {
             Dimensions.fromJson(json['footprint'] as Map<String, dynamic>),
         floorId: json['floorId'] as String?,
         catalogStem: json['catalogStem'] as String?,
+        rigParams: _rigParamsFromJson(json['rigParams']),
       );
 
   Map<String, dynamic> toJson() => {
@@ -76,6 +83,7 @@ class Stand {
         'footprint': footprint.toJson(),
         if (floorId != null) 'floorId': floorId,
         if (catalogStem != null) 'catalogStem': catalogStem,
+        if (rigParams.isNotEmpty) 'rigParams': rigParams,
       };
 
   @override
@@ -86,4 +94,13 @@ class Stand {
 
   @override
   String toString() => 'Stand($id, $type, $currentHeightм)';
+}
+
+Map<String, double> _rigParamsFromJson(Object? value) {
+  if (value is! Map) return const {};
+  final result = <String, double>{};
+  value.forEach((k, v) {
+    if (v is num) result[k.toString()] = v.toDouble();
+  });
+  return result;
 }

@@ -46,7 +46,8 @@ class View3dServer {
       await file.writeAsBytes(data.buffer.asUint8List(), flush: true);
     }
 
-    // Модели каталога пака (Фаза 3): список — из assets/catalog/index.json;
+    // Модели каталога паков (Фаза 3): пути GLB — из манифестов
+    // (models/catalog/<stem>.glb у фильм-пака, подкаталоги у городского);
     // отсутствие индекса/файлов сервер не роняет (каталог опционален).
     try {
       final indexJson =
@@ -56,7 +57,14 @@ class View3dServer {
                   [])
               .cast<String>();
       for (final stem in stems) {
-        final rel = 'models/catalog/$stem.glb';
+        String rel = 'models/catalog/$stem.glb';
+        try {
+          final manifestRaw =
+              await rootBundle.loadString('assets/catalog/$stem.json');
+          final glb = (jsonDecode(manifestRaw)
+              as Map<String, dynamic>)['glb'] as String?;
+          if (glb != null && glb.isNotEmpty) rel = glb;
+        } catch (_) {}
         final data = await rootBundle.load('assets/web3d/$rel');
         final file = File('${dir.path}\\$rel');
         await file.parent.create(recursive: true);

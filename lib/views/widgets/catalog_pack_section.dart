@@ -13,14 +13,18 @@ import '../../services/catalog_service.dart';
 const _categoryLabels = {
   'fixtures': 'Приборы',
   'stands': 'Стойки',
+  'truss': 'Фермы',
   'modifiers': 'Модификаторы и грип',
+  'cameras': 'Камеры и поддержка',
+  'actors': 'Актёры',
+  'wardrobe': 'Гардероб',
+  'fabrics': 'Ткани и рамы',
+  // Второй пак (город/мебель/архитектура) — manifests поверх того же каталога.
   'furniture': 'Мебель',
   'architecture': 'Архитектура',
   'city': 'Город и экстерьер',
   'decor': 'Декор',
   'rig_parts': 'Конструкции и камеры',
-  'actors': 'Актёры',
-  'wardrobe': 'Гардероб',
   'misc': 'Разное',
 };
 

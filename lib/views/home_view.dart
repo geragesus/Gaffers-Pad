@@ -69,6 +69,7 @@ import '../services/mise_playback.dart';
 import 'properties/character_properties_panel.dart';
 import 'properties/fixture_properties_panel.dart';
 import 'properties/furniture_properties_panel.dart';
+import 'properties/stand_properties_panel.dart';
 import 'properties/opening_properties_panel.dart';
 import 'properties/shot_properties_panel.dart';
 import 'properties/path_point_panel.dart';
@@ -2195,6 +2196,8 @@ class _PropertiesPanel extends ConsumerWidget {
             panel = NotePropertiesPanel(noteIndex: obj.index);
           case SelectionType.furniture:
             panel = FurniturePropertiesPanel(furnitureIndex: obj.index);
+          case SelectionType.stand:
+            panel = StandPropertiesPanel(standIndex: obj.index);
           case SelectionType.pathPoint:
             final path = scene.actorPaths
                 .where((p) => p.points.any((pt) => pt.id == obj.id))
@@ -2203,8 +2206,6 @@ class _PropertiesPanel extends ConsumerWidget {
               panel = PathPointPropertiesPanel(
                   actorId: path.actorId, pointId: obj.id);
             }
-          default:
-            break;
         }
       }
     }

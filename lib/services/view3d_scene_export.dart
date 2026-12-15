@@ -4,16 +4,22 @@ import '../models/scene_objects/fixture.dart';
 import '../models/scene_state.dart';
 import 'catalog_service.dart';
 
-/// Payload рига каталога для прибора: дефолты манифеста, перекрытые rigParams,
+/// Payload рига каталога: дефолты манифеста, перекрытые rigParams,
 /// плюс кости (prop/sign/axis/parts) для JS-вращения узлов. Без каталога — null.
-Map<String, dynamic>? rigPayloadFor(
-    Fixture f, Map<String, CatalogEntry> catalogByStem) {
-  final entry = catalogByStem[f.catalogStem];
+Map<String, dynamic>? rigPayloadCore(
+  String? stem,
+  Map<String, double> params,
+  Map<String, CatalogEntry> catalogByStem,
+) {
+  final entry = catalogByStem[stem];
   if (entry == null || entry.rigBones.isEmpty) return null;
   return {
     'params': {
       for (final e in entry.rigProps.entries)
-        e.key: f.rigParams[e.key] ?? e.value.def,
+        e.key: params[e.key] ?? e.value.def,
+    },
+    'defaults': {
+      for (final e in entry.rigProps.entries) e.key: e.value.def,
     },
     'bones': [
       for (final b in entry.rigBones)
@@ -26,6 +32,10 @@ Map<String, dynamic>? rigPayloadFor(
     ],
   };
 }
+
+Map<String, dynamic>? rigPayloadFor(
+        Fixture f, Map<String, CatalogEntry> catalogByStem) =>
+    rigPayloadCore(f.catalogStem, f.rigParams, catalogByStem);
 
 /// Отбор источников теней для 3D (Фаза 2): разрешённые пользователем
 /// (`enabled`), сортировка по близости к камере, затем по мощности;
@@ -136,6 +146,9 @@ Map<String, dynamic> exportSceneFor3D(
           'type': s.type,
           if (s.catalogStem != null)
             'model3d': 'models/catalog/${s.catalogStem}.glb',
+          if (rigPayloadCore(s.catalogStem, s.rigParams, catalogByStem)
+              case final rig?)
+            'rig': rig,
         },
     ],
     'actors': [
