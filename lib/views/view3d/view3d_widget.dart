@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ import '../../services/shot_controller.dart';
 import '../../services/fly_state.dart';
 import '../../services/actor_animation.dart';
 import '../../services/light_delta_service.dart';
+import '../../services/animatic_service.dart';
 import '../../services/mise_playback.dart';
 import '../../services/occlusion.dart';
 import '../../models/scene_objects/actor_path.dart';
@@ -106,6 +108,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   Timer? _thumbTimer;
   String? _lastThumbSig;
   ({String shotId, String sig})? _pendingThumb;
+  Completer<Uint8List?>? _pendingAnimaticFrame;
 
   @override
   void initState() {
@@ -153,6 +156,8 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
         if (pendingPlace != null) _sendBeginPlace(pendingPlace);
         _sendTransformMode();
         _sendCameraView();
+        ref.read(animaticCaptureFnProvider.notifier).state =
+            _captureAnimaticFrame;
         if (ref.read(heavy3DProvider)) _sendHeavy();
       case 'heavyKey':
         ref.read(heavy3DProvider.notifier).state =
@@ -252,9 +257,16 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
       case 'placeFurniture':
         _applyPlaceFurniture(decoded);
       case 'thumbnail':
-        final pending = _pendingThumb;
-        if (pending != null) {
-          unawaited(_saveThumbnail(pending, decoded['dataUrl']));
+        final animaticFrame = _pendingAnimaticFrame;
+        if (animaticFrame != null && !animaticFrame.isCompleted) {
+          animaticFrame
+              .complete(decodePngDataUrl(decoded['dataUrl'] as String?));
+          _pendingAnimaticFrame = null;
+        } else {
+          final pending = _pendingThumb;
+          if (pending != null) {
+            unawaited(_saveThumbnail(pending, decoded['dataUrl']));
+          }
         }
       case 'thumbnailError':
         // Следующая отправка сцены повторит захват.
@@ -652,13 +664,14 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
     } catch (_) {}
   }
 
-  Future<void> _sendCameraView({Shot? shotOverride, bool forceActive = false}) async {
+  Future<void> _sendCameraView(
+      {Shot? shotOverride, bool forceActive = false, double? timeOverride}) async {
     if (!_ready) return;
     final active = forceActive || ref.read(cameraViewProvider);
+    final viewTime = timeOverride ?? ref.read(misePlaybackProvider).time;
     final structure = ref.read(shotControllerProvider);
     final shot = shotOverride ??
-        shotAtGlobalTime(structure.currentScene?.shots ?? const [],
-            ref.read(misePlaybackProvider).time) ??
+        shotAtGlobalTime(structure.currentScene?.shots ?? const [], viewTime) ??
         structure.currentShot;
     final cam = shot?.sceneState.cameras.firstOrNull;
     Map<String, dynamic> payload;
@@ -679,7 +692,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
         'aspect': aspect,
         'sensorH': cam.sensorSize.heightMm,
         'start': shot?.miseStart ?? 0,
-        'time': ref.read(misePlaybackProvider).time,
+        'time': viewTime,
         'points': [
           for (final p in shot?.cameraPoints ?? const [])
             {
@@ -779,6 +792,51 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
         .catchError((_) {});
   }
 
+  /// Покадровый захват аниматика (Фаза A): время, камера кадра, позы и свет
+  /// на момент [time], затем снимок через captureThumbnail. Один полёт —
+  /// последовательно (вызывающий экспортёр не параллелит кадры).
+  Future<Uint8List?> _captureAnimaticFrame({
+    required double time,
+    required Shot shot,
+    required int width,
+    required int height,
+    bool fixturesVisible = true,
+    String? overlayLabel,
+    String? overlaySubtitle,
+  }) async {
+    if (!_ready) return null;
+    final aspect = shotAspectFromFormat(shot.format);
+    final completer = Completer<Uint8List?>();
+    _pendingAnimaticFrame = completer;
+    try {
+      await _sendCameraView(
+          shotOverride: shot, forceActive: true, timeOverride: time);
+      _controller
+          .executeScript(
+              'window.__gaffer3d.setFixturesVisible(${fixturesVisible ? 'true' : 'false'});')
+          .catchError((_) {});
+      _controller
+          .executeScript('window.__gaffer3d.setPlaybackTime($time);')
+          .catchError((_) {});
+      _sendActorPoses(time);
+      _sendLightLevels(time);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      final overlay = (overlayLabel != null || overlaySubtitle != null)
+          ? ',{"label":${jsonEncode(overlayLabel)},"subtitle":${jsonEncode(overlaySubtitle)}}'
+          : '';
+      await _controller.executeScript(
+          'window.__gaffer3d.captureThumbnail($width, $height, $aspect$overlay);');
+      return await completer.future
+          .timeout(const Duration(seconds: 10), onTimeout: () => null);
+    } catch (_) {
+      return null;
+    } finally {
+      if (identical(_pendingAnimaticFrame, completer)) {
+        _pendingAnimaticFrame = null;
+      }
+    }
+  }
+
   /// Миниатюра текущего кадра в ленту раскадровки (Шаг 6): если сигнатура
   /// кадра изменилась, с дебаунсом просим JS снять вид из его камеры.
   /// Сигнатура — от снимка кадра: правки живой сцены подхватятся после
@@ -826,6 +884,14 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
   @override
   void dispose() {
     _thumbTimer?.cancel();
+    final pendingFrame = _pendingAnimaticFrame;
+    if (pendingFrame != null && !pendingFrame.isCompleted) {
+      pendingFrame.complete(null);
+    }
+    _pendingAnimaticFrame = null;
+    if (ref.read(animaticCaptureFnProvider) == _captureAnimaticFrame) {
+      ref.read(animaticCaptureFnProvider.notifier).state = null;
+    }
     _autoTimer?.cancel();
     _msgSub?.cancel();
     _loadSub?.cancel();

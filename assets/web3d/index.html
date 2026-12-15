@@ -1016,7 +1016,7 @@ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updat
 // Миниатюра кадра (Шаг 6): синхронный рендер в целевом размере и снимок
 // канваса. Временный размер ставится только в буфер (updateStyle=false),
 // после снимка восстанавливаются pixelRatio/размер/aspect и кадр перерисовывается.
-function captureThumbnail(w,h,aspect){
+function captureThumbnail(w,h,aspect,overlay){
   try{
     const prevPR = renderer.getPixelRatio();
     const prevW = innerWidth, prevH = innerHeight, prevA = camera.aspect;
@@ -1025,13 +1025,50 @@ function captureThumbnail(w,h,aspect){
     camera.aspect = (typeof aspect==='number' && aspect>0) ? aspect : (w/h);
     camera.updateProjectionMatrix();
     renderer.render(scene,camera);
-    const url = renderer.domElement.toDataURL('image/png');
+    let url;
+    if(overlay && (overlay.label || overlay.subtitle)){
+      // Аниматик-оверлей: подпись кадра сверху слева, субтитры снизу по центру.
+      const c2 = document.createElement('canvas'); c2.width=w; c2.height=h;
+      const ctx = c2.getContext('2d');
+      ctx.drawImage(renderer.domElement,0,0,w,h);
+      const fs = Math.max(12, Math.round(h*0.045));
+      ctx.font = '600 ' + fs + 'px sans-serif';
+      if(overlay.label){
+        const tw = ctx.measureText(overlay.label).width;
+        ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect(10,10,tw+18,fs+14);
+        ctx.fillStyle='#ffffff'; ctx.fillText(overlay.label, 19, 12+fs);
+      }
+      if(overlay.subtitle){
+        ctx.textAlign='center';
+        const lines=[]; let cur='';
+        for(const word of String(overlay.subtitle).split(/\s+/)){
+          const t = cur ? cur+' '+word : word;
+          if(ctx.measureText(t).width > w*0.86 && cur){ lines.push(cur); cur=word; } else cur=t;
+        }
+        if(cur) lines.push(cur);
+        const lh = fs+8;
+        const bw = Math.min(w*0.92, Math.max(...lines.map(l=>ctx.measureText(l).width))+20);
+        const bh = lines.length*lh+10;
+        ctx.fillStyle='rgba(0,0,0,0.55)'; ctx.fillRect((w-bw)/2, h-bh-12, bw, bh);
+        ctx.fillStyle='#ffffff';
+        lines.forEach((l,i)=>ctx.fillText(l, w/2, h-bh-12+lh*(i+1)-2));
+        ctx.textAlign='left';
+      }
+      url = c2.toDataURL('image/png');
+    } else {
+      url = renderer.domElement.toDataURL('image/png');
+    }
     renderer.setPixelRatio(prevPR);
     renderer.setSize(prevW,prevH,false);
     camera.aspect = prevA; camera.updateProjectionMatrix();
     renderer.render(scene,camera);
     post({type:'thumbnail', dataUrl:url});
   }catch(e){ post({type:'thumbnailError', message:String(e&&e.message||e)}); }
+}
+
+// Видимость приборов и стоек в 3D (аниматик: по умолчанию скрыты, Фаза A).
+function setFixturesVisible(v){
+  dyn.traverse(o=>{ if(o.userData && o.userData.dragType==='fixture') o.visible = !!v; });
 }
 
 // Цветовая температура (K) → sRGB hex (приближение Tanner Helland).
@@ -1057,6 +1094,6 @@ function setLightLevels(list){
   }
 }
 
-window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls, setCameraView, enterFly, exitFly, setFlyInfo, setFlySettings, setActorPoses, beginPlaceFurniture, cancelPlaceFurniture, captureThumbnail, setLightLevels };
+window.__gaffer3d = { setScene, setHeavy, resetCamera, setTransformMode, setPlaybackTime, setOccludedWalls, setCameraView, enterFly, exitFly, setFlyInfo, setFlySettings, setActorPoses, beginPlaceFurniture, cancelPlaceFurniture, captureThumbnail, setLightLevels, setFixturesVisible };
 post({type:'ready'});
 </script></body></html>
