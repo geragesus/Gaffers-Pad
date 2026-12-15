@@ -1,4 +1,5 @@
 ﻿import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,8 @@ import '../models/scene_objects/fixture.dart';
 import '../models/project/script_scene.dart';
 import '../services/script_import_service.dart';
 import '../services/script_assembly_service.dart';
+import '../services/shot_thumbnail_store.dart';
+import '../services/director_pdf_exporter.dart';
 import '../services/calendar_exporter.dart';
 import '../services/dmx_patch_exporter.dart';
 import '../services/keyboard_shortcuts.dart';
@@ -201,6 +204,8 @@ class _HomeViewState extends ConsumerState<HomeView> {
                           ? const _ScriptSectionView()
                           : section == AppSection.export
                               ? _ExportSectionView(
+                                  onExportDirectorPdf: () =>
+                                      _exportDirectorPdf(context),
                                   onExportPlan: () => _printPlan(context),
                                   onExportTiled: () =>
                                       _printTiledPlan(context),
@@ -703,6 +708,60 @@ class _HomeViewState extends ConsumerState<HomeView> {
       }
       return updated;
     });
+  }
+
+  /// Режиссёрский PDF (Фаза 2, шаг 2.7): миниатюры из кэша 3D, планы —
+  /// рендер CanvasPainter по снимкам кадров, шрифт Roboto с кириллицей.
+  Future<void> _exportDirectorPdf(BuildContext context) async {
+    final structure = ref.read(shotControllerProvider);
+    final totalShots =
+        structure.scenes.fold<int>(0, (sum, s) => sum + s.shots.length);
+    if (totalShots == 0) {
+      _showError(context,
+          'Режиссёрский PDF: в проекте нет кадров. Сначала создайте кадры в раскадровке.');
+      return;
+    }
+    final path = await FilePicker.platform.saveFile(
+      dialogTitle: 'Режиссёрский PDF',
+      fileName: 'director.pdf',
+      type: FileType.custom,
+      allowedExtensions: ['pdf'],
+    );
+    if (path == null) return;
+    try {
+      final store = await ref.read(shotThumbnailStoreProvider.future);
+      final thumbnails = <String, Uint8List>{};
+      final plans = <String, Uint8List>{};
+      for (final scene in structure.scenes) {
+        for (final shot in scene.shots) {
+          final bytes =
+              await store.load(shot.id, shotThumbnailSignature(shot));
+          if (bytes != null) thumbnails[shot.id] = bytes;
+          final plan = await renderShotPlanPng(shot);
+          if (plan != null) plans[shot.id] = plan;
+        }
+      }
+      final rows = buildDirectorRows(structure,
+          thumbnails: thumbnails, plans: plans);
+      final (regular, bold) = await loadDirectorFonts();
+      final filePath = ref.read(projectServiceProvider).currentFilePath;
+      final title = filePath == null
+          ? 'Проект'
+          : filePath.split(RegExp(r'[\\/]')).last.replaceFirst(
+              RegExp(r'\.gpd$', caseSensitive: false), '');
+      final bytes = await renderDirectorPdf(rows,
+          projectTitle: title, regular: regular, bold: bold);
+      await File(path).writeAsBytes(bytes, flush: true);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Режиссёрский PDF сохранён'),
+              duration: Duration(seconds: 2)),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) _showError(context, 'Ошибка режиссёрского PDF: $e');
+    }
   }
 
   Future<void> _exportAnimation(BuildContext context) async {
@@ -4351,8 +4410,10 @@ class _ExportSectionView extends StatelessWidget {
   final VoidCallback onExportShots;
   final VoidCallback onExportCalendar;
   final VoidCallback onExportAnimation;
+  final VoidCallback onExportDirectorPdf;
 
   const _ExportSectionView({
+    required this.onExportDirectorPdf,
     required this.onExportPlan,
     required this.onExportTiled,
     required this.onExportDmx,
@@ -4400,7 +4461,7 @@ class _ExportSectionView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(18),
       children: [
-        row('Режиссёрский PDF', 'По кадрам: номер, миниатюра, план, крупность, камера, движение, реплики. Появится на Этапе 7.', () {}, enabled: false),
+        row('Режиссёрский PDF', 'По кадрам: номер, миниатюра, план, крупность, камера, движение, реплики.', onExportDirectorPdf),
         row('Планы и печать', 'PNG/PDF по текущей сцене.', onExportPlan),
         row('Тайловый план', 'Многостраничная печать на A4/A3.', onExportTiled),
         row('Патч DMX', 'CSV / grandMA2 / grandMA3 XML / Excel.', onExportDmx),
