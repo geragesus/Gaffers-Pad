@@ -64,7 +64,7 @@ class PlanExporter {
   Future<void> exportToPdf(
     GlobalKey repaintKey,
     String filePath, {
-    String title = "Gaffer's Pad — Световой план",
+    String title = "Gaffer's Spark — Световой план",
     PdfPageFormat pageFormat = PdfPageFormat.a4,
   }) async {
     // Рендерим в PNG сначала
@@ -103,7 +103,7 @@ class PlanExporter {
   /// Поддерживает форматы: A4, A3, Letter, Tabloid.
   Future<void> printPlan(
     GlobalKey repaintKey, {
-    String title = "Gaffer's Pad — Световой план",
+    String title = "Gaffer's Spark — Световой план",
     String author = '',
     PrintPaperSize paperSize = PrintPaperSize.a4,
   }) async {
@@ -228,7 +228,7 @@ class PlanExporter {
       tilesY: tilesY,
       pageFormat: pageFormat,
       overlapFraction: overlapFraction,
-      title: "Gaffer's Pad — Тайловый план",
+      title: "Gaffer's Spark — Тайловый план",
     );
     await File(filePath).writeAsBytes(pdfBytes, flush: true);
   }
@@ -238,7 +238,7 @@ class PlanExporter {
   /// Разбивает план на несколько страниц и открывает диалог печати.
   Future<void> printTiled(
     GlobalKey repaintKey, {
-    String title = "Gaffer's Pad — Тайловый план",
+    String title = "Gaffer's Spark — Тайловый план",
     String author = '',
     int tilesX = 2,
     int tilesY = 2,

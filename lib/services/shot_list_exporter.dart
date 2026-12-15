@@ -89,7 +89,7 @@ class ShotListExporter {
   Future<void> exportToPdf(
     ShotListDocument document,
     String filePath, {
-    String title = "Gaffer's Pad — Список шотов",
+    String title = "Gaffer's Spark — Список шотов",
     String author = '',
     PdfPageFormat pageFormat = PdfPageFormat.a4,
   }) async {
@@ -105,7 +105,7 @@ class ShotListExporter {
   /// Открыть системный диалог печати для списка шотов.
   Future<void> printShotList(
     ShotListDocument document, {
-    String title = "Gaffer's Pad — Список шотов",
+    String title = "Gaffer's Spark — Список шотов",
     String author = '',
     PdfPageFormat pageFormat = PdfPageFormat.a4,
   }) async {
@@ -133,7 +133,7 @@ class ShotListExporter {
   Future<void> exportBatchAlbum(
     ShotListDocument document,
     String filePath, {
-    String projectTitle = "Gaffer's Pad — Альбом шотов",
+    String projectTitle = "Gaffer's Spark — Альбом шотов",
     String author = '',
     PdfPageFormat pageFormat = PdfPageFormat.a4,
   }) async {
@@ -149,7 +149,7 @@ class ShotListExporter {
   /// Открыть диалог печати для пакетного альбома.
   Future<void> printBatchAlbum(
     ShotListDocument document, {
-    String projectTitle = "Gaffer's Pad — Альбом шотов",
+    String projectTitle = "Gaffer's Spark — Альбом шотов",
     String author = '',
     PdfPageFormat pageFormat = PdfPageFormat.a4,
   }) async {
@@ -473,7 +473,7 @@ class ShotListExporter {
           ),
           pw.SizedBox(height: 32),
           pw.Text(
-            "Gaffer's Pad",
+            "Gaffer's Spark",
             style: const pw.TextStyle(fontSize: 10, color: PdfColors.grey500),
           ),
         ],

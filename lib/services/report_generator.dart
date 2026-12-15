@@ -44,7 +44,7 @@ class LightingReportGenerator {
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         pw.Text(
-          "Gaffer's Pad — Отчёт по освещению",
+          "Gaffer's Spark — Отчёт по освещению",
           style: pw.TextStyle(
             fontSize: 18,
             fontWeight: pw.FontWeight.bold,

@@ -129,7 +129,7 @@ Future<List<int>> buildLightStatementPdf(
   final (regular, bold) = await loadDirectorFonts();
   final doc = pw.Document(
       title: 'Световая ведомость — $projectTitle',
-      author: "Gaffer's Pad");
+      author: "Gaffer's Spark");
   final cellStyle = pw.TextStyle(font: regular, fontSize: 8.5);
   final headerStyle = pw.TextStyle(
       font: bold, fontSize: 8.5, color: PdfColors.white);
@@ -149,7 +149,7 @@ Future<List<int>> buildLightStatementPdf(
       pw.Divider(),
     ]),
     footer: (context) => pw.Row(children: [
-      pw.Text("Gaffer's Pad",
+      pw.Text("Gaffer's Spark",
           style: pw.TextStyle(
               font: regular, fontSize: 8, color: PdfColors.grey600)),
       pw.Spacer(),

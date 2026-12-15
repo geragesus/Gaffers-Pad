@@ -206,7 +206,7 @@ Future<List<int>> renderDirectorPdf(
   required pw.Font bold,
 }) async {
   final doc = pw.Document(
-      title: 'Режиссёрский PDF — $projectTitle', author: "Gaffer's Pad");
+      title: 'Режиссёрский PDF — $projectTitle', author: "Gaffer's Spark");
   final base = pw.TextStyle(font: regular, fontSize: 10);
   final boldStyle = pw.TextStyle(font: bold, fontSize: 10);
   final smallGrey = pw.TextStyle(
@@ -305,7 +305,7 @@ Future<List<int>> renderDirectorPdf(
       pw.Divider(),
     ]),
     footer: (context) => pw.Row(children: [
-      pw.Text("Gaffer's Pad",
+      pw.Text("Gaffer's Spark",
           style:
               pw.TextStyle(font: regular, fontSize: 8, color: PdfColors.grey600)),
       pw.Spacer(),
