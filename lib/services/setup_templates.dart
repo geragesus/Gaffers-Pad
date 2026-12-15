@@ -12,6 +12,7 @@ import '../models/geometry/dimensions.dart';
 import '../models/geometry/point.dart';
 import '../models/geometry/point3d.dart';
 import '../models/scene_objects/flag.dart';
+import '../models/scene_objects/furniture.dart';
 import '../models/scene_objects/stand.dart';
 import '../models/scene_state.dart';
 import 'library_manager.dart';
@@ -285,6 +286,34 @@ List<double> trussSegments(double totalM) {
   for (final seg in segments) {
     cursor += seg;
     tower(cursor);
+  }
+
+  // Балки по сегментам и клампы на стыках (хвост R8): мебелью-секциями —
+  // в плане это полосы фермы, в 3D — блоки на высоте башен. Отдельной
+  // геометрии трубы в моделях сцены нет (см. PROMPT_RIG_BUILDER, фаза B).
+  var segStart = x;
+  for (final seg in segments) {
+    result = result.addFurniture(Furniture(
+      id: newId(),
+      type: 'Ферма',
+      name: 'Ферма ${seg.toStringAsFixed(seg == seg.roundToDouble() ? 0 : 1)} м',
+      position: Point(segStart + seg / 2, y),
+      size: Dimensions(seg, 0.3),
+      objectHeight: height,
+    ));
+    segStart += seg;
+  }
+  var joint = x;
+  for (var i = 0; i <= segments.length; i++) {
+    result = result.addFurniture(Furniture(
+      id: newId(),
+      type: 'Кламп фермы',
+      name: 'Кламп',
+      position: Point(joint, y),
+      size: const Dimensions(0.25, 0.25),
+      objectHeight: height,
+    ));
+    if (i < segments.length) joint += segments[i];
   }
   return (scene: result, warnings: warnings, towerCount: count);
 }

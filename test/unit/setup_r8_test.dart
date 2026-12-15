@@ -119,6 +119,14 @@ void main() {
       expect(r.scene.stands.map((s) => s.position.x), [1.0, 4.0, 6.0, 7.0]);
       expect(r.scene.stands.every((s) => s.position.y == 2), isTrue);
       expect(r.warnings, isEmpty);
+      // Балки по сегментам [3,2,1] и клампы на всех стыках (хвост R8).
+      final beams = r.scene.furniture.where((f) => f.type == 'Ферма').toList();
+      expect(beams.map((f) => f.size.width), [3.0, 2.0, 1.0]);
+      expect(beams.map((f) => f.position.x), [2.5, 5.0, 6.5]);
+      expect(beams.every((f) => f.objectHeight == 4.5), isTrue);
+      final clamps =
+          r.scene.furniture.where((f) => f.type == 'Кламп фермы').toList();
+      expect(clamps.map((f) => f.position.x), [1.0, 4.0, 6.0, 7.0]);
     });
   });
 

@@ -385,11 +385,15 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
         (decoded['d'] as num?)?.toDouble() ?? 0.5,
       ),
       objectHeight: (decoded['h'] as num?)?.toDouble() ?? 0.75,
+      rotation: (decoded['rotation'] as num?)?.toDouble() ?? 0,
     );
     ref.read(sceneControllerProvider.notifier).update(
           (s) => s.addFurniture(item),
         );
-    ref.read(placeFurniture3DProvider.notifier).state = null;
+    // Shift+клик в 3D: остаться в режиме призрака для следующего предмета.
+    if (decoded['stay'] != true) {
+      ref.read(placeFurniture3DProvider.notifier).state = null;
+    }
     final next = ref.read(sceneControllerProvider);
     final idx = next.furniture.indexWhere((f) => f.id == item.id);
     if (idx >= 0) {
