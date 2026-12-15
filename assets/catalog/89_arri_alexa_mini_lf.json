@@ -62,5 +62,27 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "89_arri_alexa_mini_lfRig",
+  "Baseplate",
+  "Body",
+  "FocusRing",
+  "FrontGlass",
+  "HandlePostB",
+  "HandlePostF",
+  "LensBarrel",
+  "LensMount",
+  "MatteBox",
+  "MatteFlagL",
+  "MatteFlagR",
+  "MatteFlagTop",
+  "MatteGlass",
+  "Monitor",
+  "MonitorScreen",
+  "Rod1",
+  "RodM1",
+  "SideModule",
+  "TopHandle",
+  "TopPlate"
+ ]
 }

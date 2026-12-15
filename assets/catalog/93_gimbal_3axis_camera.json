@@ -61,5 +61,20 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "93_gimbal_3axis_cameraRig",
+  "CamBody",
+  "CamGlass",
+  "CamLens",
+  "CamTopDial",
+  "ControlCluster",
+  "Handle",
+  "HandleCap",
+  "JogDial",
+  "PanArm",
+  "PitchMotor",
+  "RollMotor",
+  "TiltArm",
+  "YawMotor"
+ ]
 }

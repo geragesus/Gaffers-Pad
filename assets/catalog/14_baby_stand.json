@@ -93,5 +93,26 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "14_baby_standRig",
+  "BabyReceiver",
+  "BraceC",
+  "CollarLow",
+  "CollarMid",
+  "FootA",
+  "FootB",
+  "FootC",
+  "Hub",
+  "KnobLowBall",
+  "KnobLowRod",
+  "KnobMidBall",
+  "KnobMidRod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LowerTube",
+  "MidTube",
+  "ReceiverHole",
+  "TopTube"
+ ]
 }

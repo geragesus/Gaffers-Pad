@@ -63,5 +63,28 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "91_sony_fx6Rig",
+  "Baseplate",
+  "Body",
+  "FocusRing",
+  "FrontGlass",
+  "GripHandle",
+  "HandlePostB",
+  "HandlePostF",
+  "LensBarrel",
+  "LensMount",
+  "MatteBox",
+  "MatteFlagL",
+  "MatteFlagR",
+  "MatteFlagTop",
+  "MatteGlass",
+  "Monitor",
+  "MonitorScreen",
+  "Rod1",
+  "RodM1",
+  "SideModule",
+  "TopHandle",
+  "TopPlate"
+ ]
 }

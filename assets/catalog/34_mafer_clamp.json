@@ -44,5 +44,18 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "34_mafer_clampRig",
+  "HandleBallL",
+  "HandleBallR",
+  "HandleBar",
+  "JawBottom",
+  "JawTop",
+  "PadBottom",
+  "PadTop",
+  "ScrewRod",
+  "Spine",
+  "Stud",
+  "StudKnob"
+ ]
 }

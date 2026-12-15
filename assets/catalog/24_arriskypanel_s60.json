@@ -59,5 +59,28 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "24_arriskypanel_s60Rig",
+  "Diffuser",
+  "FrameBottom",
+  "FrameLeft",
+  "FrameRight",
+  "FrameTop",
+  "HandlePostL",
+  "HandlePostR",
+  "Heatsink1",
+  "Heatsink2",
+  "Heatsink3",
+  "Heatsink4",
+  "Heatsink5",
+  "JuniorStud",
+  "MountCollar",
+  "PanelBody",
+  "PivotKnobL",
+  "PivotKnobR",
+  "TopHandle",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

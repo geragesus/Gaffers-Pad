@@ -47,5 +47,13 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "40_monopodRig",
+  "Collar",
+  "FootCone",
+  "HeadBox",
+  "Shaft",
+  "TiltKnob",
+  "WristLoop"
+ ]
 }

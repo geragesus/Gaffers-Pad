@@ -44,5 +44,17 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "57_truss_clamp_couplerRig",
+  "Band",
+  "BodyBlock",
+  "ClampScrew",
+  "ReceiverHole",
+  "ReceiverPost",
+  "SwingBolt",
+  "TBall1",
+  "TBall2",
+  "TBar",
+  "WingKnob"
+ ]
 }

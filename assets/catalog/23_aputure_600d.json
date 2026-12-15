@@ -52,5 +52,30 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "23_aputure_600dRig",
+  "Body",
+  "CaseWheel1",
+  "CaseWheelM1",
+  "ControlBox",
+  "FrontMount",
+  "MountCollar",
+  "MountStud",
+  "PivotKnobL",
+  "PivotKnobR",
+  "PowerCable",
+  "RearFan",
+  "ReflectorInner",
+  "ReflectorOuter",
+  "StrapL",
+  "StrapR",
+  "TopHandle",
+  "TopHandleBase",
+  "VMountBox",
+  "WheelFork1",
+  "WheelForkM1",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

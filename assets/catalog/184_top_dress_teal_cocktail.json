@@ -25,5 +25,11 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "184_top_dress_teal_cocktailRig",
+  "DressCone",
+  "SleeveL",
+  "SleeveR",
+  "TorsoTop"
+ ]
 }

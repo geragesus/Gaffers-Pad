@@ -25,5 +25,8 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "160_head_bald_skin_capRig",
+  "SkinCap"
+ ]
 }

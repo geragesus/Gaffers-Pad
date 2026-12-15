@@ -25,5 +25,15 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "121_bottom_overalls_denimRig",
+  "Bib",
+  "ShinL",
+  "ShinR",
+  "Strap1",
+  "StrapM1",
+  "ThighL",
+  "ThighR",
+  "Waist"
+ ]
 }

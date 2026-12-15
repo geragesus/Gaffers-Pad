@@ -53,5 +53,22 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "82_cosmolight_jumbo_24000Rig",
+  "Diffuser",
+  "DishInner",
+  "DishOuter",
+  "FrontRim",
+  "HandleBar",
+  "HandlePostL",
+  "HandlePostR",
+  "JuniorStud",
+  "MountCollar",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearCap",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

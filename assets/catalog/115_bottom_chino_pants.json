@@ -25,5 +25,15 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "115_bottom_chino_pantsRig",
+  "Belt",
+  "PocketL",
+  "PocketR",
+  "ShinL",
+  "ShinR",
+  "ThighL",
+  "ThighR",
+  "Waist"
+ ]
 }

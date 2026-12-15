@@ -54,5 +54,20 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "31_strobe_b10Rig",
+  "Body",
+  "DialL",
+  "DialR",
+  "GlassDisc",
+  "HandlePostB",
+  "HandlePostF",
+  "MountBracket",
+  "MountKnobBall",
+  "MountKnobRod",
+  "MountStud",
+  "RearCap",
+  "Reflector",
+  "TopHandle"
+ ]
 }

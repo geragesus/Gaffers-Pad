@@ -48,5 +48,15 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "38_grip_headRig",
+  "Arm",
+  "ArmEndCap",
+  "BabyPin",
+  "Bolt",
+  "DiscL",
+  "DiscR",
+  "KnobBall",
+  "Nut"
+ ]
 }

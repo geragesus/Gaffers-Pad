@@ -103,5 +103,34 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "17_boom_standRig",
+  "BoomBeam",
+  "BraceC",
+  "CheekL",
+  "CheekR",
+  "Collar",
+  "Column",
+  "Counterweight1",
+  "Counterweight2",
+  "Counterweight3",
+  "CrankArm",
+  "CrankHandle",
+  "EndPin",
+  "Extension",
+  "FootA",
+  "FootB",
+  "FootC",
+  "HangerRod",
+  "Hub",
+  "KnobBall",
+  "KnobRod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "PivotBolt",
+  "PivotKnobBall",
+  "Saddle",
+  "WinchDrum"
+ ]
 }

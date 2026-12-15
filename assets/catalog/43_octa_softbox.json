@@ -50,5 +50,15 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "43_octa_softboxRig",
+  "Diffuser",
+  "MountCyl",
+  "MountStud",
+  "OctaBody",
+  "Rim",
+  "Speedring",
+  "TiltKnob",
+  "TiltPlate"
+ ]
 }

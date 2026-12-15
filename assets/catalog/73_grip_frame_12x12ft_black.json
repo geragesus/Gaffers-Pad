@@ -52,5 +52,16 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "73_grip_frame_12x12ft_blackRig",
+  "Cloth",
+  "CornerPocket1",
+  "CornerPocket2",
+  "CornerPocket3",
+  "CornerPocket4",
+  "HandleBar",
+  "HandlePostL",
+  "HandlePostR",
+  "RailTop"
+ ]
 }

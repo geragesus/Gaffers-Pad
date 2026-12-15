@@ -25,5 +25,21 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "58_truss_bend90Rig",
+  "JointX1",
+  "JointX2",
+  "JointX3",
+  "JointX4",
+  "JointY1",
+  "JointY2",
+  "JointY3",
+  "JointY4",
+  "XSegDiag2_1",
+  "XSegDiag3_1",
+  "XSegDiag3_2",
+  "YSegDiag0_1",
+  "YSegDiag0_2",
+  "YSegDiag3_1"
+ ]
 }

@@ -57,5 +57,19 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "27_amaran_f22c_matRig",
+  "BackStrap1",
+  "BackStrap2",
+  "BackStrap3",
+  "DiffuserFace",
+  "Grommet1",
+  "Grommet2",
+  "Grommet3",
+  "Grommet4",
+  "HangTab1",
+  "HangTab2",
+  "HangTab3",
+  "MatBody"
+ ]
 }

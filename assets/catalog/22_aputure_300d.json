@@ -52,5 +52,26 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "22_aputure_300dRig",
+  "Body",
+  "ControlBox",
+  "FrontMount",
+  "MountCollar",
+  "MountStud",
+  "PivotKnobL",
+  "PivotKnobR",
+  "PowerCable",
+  "RearFan",
+  "ReflectorInner",
+  "ReflectorOuter",
+  "StrapL",
+  "StrapR",
+  "TopHandle",
+  "TopHandleBase",
+  "VMountBox",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

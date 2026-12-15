@@ -25,5 +25,9 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "168_head_hard_hat_yellowRig",
+  "HardBrim",
+  "HardHat"
+ ]
 }

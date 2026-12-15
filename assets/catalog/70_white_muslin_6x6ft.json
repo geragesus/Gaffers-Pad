@@ -31,5 +31,33 @@
   }
  },
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "70_white_muslin_6x6ftRig",
+  "FabricCloth",
+  "FabricCornerPatch1",
+  "FabricCornerPatch2",
+  "FabricCornerPatch3",
+  "FabricCornerPatch4",
+  "FabricGrommetB1",
+  "FabricGrommetB2",
+  "FabricGrommetB4",
+  "FabricGrommetB5",
+  "FabricGrommetL1",
+  "FabricGrommetL2",
+  "FabricGrommetL4",
+  "FabricGrommetL5",
+  "FabricGrommetR1",
+  "FabricGrommetR2",
+  "FabricGrommetR4",
+  "FabricGrommetR5",
+  "FabricGrommetT1",
+  "FabricGrommetT2",
+  "FabricGrommetT3",
+  "FabricGrommetT4",
+  "FabricGrommetT5",
+  "FabricHemBottom",
+  "FabricHemLeft",
+  "FabricHemRight",
+  "FabricHemTop"
+ ]
 }

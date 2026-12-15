@@ -53,5 +53,31 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "85_aputure_electro_storm_xt26Rig",
+  "Body",
+  "ControlBox",
+  "DollyFrame",
+  "DollyWheel1",
+  "DollyWheel2",
+  "DollyWheel3",
+  "DollyWheel4",
+  "FrontMount",
+  "HandlePostL",
+  "HandlePostR",
+  "HeadCable1",
+  "HeadCable2",
+  "JuniorStud",
+  "MountCollar",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearFan",
+  "ReflectorInner",
+  "ReflectorOuter",
+  "TopHandle",
+  "VMountPlate",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

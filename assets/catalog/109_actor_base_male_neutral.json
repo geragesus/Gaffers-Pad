@@ -132,5 +132,29 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "109_actor_base_male_neutralRig",
+  "BootL",
+  "BootR",
+  "ElbowL",
+  "ElbowR",
+  "ForearmL",
+  "ForearmR",
+  "HandL",
+  "HandR",
+  "Head",
+  "KneeL",
+  "KneeR",
+  "Neck",
+  "Pelvis",
+  "ShinL",
+  "ShinR",
+  "ShoulderL",
+  "ShoulderR",
+  "ThighL",
+  "ThighR",
+  "Torso",
+  "UpperArmL",
+  "UpperArmR"
+ ]
 }

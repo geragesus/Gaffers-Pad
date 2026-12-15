@@ -128,5 +128,40 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "79_tbone_high_standRig",
+  "BraceC",
+  "CenterCollar",
+  "CenterStud",
+  "Collar1",
+  "Collar2",
+  "Collar3",
+  "EndCapL",
+  "EndCapR",
+  "EndKnobBallL",
+  "EndKnobBallR",
+  "EndKnobRodL",
+  "EndKnobRodR",
+  "EndReceiverL",
+  "EndReceiverR",
+  "FootA",
+  "FootB",
+  "FootC",
+  "Hub",
+  "Knob1Ball",
+  "Knob1Rod",
+  "Knob2Ball",
+  "Knob2Rod",
+  "Knob3Ball",
+  "Knob3Rod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LowerRiser",
+  "MidRiser",
+  "TBar",
+  "TopCollar",
+  "TopRiser",
+  "UpperRiser"
+ ]
 }

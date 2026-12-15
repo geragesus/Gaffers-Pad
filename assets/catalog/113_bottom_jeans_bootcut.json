@@ -25,5 +25,15 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "113_bottom_jeans_bootcutRig",
+  "Belt",
+  "FlareL",
+  "FlareR",
+  "ShinL",
+  "ShinR",
+  "ThighL",
+  "ThighR",
+  "Waist"
+ ]
 }

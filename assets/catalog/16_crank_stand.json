@@ -82,5 +82,25 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "16_crank_standRig",
+  "BraceC",
+  "ColumnClamp",
+  "CrankArm",
+  "CrankHandle",
+  "FootA",
+  "FootB",
+  "FootC",
+  "Hub",
+  "InnerColumn",
+  "JuniorReceiver",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LiftCable",
+  "OuterColumn",
+  "TopPlate",
+  "WinchDrum",
+  "WinchShaft"
+ ]
 }

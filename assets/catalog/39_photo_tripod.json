@@ -116,5 +116,27 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "39_photo_tripodRig",
+  "BraceC",
+  "CameraPlate",
+  "Column",
+  "FootA",
+  "FootB",
+  "FootC",
+  "HeadBase",
+  "HeadCollar",
+  "Hub",
+  "KnobBall",
+  "KnobRod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LevelBubble",
+  "PanHandle",
+  "PanHandleGrip",
+  "PanHead",
+  "PlateScrew",
+  "TiltKnob"
+ ]
 }

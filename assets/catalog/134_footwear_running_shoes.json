@@ -25,5 +25,15 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "134_footwear_running_shoesRig",
+  "ShoeL",
+  "ShoeR",
+  "SoleL",
+  "SoleR",
+  "ToeL",
+  "ToeR",
+  "ToeRoundL",
+  "ToeRoundR"
+ ]
 }

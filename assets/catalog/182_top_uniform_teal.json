@@ -25,5 +25,12 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "182_top_uniform_tealRig",
+  "Badge",
+  "Collar",
+  "SleeveL",
+  "SleeveR",
+  "TorsoTop"
+ ]
 }

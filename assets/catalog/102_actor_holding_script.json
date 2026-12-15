@@ -133,5 +133,34 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "102_actor_holding_scriptRig",
+  "BootL",
+  "BootR",
+  "ElbowL",
+  "ElbowR",
+  "ForearmL",
+  "ForearmR",
+  "HairCap",
+  "HandL",
+  "HandR",
+  "Head",
+  "KneeL",
+  "KneeR",
+  "Neck",
+  "Pelvis",
+  "ScriptCover",
+  "ScriptPages",
+  "ShinL",
+  "ShinR",
+  "ShirtFront",
+  "ShoulderL",
+  "ShoulderR",
+  "ThighL",
+  "ThighR",
+  "Tie",
+  "Torso",
+  "UpperArmL",
+  "UpperArmR"
+ ]
 }

@@ -25,5 +25,11 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "35_apple_boxRig",
+  "BoxBody",
+  "SlotL",
+  "SlotR",
+  "TopInset"
+ ]
 }

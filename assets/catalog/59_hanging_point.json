@@ -25,5 +25,14 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "59_hanging_pointRig",
+  "BoltHoleL",
+  "BoltHoleR",
+  "PinNut",
+  "Plate",
+  "ShacklePin",
+  "ShackleRing",
+  "SlingLoop"
+ ]
 }

@@ -134,5 +134,32 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "101_actor_female_gesturingRig",
+  "BootL",
+  "BootR",
+  "ElbowL",
+  "ElbowR",
+  "ForearmL",
+  "ForearmR",
+  "HairBack",
+  "HairCap",
+  "HandL",
+  "HandR",
+  "Head",
+  "KneeL",
+  "KneeR",
+  "Neck",
+  "Pelvis",
+  "ShinL",
+  "ShinR",
+  "ShoulderL",
+  "ShoulderR",
+  "Skirt",
+  "ThighL",
+  "ThighR",
+  "Torso",
+  "UpperArmL",
+  "UpperArmR"
+ ]
 }

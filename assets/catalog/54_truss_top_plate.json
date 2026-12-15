@@ -25,5 +25,14 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "54_truss_top_plateRig",
+  "EyePost",
+  "EyeRing",
+  "Hole1",
+  "Hole2",
+  "Hole3",
+  "Hole4",
+  "Plate"
+ ]
 }

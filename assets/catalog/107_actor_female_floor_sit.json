@@ -134,5 +134,31 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "107_actor_female_floor_sitRig",
+  "BootL",
+  "BootR",
+  "ElbowL",
+  "ElbowR",
+  "ForearmL",
+  "ForearmR",
+  "HairBack",
+  "HairCap",
+  "HandL",
+  "HandR",
+  "Head",
+  "KneeL",
+  "KneeR",
+  "Neck",
+  "Pelvis",
+  "ShinL",
+  "ShinR",
+  "ShoulderL",
+  "ShoulderR",
+  "ThighL",
+  "ThighR",
+  "Torso",
+  "UpperArmL",
+  "UpperArmR"
+ ]
 }

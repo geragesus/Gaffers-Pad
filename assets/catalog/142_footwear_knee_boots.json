@@ -25,5 +25,15 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "142_footwear_knee_bootsRig",
+  "ShaftL",
+  "ShaftR",
+  "ShoeL",
+  "ShoeR",
+  "SoleL",
+  "SoleR",
+  "ToeL",
+  "ToeR"
+ ]
 }

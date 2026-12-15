@@ -41,5 +41,14 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "92_signature_prime_35mmRig",
+  "ApertureRing",
+  "Barrel",
+  "FocusRing",
+  "FrontGlass",
+  "FrontRing",
+  "LensHood",
+  "RearMount"
+ ]
 }

@@ -102,5 +102,35 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "02_cstandRig",
+  "BabyPin",
+  "BabyPinTop",
+  "BraceC",
+  "Collar1",
+  "Collar2",
+  "CounterBall",
+  "Counterweight",
+  "FootA",
+  "FootB",
+  "FootC",
+  "GripArm",
+  "GripBolt",
+  "GripDiscL",
+  "GripDiscR",
+  "GripKnobBall",
+  "GripNut",
+  "Hub",
+  "Knob1Ball",
+  "Knob1Rod",
+  "Knob2Ball",
+  "Knob2Rod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LowerRiser",
+  "MidRiser",
+  "Neck",
+  "TopRiser"
+ ]
 }

@@ -25,5 +25,12 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "09c_frost_600x600Rig",
+  "Diffuser",
+  "HandleBar",
+  "HandlePostL",
+  "HandlePostR",
+  "RailTop"
+ ]
 }

@@ -49,5 +49,21 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "42_par_canRig",
+  "Can",
+  "ClampBallL",
+  "ClampBallR",
+  "ClampBody",
+  "ClampHandle",
+  "ClampScrew",
+  "FrontRim",
+  "Lens",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearCap",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

@@ -25,5 +25,29 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "55_truss_connector_kitRig",
+  "Bolt1",
+  "Bolt2",
+  "ClipBall1",
+  "ClipBall2",
+  "ClipRod1",
+  "ClipRod2",
+  "Nut1",
+  "Nut2",
+  "Pin1",
+  "Pin2",
+  "Pin3",
+  "Pin4",
+  "PinCollar1",
+  "PinCollar2",
+  "PinCollar3",
+  "PinCollar4",
+  "PinHole1",
+  "PinHole2",
+  "PinHole3",
+  "PinHole4",
+  "Washer1",
+  "Washer2"
+ ]
 }

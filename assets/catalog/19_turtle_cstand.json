@@ -99,5 +99,32 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "19_turtle_cstandRig",
+  "BabyPin",
+  "BabyPinTop",
+  "BraceC",
+  "Collar1",
+  "Collar2",
+  "Counterweight",
+  "FootA",
+  "FootB",
+  "FootC",
+  "GripArm",
+  "GripBolt",
+  "GripDiscL",
+  "GripDiscR",
+  "GripKnobBall",
+  "Hub",
+  "Knob1Ball",
+  "Knob1Rod",
+  "Knob2Ball",
+  "Knob2Rod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LowerRiser",
+  "MidRiser",
+  "TopRiser"
+ ]
 }

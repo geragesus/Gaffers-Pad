@@ -51,5 +51,17 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "06_reflector_bowlRig",
+  "BowlInner",
+  "BowlOuter",
+  "CableGland",
+  "CableStub",
+  "MountBracket",
+  "MountKnob",
+  "MountKnobRod",
+  "MountStud",
+  "NeckRing",
+  "Socket"
+ ]
 }

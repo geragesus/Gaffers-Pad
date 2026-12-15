@@ -1,5 +1,5 @@
 {
- "generatedFrom": "Merged: film pack rigged blends (Blender 5.x) + city/furniture pack manifests",
+ "generatedFrom": "Film Lighting Pack SPECS.json + rigged blend conversion (merged with city pack)",
  "blenderNote": "All stems from rigged/*.blend via Blender 5.x converter",
  "stems": [
   "01_tripod_stand",

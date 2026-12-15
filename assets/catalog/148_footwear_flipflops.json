@@ -25,5 +25,17 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "148_footwear_flipflopsRig",
+  "ShoeL",
+  "ShoeR",
+  "SoleL",
+  "SoleR",
+  "Strap2L",
+  "Strap2R",
+  "StrapL",
+  "StrapR",
+  "ToeL",
+  "ToeR"
+ ]
 }

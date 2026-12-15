@@ -84,5 +84,29 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "78_high_crank_stand_6mRig",
+  "BraceC",
+  "ClampKnobBall",
+  "ClampKnobRod",
+  "ColumnClamp",
+  "CrankArm",
+  "CrankHandle",
+  "FootA",
+  "FootB",
+  "FootC",
+  "Hub",
+  "InnerColumn",
+  "JuniorReceiver",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LiftCable",
+  "OuterColumn",
+  "ReceiverKnobBall",
+  "ReceiverKnobRod",
+  "TopPlate",
+  "WinchDrum",
+  "WinchShaft"
+ ]
 }

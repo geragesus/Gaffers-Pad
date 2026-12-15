@@ -93,5 +93,26 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "01_tripod_standRig",
+  "BraceC",
+  "CollarLow",
+  "CollarMid",
+  "FootA",
+  "FootB",
+  "FootC",
+  "Hub",
+  "KnobLowCBall",
+  "KnobLowCRod",
+  "KnobMidBall",
+  "KnobMidRod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LowerTube",
+  "MidTube",
+  "MountStud",
+  "TopCollar",
+  "TopTube"
+ ]
 }

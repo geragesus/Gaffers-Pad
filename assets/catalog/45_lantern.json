@@ -44,5 +44,12 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "45_lanternRig",
+  "BottomCap",
+  "LanternBody",
+  "PowerCable",
+  "TopCap",
+  "TopEye"
+ ]
 }

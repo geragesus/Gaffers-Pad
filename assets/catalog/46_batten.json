@@ -56,5 +56,20 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "46_battenRig",
+  "Bar",
+  "EndCapL",
+  "EndCapR",
+  "HangEyeL",
+  "HangEyeR",
+  "Lens1",
+  "Lens2",
+  "Lens3",
+  "Lens4",
+  "Lens5",
+  "Lens6",
+  "Lens7",
+  "Lens8"
+ ]
 }

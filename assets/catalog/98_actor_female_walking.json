@@ -134,5 +134,31 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "98_actor_female_walkingRig",
+  "BootL",
+  "BootR",
+  "ElbowL",
+  "ElbowR",
+  "ForearmL",
+  "ForearmR",
+  "HairBun",
+  "HairCap",
+  "HandL",
+  "HandR",
+  "Head",
+  "KneeL",
+  "KneeR",
+  "Neck",
+  "Pelvis",
+  "ShinL",
+  "ShinR",
+  "ShoulderL",
+  "ShoulderR",
+  "ThighL",
+  "ThighR",
+  "Torso",
+  "UpperArmL",
+  "UpperArmR"
+ ]
 }

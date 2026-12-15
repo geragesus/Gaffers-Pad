@@ -25,5 +25,14 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "170_head_crown_goldRig",
+  "CrownBand",
+  "CrownSpike1",
+  "CrownSpike2",
+  "CrownSpike3",
+  "CrownSpike4",
+  "CrownSpike5",
+  "CrownSpike6"
+ ]
 }

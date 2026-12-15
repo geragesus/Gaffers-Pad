@@ -94,5 +94,27 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "12_combo_standRig",
+  "BraceC",
+  "Collar1",
+  "Collar2",
+  "FootA",
+  "FootB",
+  "FootC",
+  "Hub",
+  "JuniorReceiver",
+  "Knob1Ball",
+  "Knob1Rod",
+  "Knob2Ball",
+  "Knob2Rod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LowerRiser",
+  "MidRiser",
+  "ReceiverKnobBall",
+  "ReceiverKnobRod",
+  "TopRiser"
+ ]
 }

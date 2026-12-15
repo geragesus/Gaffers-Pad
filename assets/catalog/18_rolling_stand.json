@@ -94,5 +94,35 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "18_rolling_standRig",
+  "AxleCapA1",
+  "AxleCapA2",
+  "AxleCapB1",
+  "AxleCapB2",
+  "AxleCapC1",
+  "AxleCapC2",
+  "BraceC",
+  "CasterForkA1",
+  "CasterForkAM1",
+  "CasterForkB1",
+  "CasterForkBM1",
+  "CasterForkC1",
+  "CasterForkCM1",
+  "CasterWheelA",
+  "CasterWheelB",
+  "CasterWheelC",
+  "Collar",
+  "Hub",
+  "JuniorReceiver",
+  "KnobBall",
+  "KnobRod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "LowerRiser",
+  "ReceiverKnobBall",
+  "ReceiverKnobRod",
+  "TopRiser"
+ ]
 }

@@ -134,5 +134,31 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "108_actor_pointingRig",
+  "BootL",
+  "BootR",
+  "Cap",
+  "CapBrim",
+  "ElbowL",
+  "ElbowR",
+  "ForearmL",
+  "ForearmR",
+  "HandL",
+  "HandR",
+  "Head",
+  "KneeL",
+  "KneeR",
+  "Neck",
+  "Pelvis",
+  "ShinL",
+  "ShinR",
+  "ShoulderL",
+  "ShoulderR",
+  "ThighL",
+  "ThighR",
+  "Torso",
+  "UpperArmL",
+  "UpperArmR"
+ ]
 }

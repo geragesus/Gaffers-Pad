@@ -25,5 +25,12 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "123_bottom_shorts_sportRig",
+  "CuffL",
+  "CuffR",
+  "ThighL",
+  "ThighR",
+  "Waist"
+ ]
 }

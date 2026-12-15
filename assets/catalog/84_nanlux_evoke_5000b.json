@@ -53,5 +53,26 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "84_nanlux_evoke_5000bRig",
+  "Body",
+  "ControlBox",
+  "FrontMount",
+  "HandlePostL",
+  "HandlePostR",
+  "HeadCable1",
+  "HeadCable2",
+  "JuniorStud",
+  "MountCollar",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearFan",
+  "ReflectorInner",
+  "ReflectorOuter",
+  "TopHandle",
+  "VMountPlate",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

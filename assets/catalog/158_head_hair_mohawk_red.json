@@ -25,5 +25,8 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "158_head_hair_mohawk_redRig",
+  "Mohawk"
+ ]
 }

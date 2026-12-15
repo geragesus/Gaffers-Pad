@@ -25,5 +25,20 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "56_outriggerRig",
+  "Beam",
+  "Cup",
+  "CupHole",
+  "FootPadL",
+  "FootPadR",
+  "HandleBallL1",
+  "HandleBallL2",
+  "HandleBallR1",
+  "HandleBallR2",
+  "HandleL",
+  "HandleR",
+  "LegScrewL",
+  "LegScrewR"
+ ]
 }

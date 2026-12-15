@@ -25,5 +25,12 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "176_top_shirt_formal_tieRig",
+  "ShirtFront",
+  "SleeveL",
+  "SleeveR",
+  "Tie",
+  "TorsoTop"
+ ]
 }

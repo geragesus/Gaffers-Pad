@@ -94,5 +94,29 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "32_cob_fresnel_attachRig",
+  "Body",
+  "ControlBox",
+  "DoorBottom",
+  "DoorLeft",
+  "DoorRight",
+  "DoorTop",
+  "FresnelHousing",
+  "FresnelLens",
+  "HingeBottom",
+  "HingeLeft",
+  "HingeRight",
+  "HingeTop",
+  "MountCollar",
+  "MountStud",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearFan",
+  "StrapL",
+  "StrapR",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

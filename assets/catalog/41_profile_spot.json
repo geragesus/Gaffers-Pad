@@ -72,5 +72,28 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "41_profile_spotRig",
+  "FocusKnob",
+  "FocusRod",
+  "HandleBar",
+  "HandlePostL",
+  "HandlePostR",
+  "Housing",
+  "Lens",
+  "LensTube",
+  "MountCollar",
+  "MountStud",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearCap",
+  "RearVent",
+  "ShutterBottom",
+  "ShutterLeft",
+  "ShutterRight",
+  "ShutterTop",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

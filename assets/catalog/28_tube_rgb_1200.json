@@ -43,5 +43,14 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "28_tube_rgb_1200Rig",
+  "EndCapL",
+  "EndCapR",
+  "EndKnobL",
+  "EndKnobR",
+  "StrapL",
+  "StrapR",
+  "TubeBody"
+ ]
 }

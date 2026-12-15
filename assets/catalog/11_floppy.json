@@ -66,5 +66,20 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "11_floppyRig",
+  "ArmRod",
+  "Bracket",
+  "BracketKnobBall",
+  "BracketKnobRod",
+  "EdgeTop",
+  "Flap",
+  "HingeKnuckle1",
+  "HingeKnuckle2",
+  "HingeKnuckle3",
+  "Knuckle",
+  "KnuckleBall",
+  "KnuckleBolt",
+  "Panel"
+ ]
 }

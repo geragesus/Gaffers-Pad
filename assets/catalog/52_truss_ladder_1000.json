@@ -25,5 +25,11 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "52_truss_ladder_1000Rig",
+  "TDiag0_1",
+  "TDiag0_2",
+  "TDiag0_3",
+  "TRung0_2"
+ ]
 }

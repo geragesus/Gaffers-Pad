@@ -25,5 +25,18 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "53_truss_base_plateRig",
+  "Cup",
+  "CupHole",
+  "Foot1",
+  "Foot2",
+  "Foot3",
+  "Foot4",
+  "GussetB",
+  "GussetF",
+  "GussetL",
+  "GussetR",
+  "Plate"
+ ]
 }

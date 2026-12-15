@@ -112,5 +112,31 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "80_arri_compact_6000_hmiRig",
+  "DoorBottom",
+  "DoorLeft",
+  "DoorRight",
+  "DoorTop",
+  "FocusKnob",
+  "FocusRod",
+  "HandleBar",
+  "HandlePostL",
+  "HandlePostR",
+  "HingeBottom",
+  "HingeLeft",
+  "HingeRight",
+  "HingeTop",
+  "Housing",
+  "JuniorStud",
+  "Lens",
+  "MountCollar",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearCap",
+  "RearVent",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

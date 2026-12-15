@@ -25,5 +25,12 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "179_top_hoodie_greyRig",
+  "Hood",
+  "KangarooPocket",
+  "SleeveL",
+  "SleeveR",
+  "TorsoTop"
+ ]
 }

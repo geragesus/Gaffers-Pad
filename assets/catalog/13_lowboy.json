@@ -82,5 +82,22 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "13_lowboyRig",
+  "BraceC",
+  "Collar",
+  "FootA",
+  "FootB",
+  "FootC",
+  "Hub",
+  "JuniorReceiver",
+  "KnobBall",
+  "KnobRod",
+  "LegA",
+  "LegB",
+  "LegC",
+  "ReceiverKnobBall",
+  "ReceiverKnobRod",
+  "Riser"
+ ]
 }

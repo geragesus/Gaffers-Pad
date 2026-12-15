@@ -44,5 +44,20 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "20_ceiling_mountRig",
+  "BoltHead1",
+  "BoltHead2",
+  "BoltHead3",
+  "BoltHead4",
+  "CeilingPlate",
+  "ClampCollar",
+  "DropTube",
+  "DropTubeLow",
+  "JuniorReceiver",
+  "KnobBall",
+  "KnobRod",
+  "ReceiverKnobBall",
+  "ReceiverKnobRod"
+ ]
 }

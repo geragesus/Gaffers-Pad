@@ -25,5 +25,11 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "173_top_longsleeve_greyRig",
+  "Collar",
+  "SleeveL",
+  "SleeveR",
+  "TorsoTop"
+ ]
 }

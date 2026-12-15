@@ -43,5 +43,12 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "07_snootRig",
+  "LockKnob",
+  "LockScrew",
+  "MountRing",
+  "OutletRim",
+  "SnootTube"
+ ]
 }

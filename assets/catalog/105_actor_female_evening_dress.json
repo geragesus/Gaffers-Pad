@@ -134,5 +134,34 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "105_actor_female_evening_dressRig",
+  "BootL",
+  "BootR",
+  "Dress",
+  "ElbowL",
+  "ElbowR",
+  "ForearmL",
+  "ForearmR",
+  "HairBun",
+  "HairCap",
+  "HandL",
+  "HandR",
+  "Head",
+  "HeelL",
+  "HeelR",
+  "KneeL",
+  "KneeR",
+  "Neck",
+  "Pelvis",
+  "ShinL",
+  "ShinR",
+  "ShoulderL",
+  "ShoulderR",
+  "ThighL",
+  "ThighR",
+  "Torso",
+  "UpperArmL",
+  "UpperArmR"
+ ]
 }

@@ -59,5 +59,25 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "87_kino_flo_flathead_4x8Rig",
+  "FrameTop",
+  "JuniorStud",
+  "LampTube1",
+  "LampTube2",
+  "LampTube3",
+  "LampTube4",
+  "LampTube5",
+  "LampTube6",
+  "LampTube7",
+  "LampTube8",
+  "MountCollar",
+  "PanelBody",
+  "PivotKnobL",
+  "PivotKnobR",
+  "ReflectorPlate",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

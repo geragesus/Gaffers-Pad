@@ -49,5 +49,11 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "30_aputure_mc_miniRig",
+  "Body",
+  "DialKnob",
+  "DiffuserFront",
+  "SideButton"
+ ]
 }

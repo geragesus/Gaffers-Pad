@@ -133,5 +133,32 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "106_actor_male_tuxedoRig",
+  "BootL",
+  "BootR",
+  "Bowtie",
+  "ElbowL",
+  "ElbowR",
+  "ForearmL",
+  "ForearmR",
+  "HairCap",
+  "HandL",
+  "HandR",
+  "Head",
+  "KneeL",
+  "KneeR",
+  "Neck",
+  "Pelvis",
+  "ShinL",
+  "ShinR",
+  "ShirtFront",
+  "ShoulderL",
+  "ShoulderR",
+  "ThighL",
+  "ThighR",
+  "Torso",
+  "UpperArmL",
+  "UpperArmR"
+ ]
 }

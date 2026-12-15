@@ -25,5 +25,9 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "128_bottom_skirt_midiRig",
+  "SkirtCone",
+  "Waist"
+ ]
 }

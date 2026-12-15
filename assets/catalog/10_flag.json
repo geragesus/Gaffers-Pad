@@ -49,5 +49,16 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "10_flagRig",
+  "ArmRod",
+  "Bracket",
+  "BracketKnobBall",
+  "BracketKnobRod",
+  "EdgeTop",
+  "Knuckle",
+  "KnuckleBall",
+  "KnuckleBolt",
+  "Panel"
+ ]
 }

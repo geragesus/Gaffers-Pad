@@ -53,5 +53,22 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "21_amaran_cob60Rig",
+  "Body",
+  "FrontRing",
+  "HandlePostL",
+  "HandlePostR",
+  "MountCollar",
+  "MountStud",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearFan",
+  "ReflectorInner",
+  "ReflectorOuter",
+  "TopHandle",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

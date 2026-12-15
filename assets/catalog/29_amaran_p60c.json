@@ -99,5 +99,29 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "29_amaran_p60cRig",
+  "Diffuser",
+  "DoorBottom",
+  "DoorLeft",
+  "DoorRight",
+  "DoorTop",
+  "FrameLeft",
+  "FrameRight",
+  "Heatsink1",
+  "Heatsink2",
+  "Heatsink3",
+  "HingeBottom",
+  "HingeLeft",
+  "HingeRight",
+  "HingeTop",
+  "MountCollar",
+  "MountStud",
+  "PanelBody",
+  "PivotKnobL",
+  "PivotKnobR",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

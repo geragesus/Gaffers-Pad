@@ -52,5 +52,21 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "86_storm_strobe_lightningRig",
+  "Body",
+  "GlassDisc",
+  "HandleBar",
+  "HandlePostL",
+  "HandlePostR",
+  "JuniorStud",
+  "MountCollar",
+  "PivotKnobL",
+  "PivotKnobR",
+  "ReflectorBox",
+  "StreakTube",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

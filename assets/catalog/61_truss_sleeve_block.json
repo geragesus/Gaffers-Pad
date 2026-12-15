@@ -25,5 +25,20 @@
  "sourceNote": "rigged blend (Blender 5.x), nodes preserved",
  "rigProps": {},
  "rigBones": [],
- "blendObjects": []
+ "blendObjects": [
+  "61_truss_sleeve_blockRig",
+  "Core",
+  "CrossPin1",
+  "CrossPin2",
+  "PinKnob1",
+  "PinKnob2",
+  "Socket1",
+  "Socket2",
+  "Socket3",
+  "Socket4",
+  "SocketHole1",
+  "SocketHole2",
+  "SocketHole3",
+  "SocketHole4"
+ ]
 }

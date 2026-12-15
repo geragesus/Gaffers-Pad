@@ -56,5 +56,25 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "26_arri_orbiterRig",
+  "Body",
+  "HandleBar",
+  "HandlePostL",
+  "HandlePostR",
+  "JuniorStud",
+  "MountCollar",
+  "OpticHousing",
+  "OpticLens",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearFan",
+  "SideKnobL",
+  "SideKnobR",
+  "SideRodL",
+  "SideRodR",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

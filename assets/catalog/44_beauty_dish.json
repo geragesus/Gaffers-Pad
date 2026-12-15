@@ -51,5 +51,17 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "44_beauty_dishRig",
+  "Deflector",
+  "DeflectorStem",
+  "DishInner",
+  "DishOuter",
+  "FrontRim",
+  "MountBracket",
+  "MountCyl",
+  "MountKnob",
+  "MountKnobRod",
+  "MountStud"
+ ]
 }

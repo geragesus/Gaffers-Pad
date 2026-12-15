@@ -63,5 +63,28 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "88_arri_alexa_65Rig",
+  "Baseplate",
+  "Body",
+  "FocusRing",
+  "FrontGlass",
+  "HandlePostB",
+  "HandlePostF",
+  "LensBarrel",
+  "LensMount",
+  "MatteBox",
+  "MatteFlagL",
+  "MatteFlagR",
+  "MatteFlagTop",
+  "MatteGlass",
+  "Monitor",
+  "MonitorScreen",
+  "RearMagazine",
+  "Rod1",
+  "RodM1",
+  "SideModule",
+  "TopHandle",
+  "TopPlate"
+ ]
 }

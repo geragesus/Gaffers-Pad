@@ -43,5 +43,16 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "60_wall_spreaderRig",
+  "Collar",
+  "KnobBall",
+  "KnobRod",
+  "PadL",
+  "PadLF",
+  "PadR",
+  "PadRF",
+  "TubeL",
+  "TubeR"
+ ]
 }

@@ -112,5 +112,31 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "03_fresnelRig",
+  "DoorBottom",
+  "DoorLeft",
+  "DoorRight",
+  "DoorTop",
+  "FocusKnob",
+  "FocusRod",
+  "HandleBar",
+  "HandlePostL",
+  "HandlePostR",
+  "HingeBottom",
+  "HingeLeft",
+  "HingeRight",
+  "HingeTop",
+  "Housing",
+  "Lens",
+  "MountCollar",
+  "MountStud",
+  "PivotKnobL",
+  "PivotKnobR",
+  "RearCap",
+  "RearVent",
+  "YokeArmL",
+  "YokeArmR",
+  "YokeCrossbar"
+ ]
 }

@@ -64,5 +64,24 @@
    ]
   }
  ],
- "blendObjects": []
+ "blendObjects": [
+  "47_moving_headRig",
+  "BaseBox",
+  "BaseRing",
+  "Foot1",
+  "Foot2",
+  "Foot3",
+  "Foot4",
+  "FrontCone",
+  "FrontLens",
+  "HeadBody",
+  "PivotDiscL",
+  "PivotDiscR",
+  "RearCap",
+  "TopHandle",
+  "TopHandlePostB",
+  "TopHandlePostF",
+  "YokeArmL",
+  "YokeArmR"
+ ]
 }
