@@ -11,7 +11,7 @@ class GaffersPadApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp(
-      title: 'Gaffer\'s Pad',
+      title: 'Gaffer\'s Spark',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.buildThemeData(),
       home: const HomeView(),

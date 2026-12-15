@@ -334,6 +334,9 @@ class AutomationServer {
               );
         }
         return {'placed': entry.stem, 'category': entry.category};
+      case 'dismissOnboarding':
+        _ref.read(welcomeDismissedProvider.notifier).state = true;
+        return {'dismissed': true};
       case 'aiChat':
         final text = args['text']?.toString() ?? '';
         final allowMutating = args['allowMutating'] == true;

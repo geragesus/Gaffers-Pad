@@ -72,7 +72,7 @@ class ShotFilmstrip extends ConsumerWidget {
               Container(
                 height: 26,
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.white24),
+                  border: Border.all(color: const Color(0xFF38332A)),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Row(
@@ -200,7 +200,7 @@ class ShotFilmstrip extends ConsumerWidget {
                           child: Container(
                             width: 72,
                             decoration: BoxDecoration(
-                              border: Border.all(color: Colors.white24),
+                              border: Border.all(color: const Color(0xFF38332A)),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Column(

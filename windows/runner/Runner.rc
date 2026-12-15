@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "gaffers_pad" "\0"
+            VALUE "FileDescription", "Gaffer's Spark" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "gaffers_pad" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
             VALUE "OriginalFilename", "gaffers_pad.exe" "\0"
-            VALUE "ProductName", "gaffers_pad" "\0"
+            VALUE "ProductName", "Gaffer's Spark" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

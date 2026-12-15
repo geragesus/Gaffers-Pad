@@ -356,7 +356,7 @@ class _BundleCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: Colors.white12),
+        border: Border.all(color: const Color(0xFF38332A)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

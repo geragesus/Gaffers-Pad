@@ -39,7 +39,7 @@ class _OnboardingDialogState extends State<_OnboardingDialog> {
   static const _steps = [
     _OnboardingStep(
       icon: Icons.waving_hand_outlined,
-      title: 'Добро пожаловать в Gaffer\'s Pad',
+      title: 'Добро пожаловать в Gaffer\'s Spark',
       description:
           'Профессиональный редактор световых схем для кино и телевидения.\n\n'
           'Создавайте точные планы локаций, расставляйте оборудование и '
@@ -188,7 +188,7 @@ class _OnboardingDialogState extends State<_OnboardingDialog> {
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.white12),
+                    border: Border.all(color: const Color(0xFF38332A)),
                   ),
                   child: Text(
                     step.hint!,

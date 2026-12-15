@@ -28,7 +28,7 @@ class HelpDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Справка — Gaffer\'s Pad'),
+      title: const Text('Справка — Gaffer\'s Spark'),
       content: SizedBox(
         width: 560,
         child: SingleChildScrollView(

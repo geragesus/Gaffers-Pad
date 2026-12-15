@@ -1091,7 +1091,7 @@ class _View3DWidgetState extends ConsumerState<View3DWidget> {
                   decoration: BoxDecoration(
                     color: const Color(0xE6221F1A),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.white12),
+                    border: Border.all(color: const Color(0xFF38332A)),
                   ),
                   padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(

@@ -202,7 +202,7 @@ class _FixturePropertiesPanelState
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: cctColor.withValues(alpha: 0.8),
-              border: Border.all(color: Colors.white24, width: 1),
+              border: Border.all(color: const Color(0xFF38332A), width: 1),
             ),
           ),
           const SizedBox(width: 6),
@@ -337,7 +337,7 @@ class _FixturePropertiesPanelState
             decoration: BoxDecoration(
               color: cctColor,
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.white24),
+              border: Border.all(color: const Color(0xFF38332A)),
             ),
           ),
         ]),
@@ -620,7 +620,7 @@ class _GelColorPreview extends ConsumerWidget {
             decoration: BoxDecoration(
               color: convertedColor,
               borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: Colors.white24),
+              border: Border.all(color: const Color(0xFF38332A)),
             ),
           ),
           const SizedBox(width: 10),

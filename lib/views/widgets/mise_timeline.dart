@@ -884,7 +884,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFFFB300),
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: Colors.white70),
+                                    border: Border.all(color: const Color(0xFF38332A)),
                                   ),
                                 ),
                               ),
@@ -1141,7 +1141,7 @@ class _MiseTimelineWidgetState extends ConsumerState<MiseTimelineWidget>
                                     color: const Color(0xFF3A3F4A),
                                     borderRadius: BorderRadius.circular(4),
                                     border:
-                                        Border.all(color: Colors.white24),
+                                        Border.all(color: const Color(0xFF38332A)),
                                   ),
                                   child: Text(
                                       replicas[ri].text.isEmpty

@@ -76,7 +76,7 @@ class FloorSelectorPanel extends ConsumerWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  border: Border.all(color: Colors.white24),
+                  border: Border.all(color: const Color(0xFF38332A)),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(Icons.add, size: 14, color: Colors.white54),

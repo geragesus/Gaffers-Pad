@@ -88,7 +88,7 @@ class _PhotometricCalculatorPanelState
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.05),
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.white12),
+              border: Border.all(color: const Color(0xFF38332A)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

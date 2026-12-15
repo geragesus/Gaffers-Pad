@@ -22,6 +22,7 @@ import '../services/shot_thumbnail_store.dart';
 import '../services/director_pdf_exporter.dart';
 import '../services/light_statement_service.dart';
 import '../services/animatic_service.dart';
+import '../services/automation_server.dart';
 import 'dialogs/animatic_export_dialog.dart';
 import 'dialogs/shot_prompt_dialog.dart';
 import 'dialogs/ai_agent_dialog.dart';
@@ -88,7 +89,6 @@ import '../services/split_view_controller.dart';
 final _timelineExpandedProvider = StateProvider<bool>((ref) => true);
 
 /// Стартовый экран показан, пока проект пуст и не закрыт вручную (Фаза 1).
-final _welcomeDismissedProvider = StateProvider<bool>((ref) => false);
 
 /// Выбранный персонаж на вкладке «Персонажи» (R5, C1).
 final selectedCharacterProvider = StateProvider<String?>((ref) => null);
@@ -106,7 +106,11 @@ class _HomeViewState extends ConsumerState<HomeView> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) showOnboardingIfNeeded(context);
+      // В автоматизации онбординг не показываем: маршрут диалога перекрывал
+      // бы все скрины и ломал бы детерминированность smoke-прогонов.
+      if (mounted && !automationModeEnabled()) {
+        showOnboardingIfNeeded(context);
+      }
     });
   }
 
@@ -124,7 +128,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
     final storyboardBottomMode = ref.watch(storyboardBottomModeProvider);
     final insideShot = ref.watch(storyboardInsideShotProvider);
     final show3D = viewMode != ViewMode.plan;
-    final welcomeDismissed = ref.watch(_welcomeDismissedProvider);
+    final welcomeDismissed = ref.watch(welcomeDismissedProvider);
     final layoutScene = ref.watch(sceneControllerProvider);
     final showRightPanel = selection.isSingle &&
         (section == AppSection.location ||
@@ -312,13 +316,13 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                               child: _WelcomeOverlay(
                                                 onNewProject: () => ref
                                                     .read(
-                                                        _welcomeDismissedProvider
+                                                        welcomeDismissedProvider
                                                             .notifier)
                                                     .state = true,
                                                 onOpen: () {
                                                   ref
                                                       .read(
-                                                          _welcomeDismissedProvider
+                                                          welcomeDismissedProvider
                                                               .notifier)
                                                       .state = true;
                                                   _openProject(context);
@@ -364,7 +368,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
                                                   }
                                                   ref
                                                       .read(
-                                                          _welcomeDismissedProvider
+                                                          welcomeDismissedProvider
                                                               .notifier)
                                                       .state = true;
                                                 },
@@ -534,7 +538,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
     try {
       await ref
           .read(planExporterProvider)
-          .printPlan(canvasRepaintKey, title: "Gaffer's Pad — Lighting Plan");
+          .printPlan(canvasRepaintKey, title: "Gaffer's Spark — Lighting Plan");
     } catch (e) {
       if (context.mounted) _showError(context, 'Ошибка печати: $e');
     }
@@ -547,7 +551,7 @@ class _HomeViewState extends ConsumerState<HomeView> {
     try {
       await ref.read(planExporterProvider).printTiled(
             canvasRepaintKey,
-            title: "Gaffer's Pad — Lighting Plan",
+            title: "Gaffer's Spark — Lighting Plan",
             tilesX: result.tilesX,
             tilesY: result.tilesY,
             paperSize: result.paperSize,
@@ -1048,9 +1052,9 @@ class _MenuBar extends ConsumerWidget {
       child: Row(
         children: [
           const SizedBox(width: 8),
-          const _LogoMark(),
-          const SizedBox(width: 5),
-          const Text("Gaffer's Pad",
+          Image.asset('assets/branding/logo.png', height: 26, fit: BoxFit.contain),
+          const SizedBox(width: 7),
+          const Text("Gaffer's Spark",
               style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -1216,7 +1220,7 @@ class _MenuBar extends ConsumerWidget {
                 child: Text('Монитор откалиброван')),
             const PopupMenuDivider(),
             const PopupMenuItem(
-                value: 'about', child: Text("О программе Gaffer's Pad")),
+                value: 'about', child: Text("О программе Gaffer's Spark")),
           ], (v) {
             switch (v) {
               case 'onboarding':
@@ -1227,7 +1231,7 @@ class _MenuBar extends ConsumerWidget {
               case 'about':
                 showAboutDialog(
                     context: context,
-                    applicationName: "Gaffer's Pad",
+                    applicationName: "Gaffer's Spark",
                     applicationVersion: '1.0.0',
                     applicationLegalese: 'Редактор схем освещения для кино и ТВ');
             }
@@ -1440,7 +1444,7 @@ class _Toolbar extends ConsumerWidget {
             Container(
                 width: 1,
                 height: 24,
-                color: Colors.white12,
+                color: const Color(0xFF38332A),
                 margin: const EdgeInsets.symmetric(horizontal: 6)),
           if (section == AppSection.location)
             toggleBtn(Icons.square_foot_outlined, 'Измерение (M)', isMeasuring,
@@ -1465,7 +1469,7 @@ class _Toolbar extends ConsumerWidget {
           Container(
               width: 1,
               height: 24,
-              color: Colors.white12,
+              color: const Color(0xFF38332A),
               margin: const EdgeInsets.symmetric(horizontal: 6)),
           if (undoState.canUndo)
             Tooltip(
@@ -1562,7 +1566,7 @@ class _Toolbar extends ConsumerWidget {
           Container(
               width: 1,
               height: 24,
-              color: Colors.white12,
+              color: const Color(0xFF38332A),
               margin: const EdgeInsets.symmetric(horizontal: 6)),
           if (section == AppSection.location ||
               section == AppSection.mise ||
@@ -1571,7 +1575,7 @@ class _Toolbar extends ConsumerWidget {
             Container(
               height: 30,
               decoration: BoxDecoration(
-                border: Border.all(color: Colors.white24),
+                border: Border.all(color: const Color(0xFF38332A)),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Row(
@@ -1611,7 +1615,7 @@ class _Toolbar extends ConsumerWidget {
             Container(
                 width: 1,
                 height: 24,
-                color: Colors.white12,
+                color: const Color(0xFF38332A),
                 margin: const EdgeInsets.symmetric(horizontal: 6)),
             Tooltip(
               message: 'Сравнить сцены',
@@ -1795,7 +1799,7 @@ class _FixtureItem extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: Colors.white10))),
+          border: Border(bottom: BorderSide(color: const Color(0xFF38332A)))),
       child: Row(
         children: [
           const Icon(Icons.lightbulb_outline,
@@ -2534,8 +2538,8 @@ class _SectionTabs extends ConsumerWidget {
                             ? AppTheme.primary
                             : Colors.transparent,
                         width: 2),
-                    left: const BorderSide(color: Colors.white10),
-                    right: const BorderSide(color: Colors.white10),
+                    left: const BorderSide(color: const Color(0xFF38332A)),
+                    right: const BorderSide(color: const Color(0xFF38332A)),
                   ),
                 ),
                 child: Row(
@@ -2654,40 +2658,6 @@ class _PanelToggleButton extends ConsumerWidget {
   }
 }
 
-/// Фирменный знак в шапке: золотая лампа с тремя лучами (мотив логотипа).
-class _LogoMark extends StatelessWidget {
-  const _LogoMark();
-
-  @override
-  Widget build(BuildContext context) =>
-      const SizedBox(width: 22, height: 16, child: CustomPaint(painter: _LogoMarkPainter()));
-}
-
-class _LogoMarkPainter extends CustomPainter {
-  const _LogoMarkPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width * 0.16, size.height / 2);
-    final stroke = Paint()
-      ..color = AppTheme.primary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.7
-      ..strokeCap = StrokeCap.round;
-    for (final dy in const [-0.62, 0.0, 0.62]) {
-      canvas.drawLine(
-        center,
-        Offset(size.width - 1, size.height / 2 + dy * size.height * 0.42),
-        stroke,
-      );
-    }
-    canvas.drawCircle(center, 2.6, Paint()..color = AppTheme.primary);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
 /// Строка «Сейчас: …» — одно предложение-подсказка текущего шага.
 class _HintBar extends ConsumerWidget {
   const _HintBar();
@@ -2760,7 +2730,7 @@ class _SectionLeftPanel extends StatelessWidget {
       width: double.infinity,
       decoration: const BoxDecoration(
         color: Color(0xFF222222),
-        border: Border(right: BorderSide(color: Colors.white10)),
+        border: Border(right: BorderSide(color: const Color(0xFF38332A))),
       ),
       child: child,
     );
@@ -4411,11 +4381,11 @@ class _ScriptSectionViewState extends ConsumerState<_ScriptSectionView> {
           fillColor: const Color(0xFF26282E),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
-            borderSide: const BorderSide(color: Colors.white12),
+            borderSide: const BorderSide(color: const Color(0xFF38332A)),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
-            borderSide: const BorderSide(color: Colors.white12),
+            borderSide: const BorderSide(color: const Color(0xFF38332A)),
           ),
         );
 
@@ -4581,11 +4551,11 @@ class _ScriptBlockRowState extends ConsumerState<_ScriptBlockRow> {
           fillColor: const Color(0xFF26282E),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
-            borderSide: const BorderSide(color: Colors.white12),
+            borderSide: const BorderSide(color: const Color(0xFF38332A)),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(6),
-            borderSide: const BorderSide(color: Colors.white12),
+            borderSide: const BorderSide(color: const Color(0xFF38332A)),
           ),
         );
 
@@ -4708,7 +4678,7 @@ class _ExportSectionView extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: const Color(0xFF26282E),
-          border: Border.all(color: Colors.white10),
+          border: Border.all(color: const Color(0xFF38332A)),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
@@ -4784,13 +4754,13 @@ class _WelcomeOverlay extends StatelessWidget {
         decoration: BoxDecoration(
           color: const Color(0xFF22252B),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.white12),
+          border: Border.all(color: const Color(0xFF38332A)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text("Gaffer's Pad",
+            const Text("Gaffer's Spark",
                 style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.w700,

@@ -338,7 +338,7 @@ class _CameraPropertiesPanelState extends ConsumerState<CameraPropertiesPanel> {
             decoration: BoxDecoration(
               color: const Color(0xFF1A1A1A),
               borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: Colors.white10),
+              border: Border.all(color: const Color(0xFF38332A)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
